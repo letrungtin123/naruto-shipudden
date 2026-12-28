@@ -77,17 +77,73 @@
       water: [[0, '#f4fdff'], [.38, '#a6e9ff'], [.72, '#43ade8'], [.9, 'rgba(26,108,190,.85)'], [1, 'rgba(26,108,190,0)']],
       steam: [[0, 'rgba(255,215,195,.95)'], [.3, 'rgba(255,100,70,.9)'], [.6, 'rgba(210,30,30,.62)'], [.84, 'rgba(140,10,16,.22)'], [1, 'rgba(120,8,14,0)']]
     };
-    function puff(kind) {
-      return sprite('puff:' + kind, 96, 96, g => {
+    // Each puff is an anime billow: a lumpy cluster of lobes in flat cel tones (shadow tone to the
+    // lower right, lit lobes to the upper left, a hot heart for fire) with a darker rim. Tones per kind:
+    // [rim, shadow, base, light, heart|null, alpha]. The kinds' old radial palettes stay in PUFFS.
+    const BILLOW = {
+      fire: ['#a3180a', '#e2401a', '#ff8a1e', '#ffd34a', '#fff6cf', 1],
+      ember: ['#6e1006', '#b3240e', '#e4481a', '#ff9a3a', null, 1],
+      smoke: ['#231e1e', '#3b3434', '#585050', '#7a7170', null, .9],
+      poof: ['#8792ae', '#cbd3e4', '#eef2f8', '#ffffff', null, 1],
+      dust: ['#8a7556', '#b39c7b', '#d5c09e', '#efe2c8', null, .95],
+      violet: ['#12031c', '#2a0a3e', '#46175f', '#73399a', null, .92],
+      water: ['#2a7fcf', '#62bdf0', '#b4e9ff', '#f2fcff', '#ffffff', .95],
+      steam: ['#86090f', '#c41f1f', '#ec5544', '#ffbfae', null, .9]
+    };
+    function lobes(g, c, R, ox, oy, k, seed) {
+      g.beginPath();
+      g.moveTo(c + ox + R * .62 * k, c + oy); g.arc(c + ox, c + oy, R * .62 * k, 0, TAU);
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU / 8 + hash(seed + i) * .5, d = R * (.42 + hash(seed + i * 3.1) * .1) * k, r = R * (.34 + hash(seed + i * 7.7) * .16) * k;
+        const x = c + ox + Math.cos(a) * d, y = c + oy + Math.sin(a) * d;
+        g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU);
+      }
+    }
+    function softPuff(kind) {
+      return sprite('soft:' + kind, 96, 96, g => {
         const gr = g.createRadialGradient(38, 36, 0, 48, 48, 48);
         for (const [s, c] of PUFFS[kind] || PUFFS.smoke) gr.addColorStop(s, c);
         g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 48, 0, TAU); g.fill();
       });
     }
+    function puff(kind) {
+      const img = billow(kind);
+      if (!img._soft) img._soft = softPuff(kind);
+      return img;
+    }
+    function billow(kind) {
+      return sprite('puff:' + kind, 128, 128, g => {
+        const T = BILLOW[kind] || BILLOW.smoke, c = 64, R = 58, seed = kind.length * 3.7;
+        g.globalAlpha = T[5];
+        // rim: the silhouette a touch larger, in the darkest tone
+        lobes(g, c, R, 0, 0, 1.0, seed); g.fillStyle = T[0]; g.fill('nonzero');
+        g.save(); lobes(g, c, R, 0, 0, .94, seed); g.clip('nonzero');
+        g.fillStyle = T[1]; g.fillRect(0, 0, 128, 128);
+        lobes(g, c, R, -R * .1, -R * .13, .86, seed); g.fillStyle = T[2]; g.fill('nonzero');
+        lobes(g, c, R, -R * .3, -R * .34, .5, seed + 9); g.fillStyle = T[3]; g.fill('nonzero');
+        if (T[4]) { lobes(g, c, R, -R * .12, -R * .14, .32, seed + 4); g.fillStyle = T[4]; g.fill('nonzero'); }
+        // inner curls: the anime swirl lines inside a billow
+        g.strokeStyle = T[1]; g.lineWidth = 2.4; g.lineCap = 'round'; g.globalAlpha = T[5] * .8;
+        for (let i = 0; i < 3; i++) {
+          const a = .6 + i * 2.1, x = c + Math.cos(a) * R * .38, y = c + Math.sin(a) * R * .38;
+          g.beginPath(); g.arc(x, y, R * .16, a + 1.6, a + 4.4); g.stroke();
+        }
+        if (kind === 'water') {
+          // foam bubbles and a glossy glint
+          g.globalAlpha = .9; g.fillStyle = '#ffffff';
+          for (let i = 0; i < 6; i++) { const a = hash(i * 4.1) * TAU, d = R * (.2 + hash(i * 2.3) * .5); g.beginPath(); g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 2 + hash(i) * 3.5, 0, TAU); g.fill(); }
+        }
+        g.restore();
+      });
+    }
+    // Billow puffs read as cel smoke up to ~50 px; bigger ones (clouds, mist, smoke walls) blend into
+    // the soft radial version so they stay airy instead of turning into lumpy boulders.
     function stamp(ctx, img, x, y, r, alpha = 1, squash = 1) {
       if (!(r > .5) || !(alpha > .004)) return;
-      const a = ctx.globalAlpha; ctx.globalAlpha = a * Math.min(1, alpha);
-      ctx.drawImage(img, x - r, y - r * squash, r * 2, r * 2 * squash);
+      const a = ctx.globalAlpha, al = Math.min(1, alpha);
+      const soft = img._soft ? Math.min(1, Math.max(0, (r - 50) / 50)) : 0;
+      if (soft < 1) { ctx.globalAlpha = a * al * (1 - soft * .6); ctx.drawImage(img, x - r, y - r * squash, r * 2, r * 2 * squash); }
+      if (soft > 0) { ctx.globalAlpha = a * al * soft; ctx.drawImage(img._soft, x - r, y - r * squash, r * 2, r * 2 * squash); }
       ctx.globalAlpha = a;
     }
 
@@ -185,9 +241,12 @@
     // pal = ['outer rgb', 'mid rgb', 'core rgb']
     function boltLayers(ctx, buf, n, alpha, w, pal) {
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = `rgba(${pal[0]},${alpha * .22})`; ctx.lineWidth = w * 5.5; strokePts(ctx, buf, n);
-      ctx.strokeStyle = `rgba(${pal[1]},${alpha * .75})`; ctx.lineWidth = w * 2.2; strokePts(ctx, buf, n);
-      ctx.strokeStyle = `rgba(${pal[2]},${alpha})`; ctx.lineWidth = w * .85; strokePts(ctx, buf, n);
+      // wide soft halo, a saturated sheath, the coloured channel and a white-hot core
+      ctx.strokeStyle = `rgba(${pal[0]},${alpha * .12})`; ctx.lineWidth = w * 9; strokePts(ctx, buf, n);
+      ctx.strokeStyle = `rgba(${pal[0]},${alpha * .3})`; ctx.lineWidth = w * 4.2; strokePts(ctx, buf, n);
+      ctx.strokeStyle = `rgba(${pal[1]},${alpha * .85})`; ctx.lineWidth = w * 2; strokePts(ctx, buf, n);
+      ctx.strokeStyle = `rgba(${pal[2]},${alpha})`; ctx.lineWidth = w * .9; strokePts(ctx, buf, n);
+      ctx.strokeStyle = `rgba(255,255,255,${alpha * .9})`; ctx.lineWidth = Math.max(.6, w * .35); strokePts(ctx, buf, n);
     }
     // A branching bolt: main channel + forks that crawl along it.
     // o.snap: the shape jumps to a new random pose `rate` times a second instead of morphing
@@ -275,8 +334,77 @@
       ctx.globalCompositeOperation = op;
     }
 
+    // A variable-width band along a polyline: wf(t) gives the full width at t (0 = first point),
+    // s scales it, (ox, oy) shifts the whole band. Builds the path only.
+    function ribbonPath(ctx, xs, ys, n, wf, s, ox, oy) {
+      ctx.beginPath();
+      if (n < 2) return;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let j = 0; j < n; j++) {
+          const i = pass ? n - 1 - j : j, a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+          let tx = xs[b] - xs[a], ty = ys[b] - ys[a];
+          const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+          const h = wf(i / (n - 1)) * s * .5 * (pass ? -1 : 1);
+          const px = xs[i] - ty * h + (ox || 0), py = ys[i] + tx * h + (oy || 0);
+          if (j || pass) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+        }
+      }
+      ctx.closePath();
+    }
+    // A point (and its side normal) at arc fraction t along a polyline. Writes into RP.
+    const RP = { x: 0, y: 0, nx: 0, ny: 0 };
+    function along(xs, ys, n, t) {
+      const f = Math.max(0, Math.min(.9999, t)) * (n - 1), i = Math.floor(f), u = f - i;
+      const dx = xs[i + 1] - xs[i], dy = ys[i + 1] - ys[i], l = Math.hypot(dx, dy) || 1;
+      RP.x = xs[i] + dx * u; RP.y = ys[i] + dy * u; RP.nx = -dy / l; RP.ny = dx / l;
+      return RP;
+    }
+    // Moving streaks along a band: count dashes of length len (fraction), at side offsets within
+    // the band width, sliding with speed. Strokes with the current strokeStyle / lineWidth.
+    function ribbonStreaks(ctx, xs, ys, n, wf, time, count, len, speed, seed, spread) {
+      ctx.beginPath();
+      for (let k = 0; k < count; k++) {
+        const t0 = frac(time * speed * (.8 + hash(seed + k) * .5) + hash(seed + k * 3.7)), side = (hash(seed + k * 9.1) - .5) * (spread || .7);
+        for (let q = 0; q <= 4; q++) {
+          const t = t0 + len * q / 4;
+          if (t > 1) break;
+          const p = along(xs, ys, n, t), w = wf(t) * side;
+          if (q) ctx.lineTo(p.x + p.nx * w, p.y + p.ny * w); else ctx.moveTo(p.x + p.nx * w, p.y + p.ny * w);
+        }
+      }
+      ctx.stroke();
+    }
+    // Rushing water band (waterfalls, torrents, waves): inked edge, deep body, lit upper face, a
+    // white glint, sliding foam streaks and foam beads on the rim. wf(t) = full width.
+    function waterRibbon(ctx, xs, ys, n, wf, time, alpha, seed) {
+      const a = alpha == null ? 1 : alpha;
+      if (!(a > 0) || n < 2) return;
+      const ga = ctx.globalAlpha, op = ctx.globalCompositeOperation;
+      ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.globalAlpha = ga * a;
+      ribbonPath(ctx, xs, ys, n, wf, 1.14, 0, 0); ctx.fillStyle = 'rgba(16,62,128,.9)'; ctx.fill();
+      ribbonPath(ctx, xs, ys, n, wf, 1, 0, 0); ctx.fillStyle = 'rgba(42,140,222,.92)'; ctx.fill();
+      ribbonPath(ctx, xs, ys, n, wf, .62, 0, -2); ctx.fillStyle = 'rgba(118,208,255,.9)'; ctx.fill();
+      ribbonPath(ctx, xs, ys, n, wf, .2, 0, -3); ctx.fillStyle = 'rgba(236,252,255,.85)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(20,90,170,.55)'; ctx.lineWidth = 3;
+      ribbonStreaks(ctx, xs, ys, n, wf, time, 7, .16, 1.1, seed + 50, .8);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.4;
+      ribbonStreaks(ctx, xs, ys, n, wf, time, 9, .1, 1.4, seed, .75);
+      // foam beads riding both rims
+      ctx.fillStyle = 'rgba(250,255,255,.95)';
+      ctx.beginPath();
+      for (let k = 0; k < 18; k++) {
+        const t = frac(time * 1.2 + hash(seed + k * 5.3)), side = k & 1 ? .5 : -.5, p = along(xs, ys, n, t), w = wf(t) * side * 1.05;
+        const r = 2 + hash(seed + k) * 3.5 * Math.min(1, wf(t) / 30);
+        ctx.moveTo(p.x + p.nx * w + r, p.y + p.ny * w); ctx.arc(p.x + p.nx * w, p.y + p.ny * w, r, 0, TAU);
+      }
+      ctx.fill();
+      ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
+    }
+
     return { hash, wobble, ease, sprite, glow, glowSprite, puff, stamp, flame, flameAt, FLAME_LAYERS,
-      swirl, spin, sphere, bolt, boltLayers, forkedBolt, strokePts, chidoriBall };
+      swirl, spin, sphere, bolt, boltLayers, forkedBolt, strokePts, chidoriBall,
+      ribbonPath, ribbonStreaks, along, waterRibbon };
   })();
   window.VFXKit = Kit;
   const { hash, ease } = Kit;
@@ -1081,33 +1209,76 @@
   }
 
   // ================================================================ impacts
+  // Shockwave: a baked ring texture (soft inner falloff, a bright leading edge and a white crest)
+  // stretched onto the ground plane, a multiplied tint under it so it keeps its hue on grass, and
+  // short speed streaks racing just outside the front. The band thins as the wave spreads.
+  function ringSprite(rgb) {
+    return Kit.sprite('ring:' + rgb, 256, 256, g => {
+      const gr = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+      gr.addColorStop(0, `rgba(${rgb},0)`); gr.addColorStop(.55, `rgba(${rgb},0)`);
+      gr.addColorStop(.8, `rgba(${rgb},.35)`); gr.addColorStop(.92, `rgba(${rgb},.95)`);
+      gr.addColorStop(.955, 'rgba(255,255,255,1)'); gr.addColorStop(.975, `rgba(${rgb},.7)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    });
+  }
   function shockRing(ctx, x, y, radius, progress, alpha, rgb) {
-    const r = radius * (.15 + ease.out(progress) * .95);
+    if (!(alpha > .004)) return;
+    const p = clamp(progress), r = radius * (.15 + ease.out(p) * .95);
+    if (!(r > 1)) return;
+    const op = ctx.globalCompositeOperation, ga = ctx.globalAlpha;
     ctx.save(); ctx.translate(x, y); ctx.scale(1, .5);
-    // a multiplied under-stroke tints the ground first, so the additive ring keeps its hue on grass
     ctx.globalCompositeOperation = 'multiply';
-    ctx.strokeStyle = `rgba(${rgb},${alpha * .45})`; ctx.lineWidth = 12 * alpha + 3;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = `rgba(${rgb},${alpha * .4})`; ctx.lineWidth = Math.max(3, r * .08 * (1 - p * .6));
+    ctx.beginPath(); ctx.arc(0, 0, r * .94, 0, TAU); ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = `rgba(${rgb},${alpha * .7})`; ctx.lineWidth = 10 * alpha + 2;
-    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,255,255,${alpha * .55})`; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, r * .86, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = ga * Math.min(1, alpha);
+    const R = r * (1 + .06 * (1 - p));
+    ctx.drawImage(ringSprite(rgb), -R, -R, R * 2, R * 2);
+    // speed streaks just ahead of the front
+    if (p < .75) {
+      ctx.strokeStyle = `rgba(255,255,255,${alpha * (1 - p / .75) * .8})`; ctx.lineWidth = Math.max(1.2, r * .012) * 2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      const n = 14;
+      for (let i = 0; i < n; i++) {
+        const a = i * TAU / n + hash(i + Math.round(radius)) * .4, l = r * (.06 + hash(i * 3.3) * .08);
+        const c = Math.cos(a), sn = Math.sin(a);
+        ctx.moveTo(c * r * 1.03, sn * r * 1.03); ctx.lineTo(c * (r * 1.03 + l), sn * (r * 1.03 + l));
+      }
+      ctx.stroke();
+    }
     ctx.restore();
+    ctx.globalCompositeOperation = op; ctx.globalAlpha = ga;
   }
 
+  // Rubble: chunky rocks with a lit facet, a dark facet and an ink edge, tumbling out on an arc
+  // over their own ground shadows. Size grows with the blast radius.
   function debris(ctx, x, y, radius, age, seed, color, n = 8) {
-    ctx.fillStyle = color;
+    const ga = ctx.globalAlpha, op = ctx.globalCompositeOperation;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineJoin = 'round';
+    const big = Math.max(1, Math.min(1.7, radius / 130));
     for (let i = 0; i < n; i++) {
       const t = clamp(age * 1.25 - hash(i * 2.1 + seed) * .12), a = hash(i * 3.7 + seed) * TAU;
       if (t <= 0 || t >= 1) continue;
       const d = radius * (.15 + .9 * ease.out(t)), h = Math.sin(Math.PI * t) * radius * (.3 + hash(i + seed) * .35);
-      const s = 2.5 + hash(i * 5.5 + seed) * 4.5, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d * .5 - h;
-      const rot = t * 9 + i, c = Math.cos(rot) * s, sn = Math.sin(rot) * s;
-      ctx.globalAlpha = 1 - t * t;
-      ctx.beginPath(); ctx.moveTo(px + c, py + sn); ctx.lineTo(px - sn * .7, py + c * .7); ctx.lineTo(px - c * .8, py - sn * .8); ctx.closePath(); ctx.fill();
+      const s = (3 + hash(i * 5.5 + seed) * 5) * big, gx = x + Math.cos(a) * d, gy = y + Math.sin(a) * d * .5;
+      const px = gx, py = gy - h, rot = t * 9 + i, fade = 1 - t * t;
+      // ground shadow shrinks as the rock rises
+      ctx.globalAlpha = ga * fade * .3; ctx.fillStyle = '#140c06';
+      ctx.beginPath(); ctx.ellipse(gx, gy, s * (1 - h / (radius + 1) * .5), s * .4, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = ga * fade;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(rot);
+      const k = .75 + hash(i * 9.1 + seed) * .4;
+      ctx.beginPath(); ctx.moveTo(s, -s * .2 * k); ctx.lineTo(s * .3, -s * k); ctx.lineTo(-s * .8, -s * .55); ctx.lineTo(-s * .9, s * .4 * k); ctx.lineTo(s * .1, s * .8); ctx.closePath();
+      ctx.fillStyle = color; ctx.fill();
+      ctx.strokeStyle = 'rgba(16,10,6,.75)'; ctx.lineWidth = Math.max(1, s * .18); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,245,225,.32)';
+      ctx.beginPath(); ctx.moveTo(s * .3, -s * k); ctx.lineTo(-s * .8, -s * .55); ctx.lineTo(-s * .1, -s * .05); ctx.lineTo(s * .75, -s * .2 * k); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(10,4,0,.3)';
+      ctx.beginPath(); ctx.moveTo(-s * .1, -s * .05); ctx.lineTo(-s * .9, s * .4 * k); ctx.lineTo(s * .1, s * .8); ctx.closePath(); ctx.fill();
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
   }
 
   // Katon impact: blinding flash, a boiling fireball ringed with dark smoke over a scorch mark,

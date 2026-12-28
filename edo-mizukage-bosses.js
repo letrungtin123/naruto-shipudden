@@ -732,40 +732,6 @@
   }
 
   // Water-dragon head facing +x, jaws open.
-  function dragonHeadSpr() {
-    return Kit().sprite('emz:dhead', 150, 110, g => {
-      g.translate(40, 55); g.lineJoin = 'round'; g.lineCap = 'round';
-      const O = '#0e3a66', B = '#3c9ae0', L = '#bfeaff';
-      const fillPath = (build, fill, w = 3) => { build(); g.fillStyle = fill; g.fill(); g.strokeStyle = O; g.lineWidth = w; g.stroke(); };
-      // horns swept back
-      fillPath(() => { g.beginPath(); g.moveTo(10, -22); g.quadraticCurveTo(-18, -44, -40, -46); g.quadraticCurveTo(-16, -34, 0, -14); g.closePath(); }, L, 2.4);
-      fillPath(() => { g.beginPath(); g.moveTo(4, -14); g.quadraticCurveTo(-24, -26, -38, -22); g.quadraticCurveTo(-18, -16, -2, -6); g.closePath(); }, '#8fd0f4', 2);
-      // upper jaw + skull
-      fillPath(() => { g.beginPath(); g.moveTo(-26, -8); g.quadraticCurveTo(-10, -30, 24, -26); g.quadraticCurveTo(70, -22, 102, -8); g.quadraticCurveTo(84, -2, 60, -4); g.lineTo(20, -2); g.quadraticCurveTo(-6, 4, -26, 10); g.closePath(); }, B);
-      // lower jaw
-      fillPath(() => { g.beginPath(); g.moveTo(-20, 10); g.quadraticCurveTo(10, 8, 30, 12); g.quadraticCurveTo(64, 20, 88, 30); g.quadraticCurveTo(56, 34, 24, 28); g.quadraticCurveTo(-6, 26, -22, 18); g.closePath(); }, '#2f80c8');
-      // mouth interior
-      g.fillStyle = '#0a2a52'; g.beginPath(); g.moveTo(20, -2); g.lineTo(60, -4); g.quadraticCurveTo(84, -2, 98, -6); g.lineTo(86, 28); g.quadraticCurveTo(56, 20, 30, 12); g.closePath(); g.fill();
-      // fangs
-      g.fillStyle = '#f4fcff';
-      for (let i = 0; i < 6; i++) { const x = 30 + i * 11; g.beginPath(); g.moveTo(x, -3); g.lineTo(x + 4, 7); g.lineTo(x + 7, -3.4); g.fill(); g.beginPath(); g.moveTo(x - 2, 12 + i * 1.6); g.lineTo(x + 3, 3 + i * 1.4); g.lineTo(x + 6, 13 + i * 1.6); g.fill(); }
-      // light along the snout, scale ridges
-      g.strokeStyle = L; g.lineWidth = 3; g.beginPath(); g.moveTo(-8, -18); g.quadraticCurveTo(30, -26, 92, -11); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -20); g.quadraticCurveTo(30, -27, 70, -19); g.stroke();
-      // eye
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(18, -15, 7, 4.2, -.2, 0, TAU); g.fill(); g.strokeStyle = O; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#0e3a66'; g.beginPath(); g.arc(20, -15, 2.2, 0, TAU); g.fill();
-      // whiskers
-      g.strokeStyle = O; g.lineWidth = 4.4;
-      for (const [y0, cy, ey] of [[-8, -2, 10], [-4, 14, 26]]) { g.beginPath(); g.moveTo(80, y0); g.quadraticCurveTo(50, cy + 20, 6, ey + 18); g.stroke(); }
-      g.strokeStyle = L; g.lineWidth = 2;
-      for (const [y0, cy, ey] of [[-8, -2, 10], [-4, 14, 26]]) { g.beginPath(); g.moveTo(80, y0); g.quadraticCurveTo(50, cy + 20, 6, ey + 18); g.stroke(); }
-      // mane fins at the back of the skull
-      for (let i = 0; i < 4; i++) fillPath(() => { g.beginPath(); g.moveTo(-24 + i * 4, -6 + i * 6); g.lineTo(-40 - i * 2, -10 + i * 9); g.lineTo(-22 + i * 3, 2 + i * 6); g.closePath(); }, i % 2 ? '#8fd0f4' : L, 1.8);
-    });
-  }
-
-  // The Steam Imp: a hulking giant of water wrapped in steam, armour-like chest, horned little head.
   function impSpr() {
     return Kit().sprite('emz:imp', 170, 210, g => {
       g.translate(85, 204); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -1473,29 +1439,10 @@
       DPX[i] = x + Math.sin(q * 30 - time * 10) * 10 * (i / N);
       DPY[i] = y - (50 + 50 * Math.sin(Math.PI * q)) - Math.cos(q * 26 - time * 9) * 8;
     }
-    // body: tapering water ribbon, tail first
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    for (let layer = 0; layer < 4; layer++) {
-      ctx.strokeStyle = WATER[layer];
-      for (let i = 0; i < N; i++) {
-        const w = (10 + 46 * Math.pow(i / N, .7)) * [1.45, 1, .55, .16][layer];
-        ctx.lineWidth = Math.max(1, w);
-        ctx.beginPath(); ctx.moveTo(DPX[i], DPY[i]); ctx.lineTo(DPX[i + 1], DPY[i + 1]); ctx.stroke();
-      }
-    }
-    // scale arcs and spray along the back
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
-    for (let i = 3; i < N - 1; i += 3) {
-      const a = Math.atan2(DPY[i + 1] - DPY[i], DPX[i + 1] - DPX[i]), w = 10 + 40 * (i / N);
-      ctx.beginPath(); ctx.arc(DPX[i], DPY[i], w * .45, a - 2.4, a - 1.2); ctx.stroke();
-    }
     const K = Kit();
-    for (let i = 0; i < 6; i++) { const j = Math.floor(hash(i + Math.floor(time * 12)) * N); K.stamp(ctx, waterPuff(), DPX[j] + (hash(i * 3) - .5) * 30, DPY[j] - 10, 10 + hash(i) * 10, .6, .8); }
-    // head along the tangent
-    const hx = DPX[N], hy = DPY[N], a = Math.atan2(DPY[N] - DPY[N - 2], DPX[N] - DPX[N - 2]);
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); if (Math.cos(a) < 0) ctx.scale(1, -1);
-    ctx.drawImage(dragonHeadSpr(), -50, -55, 150, 110);
-    ctx.restore();
+    window.DragonArt.draw(ctx, DPX, DPY, N + 1, { width: 24, style: 'water', time, seed: fx.seed, open: .45 + .3 * Math.sin(time * 10) });
+    for (let i = 0; i < 4; i++) { const j = Math.floor(hash(i + Math.floor(time * 12)) * N); K.stamp(ctx, waterPuff(), DPX[j] + (hash(i * 3) - .5) * 30, DPY[j] - 26, 9 + hash(i) * 8, .45, .8); }
+    const hx = DPX[N], hy = DPY[N];
     ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, hx, hy, 70, '120,200,255', .35); ctx.globalCompositeOperation = 'source-over';
   }
   function blastWater(ctx, x, y, r, k, seed) {
@@ -1869,7 +1816,7 @@
         impSpr(); clamSpr(true); clamSpr(false);
         for (const f of [1, -1]) for (const fr of ['seal', 'attack']) { tintSpr('gengetsu', fr, f, 'rgba(255,225,245,.22)'); tintSpr('gengetsu', fr, f, 'rgba(170,220,255,.5)'); }
       } else {
-        coralSpr(0); coralSpr(1); coralSpr(2); dragonHeadSpr(); shellSpr(); rasenSwirl(); darkSwirl(); tbbSphere();
+        coralSpr(0); coralSpr(1); coralSpr(2); shellSpr(); rasenSwirl(); darkSwirl(); tbbSphere();
         for (const f of [1, -1]) { tintSpr('naruto', 'idle', f, 'rgba(60,150,230,.45)'); tintSpr('naruto', 'attack', f, 'rgba(60,150,230,.5)'); }
       }
     } catch (e) { /* art is baked lazily on use anyway */ }

@@ -487,7 +487,7 @@
     try {
       if (id === 'kankuro') { karasuSpr(); }
       else if (id === 'temari') { fanSpr(); kamaSpr(); }
-      else if (id === 'zabuza') { mistSpr(); dragonHeadSpr(); cleaverSpr(); waterBall(); }
+      else if (id === 'zabuza') { mistSpr(); cleaverSpr(); waterBall(); }
       else { mirrorSpr(); mirrorSheen(); swallowSpr(); for (let i = 0; i < 3; i++) iceSpr(i); }
     } catch (e) { /* cosmetic */ }
   }
@@ -1167,6 +1167,7 @@
       }
     }
   };
+  const ZDX = new Float32Array(16), ZDY = new Float32Array(16);
   function dragonPos(fx, u) {
     const dx = fx.ex - fx.x0, dy = fx.ey - fx.y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
     const k = easeIn(u) * .35 + u * .65, off = Math.sin(u * Math.PI * 2.2) * fx.w * 90 * (1 - u);
@@ -1365,34 +1366,6 @@
     return Kit().sphere('sk:water', [[0, 'rgba(255,255,255,.55)'], [.35, 'rgba(170,230,255,.28)'], [.72, 'rgba(70,170,240,.36)'], [.9, 'rgba(200,240,255,.85)'], [.97, 'rgba(255,255,255,.9)'], [1, 'rgba(255,255,255,0)']], .36, .3);
   }
   // Water dragon head facing +x, origin at the neck (34, 40).
-  function dragonHeadSpr() {
-    return Kit().sprite('sk:wdh', 120, 80, g => {
-      const O = '#0a2a52';
-      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = O; g.lineWidth = 3.5;
-      // horns swept back
-      g.fillStyle = '#bfe8ff';
-      g.beginPath(); g.moveTo(52, 26); g.quadraticCurveTo(30, 6, 8, 4); g.quadraticCurveTo(30, 14, 44, 32); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(50, 50); g.quadraticCurveTo(28, 66, 6, 70); g.quadraticCurveTo(28, 58, 42, 46); g.closePath(); g.fill(); g.stroke();
-      // upper jaw / head
-      const gr = g.createLinearGradient(0, 18, 0, 60); gr.addColorStop(0, '#a6e4ff'); gr.addColorStop(.5, '#3fa6ec'); gr.addColorStop(1, '#1c6cc4');
-      g.fillStyle = gr;
-      g.beginPath(); g.moveTo(30, 28); g.quadraticCurveTo(56, 14, 84, 22); g.quadraticCurveTo(108, 26, 116, 34); g.lineTo(84, 38); g.lineTo(64, 42); g.quadraticCurveTo(44, 48, 30, 48); g.closePath(); g.fill(); g.stroke();
-      // lower jaw, open
-      g.beginPath(); g.moveTo(40, 48); g.quadraticCurveTo(70, 50, 104, 58); g.quadraticCurveTo(84, 62, 62, 60); g.quadraticCurveTo(44, 58, 34, 52); g.closePath(); g.fill(); g.stroke();
-      // mouth interior and fangs
-      g.fillStyle = '#0c3a78'; g.beginPath(); g.moveTo(60, 42); g.lineTo(112, 36); g.lineTo(100, 56); g.quadraticCurveTo(76, 52, 60, 46); g.closePath(); g.fill();
-      g.fillStyle = '#ffffff';
-      for (let i = 0; i < 5; i++) { const fx = 70 + i * 8; g.beginPath(); g.moveTo(fx, 39 - i * .6); g.lineTo(fx + 3, 46); g.lineTo(fx + 6, 38.6 - i * .6); g.fill(); g.beginPath(); g.moveTo(fx - 2, 55 + i * .5); g.lineTo(fx + 1, 49); g.lineTo(fx + 4, 55.5 + i * .5); g.fill(); }
-      // brow ridge, eye, whisker
-      g.fillStyle = '#ffe85a'; g.beginPath(); g.ellipse(66, 27, 5, 3, -.25, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = '#0a1a30'; g.beginPath(); g.ellipse(67, 27, 1.4, 2.6, 0, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.2;
-      g.beginPath(); g.moveTo(46, 24); g.quadraticCurveTo(70, 16, 96, 24); g.stroke();
-      g.strokeStyle = '#d8f4ff'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(104, 36); g.quadraticCurveTo(110, 48, 120, 52); g.stroke();
-    });
-  }
-  // Kubikiribōchō for the throw: centred on (80, 24), blade along +x.
   function cleaverSpr() {
     return Kit().sprite('sk:cleaver', 160, 48, g => {
       const O = '#10141a';
@@ -2374,31 +2347,13 @@
         if (uk < 0) { P.push([fx.x0, fx.y0, (1 + uk / .3) * 40]); continue; }
         const q = dragonPos(fx, uk); P.push([q[0], q[1], q[2]]);
       }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = fade;
-      const passes = [[38, 'rgba(10,50,110,.6)'], [30, '#2a86d8'], [19, '#7cd0ff'], [6, 'rgba(255,255,255,.85)']];
-      for (const [w, col] of passes) {
-        ctx.strokeStyle = col;
-        for (let k = 0; k < N; k++) {
-          const t = 1 - k / N, a0 = P[k], a1 = P[k + 1];
-          ctx.lineWidth = w * (.35 + .65 * t);
-          ctx.beginPath(); ctx.moveTo(a0[0], a0[1] - a0[2]); ctx.lineTo(a1[0], a1[1] - a1[2] + (w === 6 ? -w : 0)); ctx.stroke();
-        }
-      }
-      // dorsal fins
-      ctx.fillStyle = '#bfe8ff'; ctx.strokeStyle = 'rgba(10,50,110,.8)'; ctx.lineWidth = 2;
-      for (let k = 2; k < N - 2; k += 3) {
-        const a0 = P[k], a1 = P[k + 1], an = Math.atan2((a1[1] - a1[2]) - (a0[1] - a0[2]), a1[0] - a0[0]), mx = a0[0], my = a0[1] - a0[2];
-        const sz = 16 * (1 - k / N);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(an - 2.3) * sz * 1.6, my + Math.sin(an - 2.3) * sz * 1.6 - sz); ctx.lineTo(mx + Math.cos(an) * sz, my + Math.sin(an) * sz); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-      // spray behind the head
+      ctx.globalAlpha = fade;
+      // P runs head-first; hand DragonArt the spine tail-first
+      for (let k = 0; k <= N; k++) { const q = P[N - k]; ZDX[k] = q[0]; ZDY[k] = q[1] - q[2]; }
+      window.DragonArt.draw(ctx, ZDX, ZDY, N + 1, { width: 17, style: 'water', time, seed: fx.seed, open: .45 + .3 * Math.sin(time * 10) });
       const w = K.puff('water');
-      for (let i = 0; i < 6; i++) { const q = P[Math.min(N, 1 + i * 2)]; K.stamp(ctx, w, q[0] + (hash(i + (time * 9 | 0)) - .5) * 30, q[1] - q[2] + (hash(i * 3) - .5) * 20, 10 + i * 2, .6, .9); }
-      // the head
-      const h0 = P[0], h1 = P[1], an = Math.atan2((h0[1] - h0[2]) - (h1[1] - h1[2]), h0[0] - h1[0]);
-      ctx.save(); ctx.translate(h0[0], h0[1] - h0[2]); ctx.rotate(an); if (Math.cos(an) < 0) ctx.scale(1, -1);
-      ctx.drawImage(dragonHeadSpr(), -34, -40);
-      ctx.restore();
+      for (let i = 0; i < 4; i++) { const q = P[Math.min(N, 3 + i * 3)]; K.stamp(ctx, w, q[0] + (hash(i + (time * 9 | 0)) - .5) * 30, q[1] - q[2] - 18, 9 + i * 2, .45, .9); }
+      const h0 = P[0];
       ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, h0[0], h0[1] - h0[2], 70, '90,190,255', .3); ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
     }
@@ -2523,39 +2478,44 @@
       }
     }
   }
+  const FWX = new Float32Array(24), FWY = new Float32Array(24);
+  const torrentW = t => (34 + 86 * Math.sqrt(t)) * (t > .86 ? .5 + .5 * Math.sqrt((1 - t) / .14) : 1);
+  const sheetW = t => 18 + 34 * t * t;
   function zfallO(ctx, fx, time) {
     const K = Kit(), w = K.puff('water'), a = 1 - win(fx.age, 3.0, fx.dur);
-    // the torrent: a huge arcing wall of water from behind Zabuza crashing onto the target
+    // the torrent: a huge arcing wave from behind Zabuza crashing onto the target
     if (fx.age < .95) {
       const k = clamp01(fx.age / .6), mx = (fx.sx + fx.x) / 2, my = Math.min(fx.sy, fx.y) - 420;
-      const ex = lerp(fx.sx, fx.x, k), ey = lerp(fx.sy, fx.y, k);
-      ctx.lineCap = 'round';
-      const passes = [[110, 'rgba(10,50,110,.5)'], [86, 'rgba(40,140,230,.85)'], [52, 'rgba(140,215,255,.9)'], [14, 'rgba(255,255,255,.85)']];
-      const fade = 1 - win(fx.age, .6, .95);
-      ctx.globalAlpha = fade;
-      for (const [lw, col] of passes) {
-        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(fx.sx, fx.sy - 30);
-        const N = 16;
-        for (let i = 1; i <= N; i++) {
-          const t = i / N * k, bx = (1 - t) * (1 - t) * fx.sx + 2 * (1 - t) * t * mx + t * t * fx.x, by = (1 - t) * (1 - t) * (fx.sy - 30) + 2 * (1 - t) * t * my + t * t * (fx.y - 40);
-          ctx.lineTo(bx, by);
-        }
-        ctx.stroke();
+      const fade = 1 - win(fx.age, .6, .95), N = 20;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1) * k;
+        FWX[i] = (1 - t) * (1 - t) * fx.sx + 2 * (1 - t) * t * mx + t * t * fx.x;
+        FWY[i] = (1 - t) * (1 - t) * (fx.sy - 30) + 2 * (1 - t) * t * my + t * t * (fx.y - 40);
       }
-      ctx.globalAlpha = 1;
-      for (let i = 0; i < 6; i++) K.stamp(ctx, w, ex + (hash(i * 3 + (time * 10 | 0)) - .5) * 120, ey - 60 - hash(i) * 120, 30 + hash(i * 7) * 30, .7 * fade, .9);
+      K.waterRibbon(ctx, FWX, FWY, N, torrentW, time, fade, fx.seed);
+      // the curling crest at the head: a foam lip thrown forward, spray trailing behind it
+      const hx = FWX[N - 1], hy = FWY[N - 1];
+      for (let i = 0; i < 9; i++) {
+        const an = -Math.PI / 2 + (hash(i * 3 + 1) - .5) * 2.6, d = 30 + hash(i * 5) * 60 + 30 * frac(time * 2 + hash(i));
+        K.stamp(ctx, w, hx + Math.cos(an) * d, hy + Math.sin(an) * d * .8, 20 + hash(i * 7) * 26, .85 * fade, .9);
+      }
+      for (let i = 0; i < 5; i++) K.stamp(ctx, w, lerp(fx.sx, hx, hash(i * 9 + (time * 6 | 0))), lerp(fx.sy, hy, hash(i * 2)) - 80 - hash(i) * 90, 16 + hash(i * 4) * 14, .55 * fade, .85);
     }
     if (fx.age >= .45 && fx.age < 3.0) {
       const k = easeOut(clamp01((fx.age - .45) / .4));
-      // falling sheets of water around the rim, foam crowns where they land
+      // falling sheets of water around the rim, splash crowns where they land
       for (let i = 0; i < 10; i++) {
         const an = i * TAU / 10 + fx.seed + time * .4, px = fx.x + Math.cos(an) * FALL_R * .85 * k, py = fx.y + Math.sin(an) * FALL_R * .73 * k;
-        const h = 230 + hash(i) * 120;
-        ctx.strokeStyle = `rgba(20,80,150,${.35 * a})`; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(px, py - h); ctx.lineTo(px, py); ctx.stroke();
-        ctx.strokeStyle = `rgba(170,230,255,${.55 * a})`; ctx.lineWidth = 16; ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${.7 * a})`; ctx.lineWidth = 3;
-        ctx.beginPath(); for (let j = 0; j < 3; j++) { const o = (j - 1) * 6, ph = frac(time * 2.5 + j * .3 + i * .1); ctx.moveTo(px + o, py - h + ph * h * .5); ctx.lineTo(px + o, py - h + ph * h * .5 + h * .4); } ctx.stroke();
-        K.stamp(ctx, w, px, py - 12, 30 + Math.sin(time * 9 + i) * 6, .85 * a, .7);
+        const h = 230 + hash(i) * 120, N = 8;
+        for (let j = 0; j < N; j++) {
+          const t = j / (N - 1);
+          FWX[j] = px + Math.sin(t * 5 + time * 6 + i) * 4 * t; FWY[j] = py - h * (1 - t);
+        }
+        K.waterRibbon(ctx, FWX, FWY, N, sheetW, time + i * .37, .9 * a, i * 17 + 3);
+        for (let j = 0; j < 4; j++) {
+          const ph = frac(time * 2.2 + j * .25 + i * .13), sx = (j - 1.5) * 16 * (.5 + ph);
+          K.stamp(ctx, w, px + sx, py - 8 - Math.sin(ph * Math.PI) * 26, 12 + 14 * (1 - ph), .9 * a * (1 - ph * .6), .75);
+        }
       }
       // spray mist and swirling flotsam over the vortex
       for (let i = 0; i < 10; i++) {

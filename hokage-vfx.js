@@ -64,6 +64,14 @@
     return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1];
   }
 
+  // Samples the bezier from t0 to t1 into the shared spine buffers for DragonArt (tail first).
+  const SX = new Float32Array(24), SY = new Float32Array(24);
+  function spine(x0, y0, cx, cy, t0, t1) {
+    const n = 24;
+    for (let i = 0; i < n; i++) { const [x, y] = bez(x0, y0, cx, cy, 0, 0, t0 + (t1 - t0) * i / (n - 1)); SX[i] = x; SY[i] = y; }
+    return n;
+  }
+
   // Dragon head facing `angle` at (x, y): snout, jaw, horns, eye. Palette [outline, body, light, eye].
   function dragonHead(ctx, x, y, angle, s, pal, open = .5) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
@@ -285,20 +293,9 @@
       const lift = -Math.hypot(sx, sy) * .45 - 40;
       const cx = sx * .5, cy = sy * .5 + lift;
       const w = Math.max(10, radius * .085) * (1 - K.ease.in((age - .7) / .3) * .7);
-      ctx.fillStyle = WOOD[0]; tube(ctx, sx, sy, cx, cy, 0, 0, body0, u, w * .8 + 2, w + 2, 2, time * 4); ctx.fill();
-      ctx.fillStyle = WOOD[1]; tube(ctx, sx, sy, cx, cy, 0, 0, body0, u, w * .8, w, 2, time * 4); ctx.fill();
-      ctx.fillStyle = WOOD[2]; tube(ctx, sx, sy - w * .3, cx, cy - w * .3, 0, -w * .3, body0, u, w * .2, w * .25, 1, time * 4); ctx.fill();
-      ctx.strokeStyle = WOOD[0]; ctx.lineWidth = Math.max(1.5, w * .22);
-      ctx.beginPath();
-      for (let k = 1; k < 12; k++) {
-        const t = body0 + (u - body0) * k / 12, [qx, qy] = bez(sx, sy, cx, cy, 0, 0, t), [rx, ry] = bez(sx, sy, cx, cy, 0, 0, t + .01);
-        const dl = Math.hypot(rx - qx, ry - qy) || 1, nx = -(ry - qy) / dl, ny = (rx - qx) / dl;
-        ctx.moveTo(qx + nx * w * .9, qy + ny * w * .9); ctx.lineTo(qx - nx * w * .9, qy - ny * w * .9);
-      }
-      ctx.stroke();
-      const [hx, hy] = bez(sx, sy, cx, cy, 0, 0, u), [px, py] = bez(sx, sy, cx, cy, 0, 0, Math.max(0, u - .03));
+      const n = spine(sx, sy, cx, cy, body0, u), [hx, hy] = bez(sx, sy, cx, cy, 0, 0, u);
       ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, hx, hy, w * 5, '150,240,110', .45); ctx.globalCompositeOperation = 'source-over';
-      dragonHead(ctx, hx, hy, Math.atan2(hy - py, hx - px), w * 2.9, ['#3b2414', '#93633a', '#d5a066', '#ffde5a'], .3 + .3 * Math.sin(time * 9));
+      window.DragonArt.draw(ctx, SX, SY, n, { width: w * .85, style: 'wood', time, seed, open: .3 + .3 * Math.sin(time * 9) });
     }
   }
 
@@ -317,28 +314,14 @@
         const cx = sx * .5, cy = sy * .5 - d * .35 - 30;
         const w = Math.max(7, radius * (fx.signature ? .12 : .07));
         ctx.save(); ctx.globalAlpha *= fadeBody;
-        ctx.fillStyle = 'rgba(20,80,150,.9)'; tube(ctx, sx, sy, cx, cy, 0, 0, body0, u, w * .5 + 2, w + 2, 2.5, -time * 10); ctx.fill();
-        ctx.fillStyle = 'rgba(64,170,235,.92)'; tube(ctx, sx, sy, cx, cy, 0, 0, body0, u, w * .5, w, 2.5, -time * 10); ctx.fill();
-        ctx.fillStyle = 'rgba(200,245,255,.9)'; tube(ctx, sx, sy - w * .35, cx, cy - w * .35, 0, -w * .35, body0, u, w * .12, w * .22, 1.5, -time * 10); ctx.fill();
+        const n = spine(sx, sy, cx, cy, body0, u);
+        window.DragonArt.draw(ctx, SX, SY, n, { width: w * .9, style: 'water', time, seed, open: .5 + .3 * Math.sin(time * 12) });
         // spray streaming off the body
-        for (let i = 0; i < 6; i++) {
-          const t = body0 + (u - body0) * ((i + (time * 3 % 1)) / 6);
+        for (let i = 0; i < 4; i++) {
+          const t = body0 + (u - body0) * ((i + (time * 3 % 1)) / 4);
           const [px, py] = bez(sx, sy, cx, cy, 0, 0, t);
-          K.stamp(ctx, water, px + Math.sin(i * 3 + time * 7) * w, py - w * .6, w * .55, .55);
+          K.stamp(ctx, water, px + Math.sin(i * 3 + time * 7) * w, py - w * 1.2, w * .5, .45);
         }
-        // dorsal fins along the back
-        ctx.fillStyle = 'rgba(170,235,255,.9)';
-        for (let k = 1; k < 9; k++) {
-          const t = body0 + (u - body0) * k / 9, [qx, qy] = bez(sx, sy, cx, cy, 0, 0, t), [rx, ry] = bez(sx, sy, cx, cy, 0, 0, t + .012);
-          const dl = Math.hypot(rx - qx, ry - qy) || 1, tx = (rx - qx) / dl, ty = (ry - qy) / dl, nx = ty, ny = -tx;
-          const fh = w * (.7 + Math.sin(k * 1.3 - time * 12) * .2);
-          ctx.beginPath(); ctx.moveTo(qx + nx * w * .8 - tx * w * .5, qy + ny * w * .8 - ty * w * .5);
-          ctx.lineTo(qx + nx * (w + fh) - tx * w * .9, qy + ny * (w + fh) - ty * w * .9);
-          ctx.lineTo(qx + nx * w * .8 + tx * w * .5, qy + ny * w * .8 + ty * w * .5); ctx.fill();
-        }
-        const [hx, hy] = bez(sx, sy, cx, cy, 0, 0, u), [px, py] = bez(sx, sy, cx, cy, 0, 0, Math.max(0, u - .03));
-        ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, hx, hy, w * 5, '120,210,255', .5); ctx.globalCompositeOperation = 'source-over';
-        dragonHead(ctx, hx, hy, Math.atan2(hy - py, hx - px), w * 2.6, ['#123f73', '#3ea6e6', '#c9f4ff', '#fff6b0'], .5 + .3 * Math.sin(time * 12));
         ctx.restore();
       }
     }
@@ -442,23 +425,11 @@
         const s = radius * (.09 + t * .13) * 1.3;
         K.stamp(ctx, fire, px + Math.sin(i * 2.3 + time * 9) * s * .3, py + Math.cos(i * 1.7 + time * 8) * s * .3, s, fade * (.6 + t * .4));
       }
-      // Karyū Endan: the flame stream takes the shape of a dragon with a burning mane.
-      const hx = sx * (1 - u), hy = sy - L * 1.2 * (1 - u) + (0 - sy) * u, hs = radius * .3;
-      ctx.globalCompositeOperation = 'lighter';
-      K.glow(ctx, hx, hy, hs * 3.2, '255,120,40', .8 * fade);
-      ctx.globalCompositeOperation = 'source-over';
-      // a mane of flame tongues streaming back from the head
-      const dirA = Math.atan2(-sy, -sx), FB = 114 / 128;
+      // Karyū Endan: the front of the flame stream takes the shape of a fire dragon.
+      const t0 = Math.max(0, u - .55);
+      for (let i = 0; i < 24; i++) { const t = t0 + (u - t0) * i / 23; SX[i] = sx * (1 - t); SY[i] = sy - L * 1.2 * (1 - t) + (0 - sy) * t + Math.sin(t * 9 + time * 8) * radius * .05; }
       ctx.save(); ctx.globalAlpha *= fade;
-      for (let i = 0; i < 9; i++) {
-        const an = dirA + Math.PI + (i / 8 - .5) * 2.2, len = hs * (2.5 + Math.sin(time * 15 + i * 1.9) * .2) * (1 - Math.abs(i / 8 - .5) * .6);
-        ctx.save(); ctx.translate(hx - Math.cos(dirA) * hs * .2, hy - hs * .25); ctx.rotate(an + Math.PI / 2);
-        ctx.drawImage(K.flame(i), -len * .24, -len * FB, len * .48, len);
-        ctx.restore();
-      }
-      ctx.restore();
-      ctx.save(); ctx.globalAlpha *= fade;
-      dragonHead(ctx, hx, hy, Math.atan2(-sy, -sx), hs, ['#6a0c04', '#f2420f', '#ffc23a', '#fffbe0'], .6 + .3 * Math.sin(time * 12));
+      window.DragonArt.draw(ctx, SX, SY, 24, { width: radius * .1, style: 'fire', time, seed, open: .6 + .3 * Math.sin(time * 12) });
       ctx.restore();
     }
     const impact = far ? c01((age - .18) / .82) : age;

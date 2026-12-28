@@ -956,7 +956,7 @@
     out.x = fx.x + ca * d - sa * o; out.y = fx.y + sa * d + ca * o; out.h = 46 + Math.sin(d * .009 + 1) * 14;
     return out;
   }
-  const DP = { x: 0, y: 0, h: 0 }, DQ = { x: 0, y: 0, h: 0 };
+  const DP = { x: 0, y: 0, h: 0 }, DQ = { x: 0, y: 0, h: 0 }, DRX = new Float32Array(32), DRY = new Float32Array(32);
   function dragonG(ctx, fx, time) {
     const hd = Math.min(fx.len, fx.age * fx.speed), fade = 1 - win(fx.age, fx.dur - .6, fx.dur);
     ctx.save(); ctx.translate(fx.x, fx.y); ctx.rotate(fx.a);
@@ -972,50 +972,16 @@
     const water = K.puff('water');
     if (fx.age < travel + .35) {
       const vanish = win(fx.age, travel, travel + .35), body = 380, n = 20;
-      // body: layered strokes along the sinuous path, then spray puffs
-      const pts = [];
-      for (let i = 0; i <= n; i++) {
+      // body sampled head-first along the sinuous path; DragonArt wants it tail-first
+      let n2 = 0;
+      for (let i = n; i >= 0; i--) {
         const d = hd - body * (i / n) * (1 - vanish * .5);
-        if (d < 0) break;
-        dragonPos(fx, d, DQ); pts.push(DQ.x, DQ.y - DQ.h);
+        if (d < 0) continue;
+        dragonPos(fx, d, DQ); DRX[n2] = DQ.x; DRY[n2] = DQ.y - DQ.h; n2++;
       }
       ctx.globalAlpha = 1 - vanish;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const strokeBody = (w, col, dy) => {
-        ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
-        for (let i = 0; i < pts.length / 2; i++) { const x = pts[i * 2], y = pts[i * 2 + 1] + dy; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
-        ctx.stroke();
-      };
-      if (pts.length >= 4) {
-        strokeBody(46, 'rgba(18,70,140,.85)', 0);
-        strokeBody(34, 'rgba(56,160,232,.92)', -2);
-        strokeBody(16, 'rgba(170,230,255,.9)', -8);
-        strokeBody(4, 'rgba(255,255,255,.95)', -12);
-        // dorsal fins
-        ctx.fillStyle = 'rgba(120,200,255,.9)';
-        for (let i = 2; i < pts.length / 2 - 1; i += 3) {
-          const x = pts[i * 2], y = pts[i * 2 + 1];
-          ctx.beginPath(); ctx.moveTo(x - 9, y - 16); ctx.lineTo(x + 3, y - 38); ctx.lineTo(x + 10, y - 15); ctx.closePath(); ctx.fill();
-        }
-        for (let i = 1; i < pts.length / 2; i += 2) K.stamp(ctx, water, pts[i * 2] + Math.sin(time * 9 + i) * 6, pts[i * 2 + 1] - 4, 16 + (i % 3) * 5, .55);
-      }
-      // the head, facing its direction of travel
-      dragonPos(fx, hd, DP); dragonPos(fx, Math.max(0, hd - 20), DQ);
-      const ha = Math.atan2(DP.y - DQ.y, DP.x - DQ.x), flip = Math.cos(ha) < 0 ? -1 : 1;
-      ctx.save(); ctx.translate(DP.x, DP.y - DP.h); ctx.rotate(ha); ctx.scale(1.25, 1.25 * flip);
-      const jaw = .25 + .15 * Math.sin(time * 10);
-      ctx.fillStyle = '#1d5fa6'; ctx.strokeStyle = '#0c2f5a'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-22, -18); ctx.quadraticCurveTo(10, -24, 44, -12); ctx.lineTo(50, -4); ctx.lineTo(14, -2); ctx.lineTo(-20, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.rotate(jaw);
-      ctx.beginPath(); ctx.moveTo(-16, 4); ctx.lineTo(40, 6); ctx.lineTo(34, 14); ctx.quadraticCurveTo(0, 18, -18, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(8 + i * 8, 6); ctx.lineTo(11 + i * 8, 1); ctx.lineTo(14 + i * 8, 6); ctx.fill(); }
-      ctx.restore();
-      ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.moveTo(-20, -16); ctx.quadraticCurveTo(10, -22, 40, -11); ctx.lineTo(10, -10); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#bfeaff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(-6, -20); ctx.quadraticCurveTo(-26, -40, -44, -36); ctx.moveTo(2, -20); ctx.quadraticCurveTo(-14, -46, -30, -50); ctx.stroke();
-      ctx.strokeStyle = '#d8f4ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(40, -2); ctx.quadraticCurveTo(56, 10, 70, 6); ctx.stroke();
-      ctx.fillStyle = '#fff6b0'; ctx.beginPath(); ctx.ellipse(14, -13, 5, 3, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#10243c'; ctx.beginPath(); ctx.ellipse(15, -13, 1.6, 2.6, 0, 0, TAU); ctx.fill();
-      ctx.restore();
+      if (n2 >= 2) window.DragonArt.draw(ctx, DRX, DRY, n2, { width: 21, style: 'water', time, seed: fx.seed, open: .45 + .25 * Math.sin(time * 10) });
+      dragonPos(fx, hd, DP);
       ctx.globalCompositeOperation = 'lighter';
       K.glow(ctx, DP.x, DP.y - DP.h, 90, '90,180,255', .4 * (1 - vanish));
       ctx.globalCompositeOperation = 'source-over';

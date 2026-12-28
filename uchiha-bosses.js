@@ -13,6 +13,7 @@
   //  Indra:  Chidori dashes, Yasaka Magatama, closing ring of Amaterasu, Susanoo cleave, Kirin, Indra's Arrow (ult).
   const TAU = Math.PI * 2;
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const lerp = (a, b, t) => a + (b - a) * t;
   const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const frac = v => v - Math.floor(v);
   const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
@@ -590,7 +591,7 @@
   // Paint the big cached art when the boss appears rather than in the middle of the fight.
   function prewarm(id) {
     try {
-      if (id === 'shisui') { susSprite('shisui'); kotoSpr(); crowSpr(0); crowSpr(1); shurSpr(); dheadSpr(); }
+      if (id === 'shisui') { susSprite('shisui'); kotoSpr(); crowSpr(0); crowSpr(1); shurSpr(); }
       else if (id === 'fugaku') { susSprite('fugaku'); shurSpr(); for (let v = 0; v < 6; v++) amaFlame(v); }
       else if (id === 'indra') { susSprite('indra'); yasakaSpr(); for (let v = 0; v < 6; v++) amaFlame(v); }
     } catch (e) { /* cosmetic */ }
@@ -761,35 +762,6 @@
     });
   }
   // Fire dragon head facing +x: open jaws, swept horns, flame mane.
-  function dheadSpr() {
-    return Kit().sprite('uc-dhead', 180, 120, g => {
-      g.translate(40, 60); g.lineJoin = 'round'; g.lineCap = 'round';
-      const O = '#5e1204';
-      const shape = (pts, fill, w = 3) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = O; g.lineWidth = w; g.stroke(); };
-      // mane of flame tongues behind the head
-      for (let i = 0; i < 6; i++) shape([[-6 + i * 8, -18 + i * 2], [-40 - i * 4, -44 + i * 10], [-14 + i * 8, -8 + i * 2]], i % 2 ? '#ff9a2a' : '#e8501a', 2);
-      // horns
-      shape([[10, -22], [-34, -52], [-20, -40], [0, -14]], '#ffd86a', 2.6);
-      shape([[22, -20], [-8, -54], [4, -36], [26, -14]], '#ffe490', 2.6);
-      // lower jaw (open)
-      shape([[0, 8], [40, 14], [96, 30], [132, 40], [128, 48], [84, 42], [30, 36], [-6, 24]], '#e8581a');
-      g.fillStyle = '#fff6d8'; for (let i = 0; i < 6; i++) { const x = 44 + i * 14; g.beginPath(); g.moveTo(x, 18 + i * 3.4); g.lineTo(x + 5, 10 + i * 3.4); g.lineTo(x + 9, 19 + i * 3.4); g.fill(); }
-      // mouth interior
-      shape([[30, 4], [126, 10], [124, 30], [40, 18]], '#7a1606', 2);
-      // upper head and snout
-      shape([[-14, -10], [10, -26], [50, -30], [96, -20], [138, -8], [146, 2], [128, 10], [70, 4], [20, 8], [-10, 10]], '#ff8a22');
-      g.fillStyle = '#fff6d8'; for (let i = 0; i < 7; i++) { const x = 34 + i * 14; g.beginPath(); g.moveTo(x, 6 - i * .3); g.lineTo(x + 5, 14 - i * .3); g.lineTo(x + 9, 5 - i * .3); g.fill(); }
-      g.fillStyle = '#ffd25a'; g.beginPath(); g.moveTo(10, -22); g.quadraticCurveTo(70, -32, 136, -8); g.lineTo(120, -6); g.quadraticCurveTo(60, -20, 14, -12); g.fill();
-      // eye + brow ridge
-      shape([[40, -22], [70, -28], [64, -16]], '#b83008', 2);
-      g.fillStyle = '#fff3a0'; g.beginPath(); g.ellipse(58, -17, 7, 3.6, -.2, 0, TAU); g.fill(); g.strokeStyle = O; g.lineWidth = 1.6; g.stroke();
-      g.fillStyle = '#3a0800'; g.beginPath(); g.ellipse(59, -17, 1.6, 3.2, 0, 0, TAU); g.fill();
-      // whiskers
-      g.strokeStyle = '#ffcf60'; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(120, 4); g.quadraticCurveTo(110, 40, 70, 56); g.moveTo(132, -2); g.quadraticCurveTo(150, -40, 118, -56); g.stroke();
-    });
-  }
-  // Yasaka Magatama: three violet-black tomoe joined in a spinning ring.
   function yasakaSpr() {
     return Kit().sprite('uc-yasaka', 140, 140, g => {
       g.translate(70, 70); g.lineJoin = 'round'; g.lineCap = 'round';
@@ -969,21 +941,43 @@
     }
   }
   // A glowing chakra blade from (hx, hy) to (tx, ty).
-  function chakraBlade(ctx, P, hx, hy, tx, ty, w, a) {
+  // A Susanoo sword: a slightly curved chakra blade with a guard at the hilt, chakra flames
+  // licking off its back, a bright cutting edge and a glinting tip.
+  const CBX = new Float32Array(16), CBY = new Float32Array(16), CBN = 16;
+  function chakraBlade(ctx, P, hx, hy, tx, ty, w, a, time) {
     if (!(a > .01)) return;
-    const dx = tx - hx, dy = ty - hy, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-    const path = k => {
-      ctx.beginPath(); ctx.moveTo(hx + nx * w * .5 * k, hy + ny * w * .5 * k);
-      ctx.lineTo(tx - dx / l * w * 1.4 + nx * w * .55 * k, ty - dy / l * w * 1.4 + ny * w * .55 * k);
-      ctx.lineTo(tx, ty); ctx.lineTo(hx - nx * w * .4 * k, hy - ny * w * .4 * k); ctx.closePath();
-    };
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = P.ink.replace('.92', (.85 * a).toFixed(2)); path(1.5); ctx.fill();
+    const K = Kit(), dx = tx - hx, dy = ty - hy, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, bend = Math.min(l * .06, w * 1.6);
+    const tm = time == null ? performance.now() / 1000 : time;
+    for (let i = 0; i < CBN; i++) { const t = i / (CBN - 1), b = Math.sin(t * Math.PI) * bend; CBX[i] = hx + dx * t + nx * b; CBY[i] = hy + dy * t + ny * b; }
+    // straight-backed, tapering to a point over the last fifth
+    const wf = t => w * (t < .8 ? 1 - t * .15 : (1 - t) / .2 * .88);
+    ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round';
+    ctx.fillStyle = P.ink.replace('.92', (.85 * a).toFixed(2)); K.ribbonPath(ctx, CBX, CBY, CBN, wf, 1.35, 0, 0); ctx.fill();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = `rgba(${P.rgb},${.85 * a})`; path(1); ctx.fill();
-    ctx.fillStyle = `rgba(${P.light},${.8 * a})`; path(.45); ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${.9 * a})`; path(.14); ctx.fill();
-    Kit().glow(ctx, tx, ty, w * 2.2, P.glow, .7 * a, true);
+    // chakra flames along the back
+    ctx.fillStyle = `rgba(${P.rgb},${.4 * a})`; ctx.beginPath();
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12, p = K.along(CBX, CBY, CBN, t), h = wf(t) * (.35 + .55 * K.wobble(i * 3.1, tm, 2.4)), sw = l / 30;
+      const ux = dx / l, uy = dy / l, bx = p.x - p.nx * wf(t) * .5, by = p.y - p.ny * wf(t) * .5;
+      ctx.moveTo(bx - ux * sw, by - uy * sw); ctx.quadraticCurveTo(bx - p.nx * h * .6, by - p.ny * h * .6, bx - p.nx * h - ux * sw * 1.6, by - p.ny * h - uy * sw * 1.6); ctx.lineTo(bx + ux * sw, by + uy * sw);
+    }
+    ctx.fill();
+    ctx.fillStyle = `rgba(${P.rgb},${.85 * a})`; K.ribbonPath(ctx, CBX, CBY, CBN, wf, 1, 0, 0); ctx.fill();
+    ctx.fillStyle = `rgba(${P.light},${.75 * a})`; K.ribbonPath(ctx, CBX, CBY, CBN, wf, .5, 0, 0); ctx.fill();
+    // the hamon: a white cutting edge on the front side
+    ctx.fillStyle = `rgba(255,255,255,${.9 * a})`; K.ribbonPath(ctx, CBX, CBY, CBN, t => wf(t) * .18, 1, nx * w * .28, ny * w * .28); ctx.fill();
+    ctx.strokeStyle = `rgba(255,255,255,${.7 * a})`; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    K.ribbonStreaks(ctx, CBX, CBY, CBN, wf, tm, 4, .14, 1.6, 7, .5);
+    // the guard and grip
+    ctx.globalCompositeOperation = 'source-over';
+    const ux = dx / l, uy = dy / l, gw = w * 1.15;
+    ctx.fillStyle = P.ink.replace('.92', (.9 * a).toFixed(2));
+    ctx.beginPath(); ctx.ellipse(hx + ux * 4, hy + uy * 4, gw, gw * .42, Math.atan2(ny, nx), 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = `rgba(${P.light},${.9 * a})`; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(hx + ux * 4, hy + uy * 4, gw * .8, gw * .32, Math.atan2(ny, nx), 0, TAU); ctx.stroke();
+    K.glow(ctx, tx, ty, w * 2.4, P.glow, .75 * a, true);
+    K.glow(ctx, tx - ux * w * .4, ty - uy * w * .4, w * .9, '255,255,255', .8 * a, true);
     ctx.globalCompositeOperation = 'source-over';
   }
 
@@ -1250,47 +1244,17 @@
         const sj = Math.max(0, s - j * .018), p = pathAt(fx.pts, sj);
         BX.push(p.x); BY.push(p.y - L - 22 - Math.sin(sj * 18 + time * 6) * 12);
       }
-      if (gone < 1) {
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        const trunk = (w, c) => {
-          for (let j = 0; j < N; j++) {
-            if (BX[j] === BX[j + 1] && BY[j] === BY[j + 1]) continue;
-            ctx.strokeStyle = c; ctx.lineWidth = w * (1 - j / (N + 4)) * (1 - gone);
-            ctx.beginPath(); ctx.moveTo(BX[j], BY[j]); ctx.lineTo(BX[j + 1], BY[j + 1]); ctx.stroke();
-          }
-        };
-        trunk(78, 'rgba(110,22,6,.75)');
-        trunk(62, 'rgba(232,74,20,.95)');
-        ctx.globalCompositeOperation = 'lighter';
-        trunk(30, 'rgba(255,190,70,.8)');
-        trunk(10, 'rgba(255,245,210,.85)');
-        ctx.globalCompositeOperation = 'source-over';
-      }
-      for (let j = N; j >= 1; j -= 2) {
+      // the dragon itself, its spine tail-first; smoke rolls off its belly
+      for (let j = N; j >= 1; j -= 3) {
         if (BX[j] === BX[j - 1] && BY[j] === BY[j - 1]) continue;
-        const r = (40 - j * 1.1) * (1 - gone);
-        K.stamp(ctx, smk, BX[j] - 6, BY[j] + 16, r * 1.1, .35);
-        K.stamp(ctx, fire, BX[j] + Math.sin(j * 2.1 + time * 9) * 8, BY[j] - 12, r * .8, .9);
+        K.stamp(ctx, smk, BX[j] - 6, BY[j] + 26, (34 - j) * (1 - gone), .3);
       }
-      // flame scales licking up off the back
-      const tk = Math.floor(time * 12);
-      for (let j = 2; j < N; j += 3) {
-        if (BX[j] === BX[j - 1] && BY[j] === BY[j - 1]) continue;
-        const hh = (60 - j * 1.4) * (1 - gone) * (.85 + .15 * Math.sin(time * 11 + j));
-        if (hh > 8) ctx.drawImage(K.flame((j + tk) % 6), BX[j] - hh * .3, BY[j] - 18 - hh * FLAME_BASE, hh * .6, hh);
-      }
+      const RX = BX.slice().reverse(), RY = BY.slice().reverse();
+      if (gone < 1) window.DragonArt.draw(ctx, RX, RY, RX.length, { width: 26, style: 'fire', time, seed: fx.seed, alpha: 1 - gone, open: .6 + .3 * Math.sin(time * 12) });
       const h = pathAt(fx.pts, s), hx = h.x, hy = h.y - L - 26;
       ctx.globalCompositeOperation = 'lighter';
       K.glow(ctx, hx, hy, 140, '255,150,40', .7 * (1 - gone));
       ctx.globalCompositeOperation = 'source-over';
-      if (gone < 1) {
-        ctx.setTransform(m); ctx.translate(hx, hy); ctx.rotate(h.a); if (Math.cos(h.a) < 0) ctx.scale(1, -1);
-        const sc = .95 + .05 * Math.sin(time * 20);
-        ctx.globalAlpha = 1 - gone;
-        ctx.drawImage(dheadSpr(), -40 * sc - 30, -60 * sc, 180 * sc, 120 * sc);
-        ctx.globalAlpha = 1;
-        ctx.setTransform(m);
-      }
     }
     if (fx.age > fx.T) {
       const u = fx.age - fx.T, e = fx.pts[fx.pts.length - 1];
@@ -1558,13 +1522,13 @@
         ctx.restore();
       }
       susArm(ctx, P, sx, sy, hx, hy, s, lvl, f * 40 * s);
-      chakraBlade(ctx, P, hx, hy, tx, ty, 26, lvl);
+      chakraBlade(ctx, P, hx, hy, tx, ty, 26, lvl, time);
       if (ph.u < .25) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, tx, ty, 120, '150,255,190', 1 - ph.u / .25, true); ctx.globalCompositeOperation = 'source-over'; }
     } else {
       const ca = Math.cos(fx.a), sa = Math.sin(fx.a), e = easeOut(ph.p), g = 1 - win(ph.u, .35, 1.1);
       const hx = x + ca * 190 * s, hy = fy - 220 * s + sa * 60 * s, tx = x + ca * (200 + (SS_LEN - 200) * e), ty = y + sa * (200 + (SS_LEN - 200) * e) - L * .8;
       susArm(ctx, P, sx, sy, hx, hy, s, lvl, f * 30 * s);
-      chakraBlade(ctx, P, hx, hy, tx, ty, 40 * g + 8, Math.max(g, .2) * lvl);
+      chakraBlade(ctx, P, hx, hy, tx, ty, 40 * g + 8, Math.max(g, .2) * lvl, time);
       if (ph.u < .6) {
         const q = ph.u / .6;
         ctx.globalCompositeOperation = 'lighter';
@@ -2001,7 +1965,7 @@
     const hx = x + ca * (40 + 150 * p) * s, hy = fy - (520 - 300 * p) * s + sa * 60 * s * p;
     const tipD = 200 + (CLV_LEN - 200) * p, tx = x + ca * tipD, ty = y + sa * tipD - L * .6 - (1 - p) * 700;
     for (const sd of [-1, 1]) susArm(ctx, P, x + sd * 110 * s, fy - 300 * s, hx + sd * 12, hy, s, lvl, sd * 50 * s);
-    chakraBlade(ctx, P, hx, hy, tx, ty, 46 * Math.max(g, .25) + 6, lvl * Math.max(g, .3));
+    chakraBlade(ctx, P, hx, hy, tx, ty, 46 * Math.max(g, .25) + 6, lvl * Math.max(g, .3), time);
     if (fx.age > .1 && fx.age < .7) {
       const q = (fx.age - .1) / .6;
       ctx.globalCompositeOperation = 'lighter';
@@ -2049,27 +2013,12 @@
       kirinPts(fx, KP, n);
       const hi = Math.round(n * p), lo = Math.max(0, Math.round(n * (p - .6)));
       if (hi > lo + 1) {
-        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        const body = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(KP[lo * 2], KP[lo * 2 + 1]); for (let i = lo + 1; i <= hi; i++) ctx.lineTo(KP[i * 2], KP[i * 2 + 1]); ctx.stroke(); };
-        body(46 * fade, inkB(.9 * fade));
+        window.DragonArt.draw(ctx, KP.subarray(0).filter((_, i) => i % 2 === 0).slice(lo, hi + 1), KP.filter((_, i) => i % 2 === 1).slice(lo, hi + 1), hi - lo + 1,
+          { width: 24, style: 'lightning', time, seed: fx.seed, alpha: fade, open: .7 + .2 * Math.sin(time * 14) });
         ctx.globalCompositeOperation = 'lighter';
-        body(34 * fade, `rgba(60,130,255,${.7 * fade})`);
-        body(14 * fade, `rgba(190,230,255,${.9 * fade})`);
-        body(4, `rgba(255,255,255,${fade})`);
         for (let i = lo; i < hi; i += 3) K.forkedBolt(ctx, KP[i * 2], KP[i * 2 + 1], KP[Math.min(hi, i + 3) * 2], KP[Math.min(hi, i + 3) * 2 + 1], fx.seed + i, time,
-          { jitter: 30, alpha: fade, width: 1.6, pal: BLUE_HOT, base: null, forks: 2, forkLen: 50, step: 18, rate: 24, snap: true });
-        // the head: jagged horns and an open jaw of white lightning
-        const hx = KP[hi * 2], hy = KP[hi * 2 + 1], ang = Math.atan2(hy - KP[(hi - 1) * 2 + 1], hx - KP[(hi - 1) * 2]);
-        ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.beginPath();
-        ctx.moveTo(-30, -10); ctx.lineTo(-80, -58); ctx.lineTo(-24, -26); ctx.lineTo(-50, -80); ctx.lineTo(4, -28); ctx.lineTo(70, -26); ctx.lineTo(96, -8);
-        ctx.lineTo(48, -2); ctx.lineTo(92, 16); ctx.lineTo(60, 26); ctx.lineTo(0, 22); ctx.lineTo(-60, 36); ctx.lineTo(-36, 10); ctx.closePath();
-        ctx.fillStyle = inkB(.9 * fade); ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = `rgba(110,175,255,${.85 * fade})`; ctx.scale(.86, .8); ctx.fill();
-        ctx.fillStyle = `rgba(235,248,255,${.9 * fade})`; ctx.scale(.7, .6); ctx.fill();
-        ctx.restore();
+          { jitter: 30, alpha: fade * .8, width: 1.4, pal: BLUE_HOT, base: null, forks: 2, forkLen: 50, step: 18, rate: 24, snap: true });
+        const hx = KP[hi * 2], hy = KP[hi * 2 + 1];
         ctx.globalCompositeOperation = 'lighter';
         K.glow(ctx, hx, hy, 160, '160,210,255', .9 * fade, true);
         ctx.globalCompositeOperation = 'source-over';
@@ -2137,6 +2086,7 @@
       if (u > 0) { cracks(ctx, x, y, 200 * easeOut(u * 4) * (t === 1 ? 1.3 : 1), 12, fx.seed + t * 7, fade, 3); inkRing(ctx, x, y, 40 + 200 * easeOut(u * 2), 1 - win(u, .2, 1), 4, '14,8,52', '200,190,255'); }
     }
   }
+  const ARX = new Float32Array(20), ARY = new Float32Array(20);
   function arrowO(ctx, fx, time, z) {
     const K = Kit(), L = LIFT(), P = SUS.indra, s = .72, fy = fx.y + 6, lvl = 1 - win(fx.age, 1.6, fx.dur);
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -2147,12 +2097,30 @@
     const x0 = B.gx, y0 = B.gy, dm = Math.min(60 + ARW_LEN * e, 380), xm = fx.x + ca * dm, ym = fx.y + sa * dm - L;
     const x2 = fx.x + ca * (60 + ARW_LEN * e), y2 = fx.y + sa * (60 + ARW_LEN * e) - L;
     if (f > 0) {
-      const body = (w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xm, ym); ctx.lineTo(x2, y2); ctx.stroke(); };
-      body(ARW_W * 1.3 * f, inkV(.75 * f));
+      // a lance of light: thin at the bow, swelling down the lane, wrapped in a twisting helix
+      const N = 20;
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1), q = .3;
+        if (t < q) { const u = t / q; ARX[i] = lerp(x0, xm, u); ARY[i] = lerp(y0, ym, u); } else { const u = (t - q) / (1 - q); ARX[i] = lerp(xm, x2, u); ARY[i] = lerp(ym, y2, u); }
+      }
+      const wf = t => ARW_W * f * (.35 + .75 * Math.min(1, t * 2.2)) * (t > .94 ? .45 + .55 * (1 - t) / .06 : 1);
+      K.ribbonPath(ctx, ARX, ARY, N, wf, 1.3, 0, 0); ctx.fillStyle = inkV(.7 * f); ctx.fill();
       ctx.globalCompositeOperation = 'lighter';
-      body(ARW_W * .9 * f, `rgba(90,80,255,${.7 * f})`);
-      body(ARW_W * .4 * f, `rgba(200,200,255,${.85 * f})`);
-      body(8 * f + 2, `rgba(255,255,255,${f})`);
+      K.ribbonPath(ctx, ARX, ARY, N, wf, .95, 0, 0); ctx.fillStyle = `rgba(90,80,255,${.7 * f})`; ctx.fill();
+      K.ribbonPath(ctx, ARX, ARY, N, wf, .5, 0, 0); ctx.fillStyle = `rgba(200,200,255,${.85 * f})`; ctx.fill();
+      K.ribbonPath(ctx, ARX, ARY, N, t => 4 + wf(t) * .12, 1, 0, 0); ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.fill();
+      ctx.strokeStyle = `rgba(235,235,255,${.8 * f})`; ctx.lineWidth = 2.4;
+      K.ribbonStreaks(ctx, ARX, ARY, N, wf, time, 12, .12, 2.5, fx.seed, .8);
+      // helix: two strands twisting around the beam
+      for (let h = 0; h < 2; h++) {
+        ctx.strokeStyle = h ? `rgba(255,255,255,${.75 * f})` : `rgba(150,140,255,${.8 * f})`; ctx.lineWidth = h ? 2 : 4;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const t = i / 60, p = K.along(ARX, ARY, N, t), o = Math.sin(t * 26 - time * 18 + h * Math.PI) * wf(t) * .62;
+          if (i) ctx.lineTo(p.x + p.nx * o, p.y + p.ny * o); else ctx.moveTo(p.x + p.nx * o, p.y + p.ny * o);
+        }
+        ctx.stroke();
+      }
       K.forkedBolt(ctx, x0, y0, xm, ym, fx.seed + 5, time, { jitter: 40, alpha: f, width: 2, pal: VB, base: null, forks: 4, forkLen: 60, step: 40, rate: 22, snap: true });
       for (let i = 0; i < 3; i++) K.forkedBolt(ctx, xm, ym, x2, y2, fx.seed + i * 11, time, { jitter: 50 + i * 20, alpha: f, width: 2, pal: VB, base: null, forks: 7, forkLen: 70, step: 50, rate: 22, snap: true });
       K.glow(ctx, x2, y2, 260, '190,180,255', f, true);
@@ -2294,7 +2262,7 @@
         // the blade raised high over the green Susanoo
         const P = SUS.shisui, sx = z.x + f * 120 * s, sy = fy - 300 * s, hx2 = z.x + f * 70 * s, hy2 = fy - 500 * s;
         susArm(ctx, P, sx, sy, hx2, hy2, s, susLvl, f * 60 * s);
-        chakraBlade(ctx, P, hx2, hy2, hx2 - f * 240 * s * e, hy2 - 300 * s * e - 40, 24, susLvl);
+        chakraBlade(ctx, P, hx2, hy2, hx2 - f * 240 * s * e, hy2 - 300 * s * e - 40, 24, susLvl, time);
         break;
       }
       case 'fist': {
@@ -2326,7 +2294,7 @@
       case 'sword': {
         const P = SUS.indra, hx2 = z.x + f * 30 * s, hy2 = fy - 520 * s;
         for (const sd of [-1, 1]) susArm(ctx, P, z.x + sd * 110 * s, fy - 300 * s, hx2 + sd * 12, hy2, s, susLvl, sd * 50 * s);
-        chakraBlade(ctx, P, hx2, hy2, hx2 - f * 120 * s, hy2 - 520 * s * e - 30, 36, susLvl);
+        chakraBlade(ctx, P, hx2, hy2, hx2 - f * 120 * s, hy2 - 520 * s * e - 30, 36, susLvl, time);
         break;
       }
       case 'kirin': {

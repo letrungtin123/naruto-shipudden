@@ -1429,6 +1429,7 @@
 
   // ------------------------------------------------------------------ dragons (wood / water)
   const DPX = new Float32Array(96), DPY = new Float32Array(96), DPH = new Float32Array(96);
+  const DRX = new Float32Array(96), DRY = new Float32Array(96);
   function dragonFront(fx) { return Math.min(fx.len, fx.age * fx.speed); }
   // Fills the shared buffers with the body's ground points and heights; returns the point count.
   function dragonPts(fx, time) {
@@ -1492,61 +1493,20 @@
     if (N < 2) return;
     const W = fx.w * (fx.water ? .52 : .5);
     ctx.globalAlpha = fade;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const pal = fx.water ? ['rgba(8,50,110,.9)', 'rgba(52,150,232,.92)', 'rgba(190,240,255,.95)'] : ['#24140a', '#8a5a32', '#c48d55'];
-    // tapering body: six chunks, root thinner than the head end
-    const C = 6;
-    for (let layer = 0; layer < 3; layer++) {
-      ctx.strokeStyle = pal[layer];
-      for (let c = 0; c < C; c++) {
-        const i0 = Math.floor(c * (N - 1) / C), i1 = Math.floor((c + 1) * (N - 1) / C);
-        if (i1 <= i0) continue;
-        const k = .5 + .5 * (c + 1) / C;
-        ctx.lineWidth = layer === 0 ? W * 2 * k + 8 : layer === 1 ? W * 2 * k : W * .7 * k;
-        strokeBody(ctx, N, i0, i1, layer === 2 ? -W * .45 * k : 0);
-      }
-    }
+    // Lift the ground points to the body height and hand the spine to the shared dragon art.
+    const xs = DRX, ys = DRY;
+    for (let k = 0; k < N; k++) { xs[k] = DPX[k]; ys[k] = DPY[k] - DPH[k]; }
+    window.DragonArt.draw(ctx, xs, ys, N, { width: W * .82, style: fx.water ? "water" : "wood", time, seed: fx.seed, open: .45 + .35 * Math.sin(time * 9) });
     if (fx.water) {
-      // spray streaming off the body, foam rings, dorsal fins
-      const water = K.puff('water');
-      for (let i = 1; i < N; i += 3) K.stamp(ctx, water, DPX[i] + Math.sin(i * 3 + time * 9) * W * .6, DPY[i] - DPH[i] - W * .5, W * .55, .55);
-      ctx.fillStyle = 'rgba(200,245,255,.92)'; ctx.strokeStyle = 'rgba(8,50,110,.8)'; ctx.lineWidth = 2;
-      for (let i = 2; i < N - 2; i += 3) {
-        const dx = DPX[i + 1] - DPX[i - 1], dy = DPY[i + 1] - DPH[i + 1] - DPY[i - 1] + DPH[i - 1], dl = Math.hypot(dx, dy) || 1;
-        const tx = dx / dl, ty = dy / dl, bx = DPX[i], by = DPY[i] - DPH[i] - W * .8, fh = W * (.9 + .25 * Math.sin(i - time * 12));
-        ctx.beginPath(); ctx.moveTo(bx - tx * W * .6, by - ty * W * .6); ctx.lineTo(bx - tx * W * 1.1, by - fh); ctx.lineTo(bx + tx * W * .6, by + ty * W * .6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < N; i += 4) K.glow(ctx, DPX[i], DPY[i] - DPH[i], W * 1.6, '110,200,255', .35);
-      ctx.globalCompositeOperation = 'source-over';
-    } else {
-      // timber grain running along the body, a few knots, wooden spines along the back
-      ctx.strokeStyle = 'rgba(40,20,8,.55)'; ctx.lineWidth = 2;
-      for (const o of [-.15, .3]) strokeBody(ctx, N, Math.floor(N * .15), N - 2, W * o);
-      ctx.strokeStyle = '#3b2414'; ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      for (let i = 2; i < N - 2; i += 3) {
-        const dx = DPX[i + 1] - DPX[i - 1], dy = (DPY[i + 1] - DPH[i + 1]) - (DPY[i - 1] - DPH[i - 1]), dl = Math.hypot(dx, dy) || 1;
-        const nx = -dy / dl, ny = dx / dl, cx = DPX[i], cy = DPY[i] - DPH[i], k = (.6 + .4 * i / N) * (.55 + hash(i + fx.seed) * .4);
-        ctx.moveTo(cx + nx * W * k, cy + ny * W * k); ctx.quadraticCurveTo(cx + dx / dl * 8, cy + dy / dl * 8, cx - nx * W * k * .7, cy - ny * W * k * .7);
-      }
-      ctx.stroke();
-      for (let i = 2; i < N - 2; i += 2) {
-        const dx = DPX[i + 1] - DPX[i - 1], dy = (DPY[i + 1] - DPH[i + 1]) - (DPY[i - 1] - DPH[i - 1]), dl = Math.hypot(dx, dy) || 1;
-        const tx = dx / dl, ty = dy / dl, k = .6 + .4 * i / N, bx = DPX[i], by = DPY[i] - DPH[i] - W * k * .8, sp = W * k * (.9 + hash(i * 3 + fx.seed) * .5);
-        ctx.fillStyle = '#24140a'; ctx.beginPath(); ctx.moveTo(bx + tx * W * .5, by + ty * W * .5 + 3); ctx.lineTo(bx - tx * sp * 1.1, by - sp - 2); ctx.lineTo(bx - tx * W * .5, by - ty * W * .5 + 3); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = i % 4 ? '#8a5a32' : '#a8743e'; ctx.beginPath(); ctx.moveTo(bx + tx * W * .38, by + ty * W * .38 + 2); ctx.lineTo(bx - tx * sp * .98, by - sp + 2); ctx.lineTo(bx - tx * W * .38, by - ty * W * .38 + 2); ctx.closePath(); ctx.fill();
-        if (i % 6 === 2) { leaf(ctx, bx - tx * sp, by - sp, -1, 8, '#5fae45'); leaf(ctx, bx - tx * sp + 6, by - sp + 4, .6, 6, '#9be06c'); }
-      }
+      // the body surges out of a churning pool at the caster's feet
+      const water = K.puff("water");
+      for (let k = 0; k < 5; k++) K.stamp(ctx, water, DPX[0] + (hash(k + fx.seed) - .5) * W * 2.4, DPY[0] - DPH[0] * .4 + (hash(k * 3 + fx.seed) - .5) * W, W * (.5 + .15 * Math.sin(time * 8 + k)), .7);
     }
-    // head
     const i = N - 1, j = Math.max(0, N - 3);
     const hx = DPX[i], hy = DPY[i] - DPH[i], ang = Math.atan2(hy - (DPY[j] - DPH[j]), hx - DPX[j]);
-    ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, hx, hy, W * 4, fx.water ? '120,210,255' : '150,240,110', .45 * fade); ctx.globalCompositeOperation = 'source-over';
-    dragonHead(ctx, hx, hy, ang, W * (fx.water ? 2.7 : 3.1), fx.water ? ['#0c3a70', '#3ea6e6', '#c9f4ff', '#fff6b0'] : ['#24140a', '#93633a', '#d5a066', '#ffde5a'], .45 + .35 * Math.sin(time * 9));
     if (fx.water) {
       const water = K.puff('water');
-      for (let k = 0; k < 4; k++) K.stamp(ctx, water, hx + Math.cos(ang) * W * 2.6 + (hash(k + Math.floor(time * 20)) - .5) * W * 2, hy + (hash(k * 3 + Math.floor(time * 20)) - .5) * W * 1.6, W * .5, .7);
+      for (let k = 0; k < 4; k++) K.stamp(ctx, water, hx + Math.cos(ang) * W * 3.3 + (hash(k + Math.floor(time * 20)) - .5) * W * 1.4, hy + Math.sin(ang) * W * 3.3 + (hash(k * 3 + Math.floor(time * 20)) - .5) * W * 1.2, W * .4, .6);
     }
     ctx.globalAlpha = 1;
     // impact
@@ -2022,23 +1982,22 @@
     const arrive = fx.len / fx.speed, fade = 1 - win(fx.age, arrive, arrive + .35);
     const fire = K.puff('fire'), ember = K.puff('ember');
     if (fade > 0) {
-      // a stream of boiling flame from his mouth, thickening toward the head
-      const n = Math.min(30, Math.ceil(front / 34));
-      for (let i = n; i >= 0; i--) {
-        const d = front * i / n + (time * 300) % 34 * 0, wv = Math.sin(d * .012 + time * 8 + fx.seed) * fx.w * .35;
+      // a stream of boiling flame from his mouth that becomes a fire dragon toward the front
+      const pos = (d, out) => {
+        const wv = Math.sin(d * .012 + time * 8 + fx.seed) * fx.w * .35;
         const h = L * 1.5 * (1 - d / Math.max(1, fx.len)) + 30 + 14 * Math.sin(d * .03 - time * 9);
-        const px = fx.x + ca * d - sa * wv, py = fx.y + sa * d + ca * wv - h, s = fx.w * (.28 + .32 * d / Math.max(1, front));
-        K.stamp(ctx, i % 3 === 0 ? ember : fire, px, py, s, fade * (.75 + .25 * d / Math.max(1, front)));
+        out[0] = fx.x + ca * d - sa * wv; out[1] = fx.y + sa * d + ca * wv - h;
+      };
+      const P = [0, 0], body = Math.min(front, 560), n = Math.min(30, Math.ceil((front - body * .7) / 34));
+      for (let i = n; i >= 0; i--) {
+        const d = (front - body * .7) * i / Math.max(1, n);
+        pos(d, P);
+        K.stamp(ctx, i % 3 === 0 ? ember : fire, P[0], P[1], fx.w * (.22 + .2 * d / Math.max(1, front)), fade * .8);
       }
-      const hx = fx.x + ca * front, hy = fx.y + sa * front - 40, hs = fx.w * .9;
-      ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, hx, hy, hs * 3, '255,120,40', .8 * fade); ctx.globalCompositeOperation = 'source-over';
+      const N = 22;
+      for (let i = 0; i < N; i++) { pos(front - body + body * i / (N - 1), P); DRX[i] = P[0]; DRY[i] = P[1]; }
       ctx.save(); ctx.globalAlpha = fade;
-      for (let i = 0; i < 9; i++) {
-        const an = fx.a + Math.PI + (i / 8 - .5) * 2.2, len = hs * (2.4 + Math.sin(time * 15 + i * 1.9) * .2) * (1 - Math.abs(i / 8 - .5) * .6);
-        ctx.save(); ctx.translate(hx - ca * hs * .2, hy - hs * .25); ctx.rotate(an + Math.PI / 2);
-        ctx.drawImage(K.flame(i), -len * .24, -len * FB, len * .48, len); ctx.restore();
-      }
-      dragonHead(ctx, hx, hy, fx.a, hs, ['#6a0c04', '#f2420f', '#ffc23a', '#fffbe0'], .6 + .3 * Math.sin(time * 12));
+      window.DragonArt.draw(ctx, DRX, DRY, N, { width: fx.w * .3, style: 'fire', time, seed: fx.seed, open: .6 + .3 * Math.sin(time * 12) });
       ctx.restore();
     }
     const u = fx.age - arrive;

@@ -485,19 +485,6 @@
     });
   }
 
-  // Kirin's head, facing +x (local units), drawn with any fill.
-  function kirinHead(ctx) {
-    ctx.beginPath();
-    ctx.moveTo(-26, -8);
-    ctx.lineTo(-74, -64); ctx.lineTo(-18, -30);          // back horn
-    ctx.lineTo(-40, -86); ctx.lineTo(6, -32);            // front horn
-    ctx.lineTo(44, -30); ctx.lineTo(96, -20); ctx.lineTo(122, -10);   // brow and snout
-    ctx.lineTo(126, -2); ctx.lineTo(84, 0);              // upper jaw edge
-    ctx.lineTo(62, 6);                                   // mouth corner
-    ctx.lineTo(118, 22); ctx.lineTo(112, 32); ctx.lineTo(56, 26);     // open lower jaw
-    ctx.lineTo(0, 30); ctx.lineTo(-56, 40); ctx.lineTo(-30, 16);       // throat mane
-    ctx.lineTo(-84, 14); ctx.lineTo(-34, 0); ctx.closePath();
-  }
 
   // Amaterasu's black fire: a cluster of wavy tongues with curling tips, a crimson-violet rim and a
   // pitch-black body. Six variants (base at y = 114 of 128, like VFXKit.flame) swapped for flicker.
@@ -1161,44 +1148,18 @@
         const N = 22, pts = [];
         const t0 = Math.max(0, head - .9, tail * head);
         for (let i = 0; i <= N; i++) pts.push(B(t0 + (head - t0) * i / N));
-        // Body: thick inked serpent, violet glow, lavender and a white-hot spine; thin toward the tail.
-        const layers = [['source-over', w => `rgba(22,0,48,${.8 * a})`, 66], ['lighter', () => `rgba(130,46,240,${.7 * a})`, 54],
-          ['lighter', () => `rgba(210,160,255,${.8 * a})`, 26], ['lighter', () => `rgba(255,250,255,${a})`, 9]];
-        for (const [op, col, w] of layers) {
-          ctx.globalCompositeOperation = op; ctx.strokeStyle = col(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-          for (let c = 0; c < 3; c++) {
-            const i0 = Math.floor(c * N / 3), i1 = Math.floor((c + 1) * N / 3);
-            ctx.lineWidth = w * (.45 + .28 * c);
-            ctx.beginPath(); ctx.moveTo(pts[i0][0], pts[i0][1]);
-            for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-            ctx.stroke();
-          }
-        }
+        // Body and head: the shared dragon art in violet lightning, bolts crawling over it.
+        ctx.globalCompositeOperation = 'source-over';
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+        window.DragonArt.draw(ctx, xs, ys, xs.length, { width: 27, style: 'violetBolt', time, seed, alpha: a, open: .7 + .2 * Math.sin(time * 14) });
         ctx.globalCompositeOperation = 'lighter';
         for (let c = 0; c < 3; c++) {
           const p0 = pts[Math.floor(c * N / 3)], p1 = pts[Math.floor((c + 1) * N / 3)];
-          k.forkedBolt(ctx, p0[0], p0[1], p1[0], p1[1], seed + c * 7, time, { jitter: 34, alpha: a, width: 2, pal: PAL_HOT, base: ink(a), forkBase: true,
+          k.forkedBolt(ctx, p0[0], p0[1], p1[0], p1[1], seed + c * 7, time, { jitter: 34, alpha: a * .8, width: 1.7, pal: PAL_HOT, base: null,
             forks: 4, forkLen: 60, step: 26, rate: 24, snap: true });
         }
-        // Head, oriented along the dive.
-        const hp = pts[N], hq = pts[N - 2], dir = Math.atan2(hp[1] - hq[1], hp[0] - hq[0]);
-        if (head < 1 || age < KIRIN_HIT + .2) {
-          const ha = head < 1 ? 1 : 1 - ramp(age, KIRIN_HIT, KIRIN_HIT + .2);
-          ctx.save(); ctx.translate(hp[0], hp[1]); ctx.rotate(dir); if (Math.cos(dir) < 0) ctx.scale(1, -1);
-          ctx.scale(1.15, 1.15); ctx.translate(-66, 0);
-          ctx.globalCompositeOperation = 'source-over';
-          kirinHead(ctx); ctx.fillStyle = `rgba(22,0,48,${.85 * ha})`; ctx.fill();
-          ctx.strokeStyle = `rgba(22,0,48,${.85 * ha})`; ctx.lineWidth = 10; ctx.stroke();
-          ctx.fillStyle = `rgba(118,48,226,${.95 * ha})`; ctx.fill();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = `rgba(245,230,255,${ha})`; ctx.lineWidth = 2.6; ctx.stroke();
-          ctx.save(); ctx.translate(30, 0); ctx.scale(.62, .5); kirinHead(ctx); ctx.restore();
-          ctx.fillStyle = `rgba(230,200,255,${.7 * ha})`; ctx.fill();
-          k.glow(ctx, 52, -14, 22, '255,250,255', ha, true);
-          ctx.restore();
-          ctx.globalCompositeOperation = 'lighter';
-          k.glow(ctx, hp[0], hp[1], 90, '170,90,255', .35 * ha);
-        }
+        const hp = pts[N];
+        k.glow(ctx, hp[0], hp[1], 100, '170,90,255', .4 * a);
       }
       // Impact: blinding flash and a column of light.
       if (age >= KIRIN_HIT && age < KIRIN_HIT + .5) {

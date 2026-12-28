@@ -583,19 +583,6 @@
     });
   }
 
-  // Kirin's head, facing +x (local units).
-  function kirinHead(ctx) {
-    ctx.beginPath();
-    ctx.moveTo(-26, -8);
-    ctx.lineTo(-74, -64); ctx.lineTo(-18, -30);
-    ctx.lineTo(-40, -86); ctx.lineTo(6, -32);
-    ctx.lineTo(44, -30); ctx.lineTo(96, -20); ctx.lineTo(122, -10);
-    ctx.lineTo(126, -2); ctx.lineTo(84, 0);
-    ctx.lineTo(62, 6);
-    ctx.lineTo(118, 22); ctx.lineTo(112, 32); ctx.lineTo(56, 26);
-    ctx.lineTo(0, 30); ctx.lineTo(-56, 40); ctx.lineTo(-30, 16);
-    ctx.lineTo(-84, 14); ctx.lineTo(-34, 0); ctx.closePath();
-  }
 
   // ------------------------------------------------------------------ primitives
   function ring(ctx, x, y, r, w, color, squash = .5) {
@@ -1271,42 +1258,17 @@
       const head = easeIn(t / KIRIN_DIVE), tail = win(t, KIRIN_DIVE, KIRIN_DIVE + .5), a = 1 - win(t, KIRIN_DIVE + .25, KIRIN_DIVE + .6);
       const N = 24, pts = [], t0 = Math.max(0, head - .95, tail * head);
       for (let i = 0; i <= N; i++) pts.push(B(t0 + (head - t0) * i / N));
-      const layers = [['source-over', `rgba(4,12,46,${.82 * a})`, 74], ['lighter', `rgba(40,110,255,${.7 * a})`, 60],
-        ['lighter', `rgba(150,205,255,${.8 * a})`, 30], ['lighter', `rgba(255,255,255,${a})`, 10]];
-      for (const [op, col, w] of layers) {
-        ctx.globalCompositeOperation = op; ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        for (let c = 0; c < 3; c++) {
-          const i0 = Math.floor(c * N / 3), i1 = Math.floor((c + 1) * N / 3);
-          ctx.lineWidth = w * (.45 + .28 * c);
-          ctx.beginPath(); ctx.moveTo(pts[i0][0], pts[i0][1]);
-          for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-          ctx.stroke();
-        }
-      }
+      ctx.globalCompositeOperation = 'source-over';
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      window.DragonArt.draw(ctx, xs, ys, xs.length, { width: 30, style: 'lightning', time, seed, alpha: a, open: .7 + .2 * Math.sin(time * 14) });
       ctx.globalCompositeOperation = 'lighter';
       for (let c = 0; c < 3; c++) {
         const p0 = pts[Math.floor(c * N / 3)], p1 = pts[Math.floor((c + 1) * N / 3)];
-        K.forkedBolt(ctx, p0[0], p0[1], p1[0], p1[1], seed + c * 7, time, { jitter: 38, alpha: a, width: 2.2, pal: BLUE_HOT, base: inkB(a), forkBase: true,
+        K.forkedBolt(ctx, p0[0], p0[1], p1[0], p1[1], seed + c * 7, time, { jitter: 38, alpha: a * .8, width: 1.8, pal: BLUE_HOT, base: null,
           forks: 4, forkLen: 64, step: 26, rate: 24, snap: true });
       }
-      const hp = pts[N], hq = pts[N - 2], dir = Math.atan2(hp[1] - hq[1], hp[0] - hq[0]);
-      if (head < 1 || t < KIRIN_DIVE + .2) {
-        const ha = head < 1 ? 1 : 1 - win(t, KIRIN_DIVE, KIRIN_DIVE + .2);
-        ctx.save(); ctx.translate(hp[0], hp[1]); ctx.rotate(dir); if (Math.cos(dir) < 0) ctx.scale(1, -1);
-        ctx.scale(1.3, 1.3); ctx.translate(-66, 0);
-        ctx.globalCompositeOperation = 'source-over';
-        kirinHead(ctx); ctx.fillStyle = `rgba(4,12,46,${.85 * ha})`; ctx.fill();
-        ctx.strokeStyle = `rgba(4,12,46,${.85 * ha})`; ctx.lineWidth = 10; ctx.stroke();
-        ctx.fillStyle = `rgba(50,120,240,${.95 * ha})`; ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = `rgba(235,248,255,${ha})`; ctx.lineWidth = 2.6; ctx.stroke();
-        ctx.save(); ctx.translate(30, 0); ctx.scale(.62, .5); kirinHead(ctx); ctx.restore();
-        ctx.fillStyle = `rgba(190,225,255,${.7 * ha})`; ctx.fill();
-        K.glow(ctx, 52, -14, 24, '255,255,255', ha, true);
-        ctx.restore();
-        ctx.globalCompositeOperation = 'lighter';
-        K.glow(ctx, hp[0], hp[1], 100, '90,160,255', .4 * ha);
-      }
+      const hp = pts[N];
+      K.glow(ctx, hp[0], hp[1], 110, '90,160,255', .45 * a);
     }
     // Impact: a blinding flash and a column of light.
     const u = t - KIRIN_DIVE;

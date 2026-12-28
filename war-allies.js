@@ -1098,32 +1098,6 @@
   }
   const bez = (x0, y0, cx, cy, x1, y1, t) => { const u = 1 - t; return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]; };
 
-  function dragonHead(ctx, x, y, angle, s, open) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-    if (Math.cos(angle) < 0) ctx.scale(1, -1);
-    ctx.lineJoin = 'round';
-    const head = (k, col) => {
-      ctx.fillStyle = col; ctx.beginPath();
-      ctx.moveTo(-s * .6 * k, -s * .55 * k); ctx.quadraticCurveTo(s * .2, -s * .78 * k, s * 1.18 * k, -s * .25 * k);
-      ctx.lineTo(s * .55 * k, -s * .02 - open * s * .1); ctx.lineTo(s * 1.08 * k, s * .22 * k + open * s * .45);
-      ctx.quadraticCurveTo(s * .2, s * .58 * k, -s * .6 * k, s * .45 * k); ctx.closePath(); ctx.fill();
-    };
-    head(1.08, '#123f7a'); head(1, '#3d9de6');
-    ctx.fillStyle = '#c8efff';
-    ctx.beginPath(); ctx.moveTo(-s * .3, -s * .42); ctx.quadraticCurveTo(s * .3, -s * .58, s * .95, -s * .26);
-    ctx.quadraticCurveTo(s * .3, -s * .36, -s * .3, -s * .26); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#e4f8ff'; ctx.lineWidth = Math.max(1.5, s * .1); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-s * .2, -s * .5); ctx.quadraticCurveTo(-s * .7, -s * .95, -s * 1.2, -s * .85);
-    ctx.moveTo(-s * .05, -s * .45); ctx.quadraticCurveTo(-s * .4, -s * 1.05, -s * .95, -s * 1.12); ctx.stroke();
-    // whiskers of spray
-    ctx.lineWidth = Math.max(1, s * .05);
-    ctx.beginPath(); ctx.moveTo(s * .9, s * .05); ctx.quadraticCurveTo(s * .4, s * .7, -s * .2, s * .8); ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(s * .3, -s * .3, s * .14, s * .07, -.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#0b2a52'; ctx.beginPath(); ctx.arc(s * .33, -s * .3, s * .045, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(s * .7, -s * .12); ctx.lineTo(s * .76, s * .05); ctx.lineTo(s * .82, -s * .14); ctx.fill();
-    ctx.restore();
-  }
 
   // ---------- crater (Tsūtenkyaku heel drop, Liger Bomb) — ground part
   const CRATER_PAL = {
@@ -1718,6 +1692,7 @@
     }
     ctx.restore();
   }
+  const WDX = new Float32Array(20), WDY = new Float32Array(20);
   function dragonPath(f) {
     const mx = (f.x0 + f.tx) / 2, top = Math.min(f.y0, f.ty) - 190;
     return [f.x0, f.y0 - 10, mx + (f.x0 - f.tx) * .15, top, f.tx, f.ty - 16];
@@ -1736,22 +1711,9 @@
       const tail = Math.max(0, head - .62), front = head;
       const fade = 1 - done;
       ctx.globalAlpha = fade;
-      tube(ctx, x0, y0, cx, cy, x1, y1, tail + done * (front - tail), front, 3, 21, 3.5, time * 8);
-      ctx.fillStyle = '#123f7a'; ctx.fill();
-      tube(ctx, x0, y0, cx, cy, x1, y1, tail + done * (front - tail), front, 2, 17.5, 3.5, time * 8);
-      ctx.fillStyle = '#3d9de6'; ctx.fill();
-      tube(ctx, x0, y0 - 3, cx, cy - 3, x1, y1 - 3, tail + done * (front - tail) + .02, front - .02, .8, 6, 2, time * 8 + 1);
-      ctx.fillStyle = '#c8efff'; ctx.fill();
-      // foam droplets peeling off the body
-      ctx.fillStyle = 'rgba(235,250,255,.9)';
-      for (let i = 0; i < 8; i++) {
-        const q = lerp(tail, front, hash(f.seed + i)), [px, py] = bez(x0, y0, cx, cy, x1, y1, q);
-        ell(ctx, px + Math.sin(time * 9 + i) * 8, py + Math.cos(time * 7 + i) * 6, 1.8, 1.8);
-      }
-      if (done === 0) {
-        const [hx, hy] = bez(x0, y0, cx, cy, x1, y1, front), [bx, by] = bez(x0, y0, cx, cy, x1, y1, Math.max(0, front - .03));
-        dragonHead(ctx, hx, hy, Math.atan2(hy - by, hx - bx), 27, .4 + .3 * Math.sin(time * 10));
-      }
+      const t0 = tail + done * (front - tail);
+      for (let i = 0; i < 20; i++) { const [px, py] = bez(x0, y0, cx, cy, x1, y1, t0 + (front - t0) * i / 19); WDX[i] = px; WDY[i] = py; }
+      window.DragonArt.draw(ctx, WDX, WDY, 20, { width: 13, style: 'water', time, seed: f.seed, open: .4 + .3 * Math.sin(time * 10) });
       ctx.globalAlpha = 1;
     }
     // the crash of water at the target

@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const WDX = new Float32Array(19), WDY = new Float32Array(19);
 
   // Signature jutsu of the spawnable ninja (the four basic ninja and the village defenders).
   // game.js keeps one list of effects for the whole horde; each effect first shows its danger
@@ -290,19 +291,13 @@
           const run = K.ease.out(c01(k / .45)), hx = fx.x + (ex - fx.x) * run, hy = fx.y + (ey - fx.y) * run;
           ctx.globalCompositeOperation = 'source-over';
           const water = K.puff('water'), nx = -Math.sin(fx.angle), ny = Math.cos(fx.angle);
-          for (let i = 0; i <= 18; i++) {
-            const t = i / 18, along = run * t, wave = Math.sin(t * 9 - time * 10) * fx.w * .4 * (1 - t * .3);
-            const bx = fx.x + (ex - fx.x) * along + nx * wave, by = fx.y + (ey - fx.y) * along + ny * wave * .6 - L;
-            K.stamp(ctx, water, bx, by, fx.w * (.55 + t * .5), fade * (.6 + t * .4));
+          const N = 19, tail = Math.max(0, run - .55);
+          for (let i = 0; i < N; i++) {
+            const t = i / (N - 1), along = tail + (run - tail) * t, wave = Math.sin(t * 9 - time * 10) * fx.w * .4 * (1 - t * .3);
+            WDX[i] = fx.x + (ex - fx.x) * along + nx * wave; WDY[i] = fx.y + (ey - fx.y) * along + ny * wave * .6 - L - 14;
           }
-          ctx.save(); ctx.translate(hx, hy - L); ctx.rotate(fx.angle); if (Math.cos(fx.angle) < 0) ctx.scale(1, -1);
-          ctx.globalAlpha = fade; const s = fx.w * 1.1;
-          ctx.fillStyle = '#3d9ad8'; ctx.beginPath(); ctx.moveTo(-s, -s * .6); ctx.quadraticCurveTo(s * .2, -s * .9, s * 1.3, -s * .2); ctx.lineTo(s * .5, 0); ctx.lineTo(s * 1.2, s * .3); ctx.quadraticCurveTo(0, s * .7, -s, s * .5); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#bfeaff'; ctx.beginPath(); ctx.moveTo(-s * .6, -s * .45); ctx.quadraticCurveTo(s * .3, -s * .7, s * 1.1, -s * .22); ctx.quadraticCurveTo(s * .3, -s * .35, -s * .6, -s * .25); ctx.fill();
-          ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(-s * .2, -s * .6); ctx.quadraticCurveTo(-s * .9, -s * 1.2, -s * 1.6, -s); ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(s * .35, -s * .35, s * .14, s * .07, -.2, 0, TAU); ctx.fill();
-          ctx.restore();
+          for (let i = 0; i < N; i += 4) K.stamp(ctx, water, WDX[i], WDY[i] + 10, fx.w * .3, fade * .5);
+          window.DragonArt.draw(ctx, WDX, WDY, N, { width: fx.w * .42, style: 'water', time, seed, alpha: fade, open: .4 + .3 * Math.sin(time * 10) });
           ctx.globalCompositeOperation = 'lighter';
           K.glow(ctx, hx, hy - L, fx.w * 2, '140,210,255', .5 * fade);
           if (run >= 1) {

@@ -8,6 +8,7 @@
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const lerp = (a, b, t) => a + (b - a) * t;
   const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const frac = v => v - Math.floor(v);
   const easeOut = t => 1 - Math.pow(1 - clamp01(t), 3);
   const easeIn = t => { t = clamp01(t); return t * t; };
   const bell = t => Math.sin(Math.PI * clamp01(t));
@@ -947,20 +948,64 @@
     ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 3; i++) drawAxe(ctx, fx.x, cy - 10, fx.age * 14 + i * TAU / 3, .55, .85 * fade);
   }
-  function kstreakG(ctx, fx) {
-    const fade = 1 - win(fx.age, fx.dur - .6, fx.dur);
-    ctx.strokeStyle = `rgba(30,12,16,${.35 * fade})`; ctx.lineWidth = fx.w * .8; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(fx.x1, fx.y1); ctx.stroke();
+  const KSX = new Float32Array(14), KSY = new Float32Array(14), KSN = 14;
+  function kstreakPts(fx, lift) {
+    for (let i = 0; i < KSN; i++) { const t = i / (KSN - 1); KSX[i] = lerp(fx.x0, fx.x1, t); KSY[i] = lerp(fx.y0, fx.y1, t) - lift; }
+    return Math.hypot(fx.x1 - fx.x0, fx.y1 - fx.y0);
   }
+  // the ground he tore through: a gouged furrow, widest where he is, chipped rims and cracks
+  function kstreakG(ctx, fx) {
+    const K = Kit(), fade = 1 - win(fx.age, fx.dur - .6, fx.dur);
+    if (kstreakPts(fx, 0) < 4) return;
+    const wf = t => fx.w * (.25 + .6 * t);
+    ctx.globalAlpha = fade;
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, 1.25, 0, 0); ctx.fillStyle = 'rgba(70,40,30,.35)'; ctx.fill();
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, .8, 0, 0); ctx.fillStyle = 'rgba(28,12,14,.55)'; ctx.fill();
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, .25, 0, 0); ctx.fillStyle = 'rgba(255,70,90,.45)'; ctx.fill();
+    // cracks splitting off both rims
+    ctx.strokeStyle = 'rgba(25,10,12,.6)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 1; i < 9; i++) {
+      const t = i / 9, p = K.along(KSX, KSY, KSN, t), side = i & 1 ? 1 : -1, w = wf(t) * .45 * side;
+      const bx = p.x + p.nx * w, by = p.y + p.ny * w, l = 16 + hash(fx.seed + i) * 26 * t;
+      const ex = bx + p.nx * side * l + (hash(fx.seed + i * 3) - .5) * 20, ey = by + p.ny * side * l;
+      ctx.moveTo(bx, by); ctx.lineTo((bx + ex) / 2 + (hash(i + fx.seed * 2) - .5) * 10, (by + ey) / 2); ctx.lineTo(ex, ey);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // the charge itself: a crimson comet trail, thin behind and swelling to his body, with speed
+  // lines streaming back and embers shed off the edges
   function kstreakO(ctx, fx, time, z) {
     const K = Kit(), fade = 1 - win(fx.age, fx.dur - .7, fx.dur), L = LIFT();
-    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-    ctx.strokeStyle = `rgba(255,70,90,${.4 * fade})`; ctx.lineWidth = fx.w * .9;
-    ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0 - L); ctx.lineTo(fx.x1, fx.y1 - L); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,220,225,${.75 * fade})`; ctx.lineWidth = 6; ctx.stroke();
-    for (let i = 1; i <= 4; i++) { const k = i / 5; K.glow(ctx, lerp(fx.x0, fx.x1, k), lerp(fx.y0, fx.y1, k) - L, fx.w, '255,80,100', .3 * fade); }
-    ctx.globalCompositeOperation = 'source-over';
-    if (z.ot && z.ot.dash && z.ot.dash.fx === fx) drawAxe(ctx, z.x, z.y - 40, fx.a + Math.PI / 2, .8, 1);
+    if (kstreakPts(fx, L) < 4) { if (z.ot && z.ot.dash && z.ot.dash.fx === fx) drawAxe(ctx, z.x, z.y - 40, fx.a + Math.PI / 2, .8, 1); return; }
+    const live = z.ot && z.ot.dash && z.ot.dash.fx === fx;
+    const wf = t => fx.w * (.12 + 1.05 * t * t) * (live ? 1 : .7 + .3 * fade);
+    ctx.globalAlpha = fade;
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, 1.1, 0, 0); ctx.fillStyle = 'rgba(70,6,20,.55)'; ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, 1, 0, 0); ctx.fillStyle = 'rgba(255,50,80,.45)'; ctx.fill();
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, .6, 0, 0); ctx.fillStyle = 'rgba(255,120,140,.55)'; ctx.fill();
+    K.ribbonPath(ctx, KSX, KSY, KSN, wf, .22, 0, 0); ctx.fillStyle = 'rgba(255,240,240,.9)'; ctx.fill();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,215,220,.85)'; ctx.lineWidth = 2.5;
+    K.ribbonStreaks(ctx, KSX, KSY, KSN, wf, -time, 10, .22, 3, fx.seed, 1.3);
+    // embers peeling off the edges
+    ctx.fillStyle = 'rgba(255,170,180,.9)'; ctx.beginPath();
+    for (let i = 0; i < 14; i++) {
+      const ph = frac(time * 1.8 + hash(fx.seed + i)), t = .2 + hash(fx.seed + i * 2.7) * .8, p = K.along(KSX, KSY, KSN, t);
+      const side = i & 1 ? 1 : -1, d = wf(t) * (.5 + ph * 1.2) * side, r = 3.2 * (1 - ph) + .6;
+      ctx.moveTo(p.x + p.nx * d + r, p.y + p.ny * d - ph * 30); ctx.arc(p.x + p.nx * d, p.y + p.ny * d - ph * 30, r, 0, TAU);
+    }
+    ctx.fill();
+    if (live) K.glow(ctx, fx.x1, fx.y1 - L, fx.w * 1.6, '255,80,100', .55);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (live) {
+      // dust kicked up at his heels
+      const w = K.puff('dust');
+      for (let i = 0; i < 4; i++) K.stamp(ctx, w, fx.x1 - Math.cos(fx.a) * (30 + i * 26) + (hash(i + (time * 12 | 0)) - .5) * 30, fx.y1 - Math.sin(fx.a) * (30 + i * 26) - 6, 16 + i * 6, .6 - i * .12, .9);
+      drawAxe(ctx, z.x, z.y - 40, fx.a + Math.PI / 2, .8, 1);
+    }
   }
   function kslashO(ctx, fx, time) {
     const K = Kit(), u = fx.age / fx.dur, cy = fx.y - LIFT();

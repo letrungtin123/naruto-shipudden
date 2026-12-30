@@ -6385,7 +6385,8 @@
   // Spawn panel (N): pick which enemies to call in and how many of each.
   // ---------------------------------------------------------------------------
   const spawnUI = { screen: document.getElementById('spawnScreen'), groups: document.getElementById('spawnGroups'), war: document.getElementById('warToggle'),
-    total: document.getElementById('spawnTotal'), counts: new Map(), inputs: new Map(), built: false };
+    total: document.getElementById('spawnTotal'), search: document.getElementById('spawnSearch'), counts: new Map(), inputs: new Map(), built: false };
+  spawnUI.search?.addEventListener('input', () => { if (spawnUI.built) filterSpawnPanel(); });
 
   // One panel group from several boss modules: [[faction, module], ...].
   function roster(title, modules) {
@@ -6432,6 +6433,21 @@
     ];
   }
 
+  // Name search: accents, case and the Ō/ū macrons are ignored ("hokage" finds "HOKAGE", "obito" finds "Ōbito").
+  const searchKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  function filterSpawnPanel() {
+    const words = searchKey(spawnUI.search?.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const section of spawnUI.groups.querySelectorAll('.spawn-group')) {
+      let any = false;
+      for (const card of section.querySelectorAll('.spawn-item')) {
+        const hit = words.every(w => card.dataset.q.includes(w));
+        card.hidden = !hit; any = any || hit;
+      }
+      section.hidden = !any; if (any) shown++;
+    }
+    spawnUI.empty.hidden = shown > 0;
+  }
   function buildSpawnPanel() {
     spawnUI.groups.replaceChildren();
     spawnUI.catalog = spawnCatalog();
@@ -6441,6 +6457,7 @@
       const grid = document.createElement('div'); grid.className = 'spawn-grid';
       for (const item of group.items) {
         const card = document.createElement('div'); card.className = 'spawn-item';
+        card.dataset.q = searchKey(item.name + ' ' + group.title + ' ' + (item.id || item.type || ''));
         card.style.setProperty('--tone', item.tone);
         const thumb = document.createElement(item.sprite ? 'canvas' : 'span');
         thumb.className = 'spawn-thumb';
@@ -6476,7 +6493,11 @@
       section.append(h, grid);
       spawnUI.groups.append(section);
     }
+    spawnUI.empty = document.createElement('p'); spawnUI.empty.className = 'search-empty'; spawnUI.empty.hidden = true;
+    spawnUI.empty.textContent = 'Không có kẻ địch nào khớp tên này.';
+    spawnUI.groups.append(spawnUI.empty);
     spawnUI.built = true;
+    filterSpawnPanel();
   }
 
   function updateSpawnTotal() {
@@ -6497,6 +6518,7 @@
     spawnUI.screen.classList.add('visible');
     if (spawnUI.war) spawnUI.war.checked = warState.active;
     updateSpawnTotal();
+    if (spawnUI.search) { spawnUI.search.value = ''; filterSpawnPanel(); spawnUI.search.focus({ preventScroll: true }); }
   }
 
   function closeSpawnPanel() {
@@ -6540,8 +6562,12 @@
   document.getElementById('spawnReset').addEventListener('click', () => { for (const set of spawnUI.inputs.values()) set(0); });
   spawnUI.screen.addEventListener('keydown', e => {
     // Typing counts must not trigger jutsu; Escape and Enter still work.
-    if (e.code === 'Escape') { closeSpawnPanel(); e.preventDefault(); }
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter') submitSpawns();
+    if (e.code === 'Escape') {
+      // Escape first clears a typed search, then closes the panel.
+      if (e.target === spawnUI.search && spawnUI.search.value) { spawnUI.search.value = ''; filterSpawnPanel(); } else closeSpawnPanel();
+      e.preventDefault();
+    }
+    else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target !== spawnUI.search) submitSpawns();
     e.stopPropagation();
   });
 

@@ -195,6 +195,32 @@
       button('', '+', () => setQty(qty.n + (qty.n >= 10 ? 5 : 1)), 'Thêm'));
     return box;
   }
+  // Name search box over a catalog: accents, case and Ō/ū macrons are ignored.
+  const searchKey = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  function catalogSearch(container, label) {
+    const box = el('div', 'team-cat-search');
+    const input = el('input', 'name-search');
+    input.type = 'search'; input.autocomplete = 'off'; input.spellcheck = false;
+    input.placeholder = 'Tìm theo tên… (vd: kakashi, obito, vĩ thú)';
+    input.setAttribute('aria-label', label);
+    const run = () => {
+      const words = searchKey(input.value).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const section of container.querySelectorAll('.team-cat-group')) {
+        let any = false;
+        for (const b of section.querySelectorAll('.team-cat-item')) { const hit = words.every(w => b.dataset.q.includes(w)); b.hidden = !hit; any = any || hit; }
+        section.hidden = !any; if (any) shown++;
+      }
+      const empty = container.querySelector('.search-empty');
+      if (empty) empty.hidden = shown > 0;
+    };
+    input.addEventListener('input', run);
+    input.addEventListener('keydown', e => { if (e.code === 'Escape' && input.value) { input.value = ''; run(); e.preventDefault(); e.stopPropagation(); } });
+    box.append(input);
+    box.reset = () => { input.value = ''; run(); };
+    box.focus = () => input.focus({ preventScroll: true });
+    return box;
+  }
   function buildCatalog(container, onPick, withQty) {
     container.replaceChildren();
     if (withQty) qty.inputs.length = 0;
@@ -208,11 +234,15 @@
         b.style.setProperty('--tone', item.tone || '#e8c070');
         b.append(thumb(item, 40), el('span', 'team-cat-name', item.name));
         b.title = item.name;
+        b.dataset.q = searchKey(item.name + ' ' + group.title + ' ' + (item.id || item.type || ''));
         grid.append(b);
       }
       section.append(grid);
       container.append(section);
     }
+    const empty = el('p', 'search-empty', 'Không có nhân vật nào khớp tên này.');
+    empty.hidden = true;
+    container.append(empty);
   }
   function flash(node) { node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash'); }
 
@@ -287,7 +317,8 @@
       flash(b);
       save(); renderList();
     }, true);
-    cat.append(ui.catTitle, ui.cat);
+    ui.search = catalogSearch(ui.cat, 'Tìm nhân vật theo tên');
+    cat.append(ui.catTitle, ui.search, ui.cat);
     body.append(side, cat);
 
     const foot = el('footer', 'spawn-foot team-foot');
@@ -528,7 +559,8 @@
       const t = add.info.teams[add.sel];
       if (n) { flash(b); au.status.textContent = `Đã thêm ${n} × ${item.name} cho ${t?.name || ''}`; au.status.classList.remove('warn'); }
     });
-    cat.append(el('div', 'team-cat-title', 'BẤM NHÂN VẬT ĐỂ THÊM NGAY VÀO TRẬN'), au.cat);
+    au.search = catalogSearch(au.cat, 'Tìm nhân vật theo tên');
+    cat.append(el('div', 'team-cat-title', 'BẤM NHÂN VẬT ĐỂ THÊM NGAY VÀO TRẬN'), au.search, au.cat);
     body.append(side, cat);
     const foot = el('footer', 'spawn-foot team-foot');
     au.status = el('span', 'spawn-total', '');
@@ -560,7 +592,9 @@
     au.status.textContent = 'Chọn đội, số lượng, nơi xuất hiện rồi bấm nhân vật.';
     hideAll();
     $('teamAddScreen').classList.add('visible');
+    au.search.reset();
     renderAddBar();
+    au.search.focus();
     requestAnimationFrame(drawAddMap);
   }
   function closeAdd() {

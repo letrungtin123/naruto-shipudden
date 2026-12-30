@@ -731,47 +731,89 @@
     ctx.globalAlpha = 1;
   }
 
-  // Water-dragon head facing +x, jaws open.
+  // Steam imp (Jōki Bōi): a squat, sumo-bellied golem of clear water. Translucent body with a
+  // deep rim and bright core, bubbles and caustic ripples inside, legs melting into a puddle,
+  // a horned head sunk into the shoulders with a fanged grin. Faces +x; feet at (0, 0).
   function impSpr() {
     return Kit().sprite('emz:imp', 170, 210, g => {
       g.translate(85, 204); g.lineJoin = 'round'; g.lineCap = 'round';
-      const O = '#173a58', BODY = '#a8daf0', SH = '#6aa8cc', HI = '#eefbff', PLATE = '#3d6e92';
-      const cel = (build, fill, shade, w = 3.2) => {
-        build(); g.fillStyle = fill; g.fill();
-        if (shade) { g.save(); build(); g.clip(); g.fillStyle = shade; g.translate(-10, 6); build(); g.fill(); g.restore(); }
-        build(); g.strokeStyle = O; g.lineWidth = w; g.stroke();
+      const O = '#123552', DEEP = '#2b78b8', MID = '#6ec0ec', LIGHT = '#c9f1ff', HI = '#f4fdff';
+      const water = (build, cx, cy, r, dark) => {
+        build();
+        const gr = g.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r * 1.05);
+        gr.addColorStop(0, dark ? 'rgba(150,210,240,.95)' : 'rgba(214,246,255,.96)');
+        gr.addColorStop(.55, dark ? 'rgba(70,150,205,.95)' : 'rgba(118,200,240,.94)');
+        gr.addColorStop(1, dark ? 'rgba(28,90,150,.97)' : 'rgba(40,122,190,.97)');
+        g.fillStyle = gr; g.fill();
+        build(); g.strokeStyle = O; g.lineWidth = 3.2; g.stroke();
       };
-      // legs: short, thick
-      for (const sx of [-1, 1]) cel(() => { g.beginPath(); g.moveTo(sx * 16 - 14, -54); g.lineTo(sx * 18 + 14, -54); g.lineTo(sx * 22 + 16, -6); g.quadraticCurveTo(sx * 22, 2, sx * 22 - 18, -4); g.closePath(); }, sx < 0 ? SH : BODY, sx < 0 ? null : 'rgba(40,90,140,.25)');
-      // far arm
-      cel(() => { g.beginPath(); g.moveTo(-40, -150); g.quadraticCurveTo(-78, -120, -70, -60); g.quadraticCurveTo(-70, -36, -54, -30); g.quadraticCurveTo(-40, -40, -46, -66); g.quadraticCurveTo(-48, -110, -26, -128); g.closePath(); }, SH, null);
-      // torso: a huge barrel
-      cel(() => { g.beginPath(); g.moveTo(-46, -60); g.quadraticCurveTo(-64, -120, -40, -160); g.quadraticCurveTo(0, -186, 44, -160); g.quadraticCurveTo(66, -118, 48, -60); g.quadraticCurveTo(0, -42, -46, -60); g.closePath(); }, BODY, 'rgba(40,90,140,.3)', 3.6);
-      // chest plate with seams
-      cel(() => { g.beginPath(); g.moveTo(-30, -146); g.quadraticCurveTo(4, -160, 38, -144); g.quadraticCurveTo(44, -112, 30, -90); g.quadraticCurveTo(4, -80, -24, -92); g.quadraticCurveTo(-38, -116, -30, -146); g.closePath(); }, PLATE, 'rgba(10,30,60,.3)', 3);
-      g.strokeStyle = 'rgba(200,240,255,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(4, -154); g.lineTo(4, -84); g.moveTo(-26, -118); g.quadraticCurveTo(4, -110, 38, -118); g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 3; g.beginPath(); g.moveTo(-20, -144); g.quadraticCurveTo(4, -154, 30, -142); g.stroke();
-      // belly: hot core glowing under the skin
-      g.fillStyle = 'rgba(255,170,120,.35)'; g.beginPath(); g.ellipse(6, -72, 26, 12, 0, 0, TAU); g.fill();
-      // steam vents on the shoulders
-      for (const sx of [-1, 1]) cel(() => { g.beginPath(); g.ellipse(sx * 36 + 4, -160, 12, 7, sx * .4, 0, TAU); }, '#2c5878', null, 2.4);
-      // head: small, round, two horns
-      cel(() => { g.beginPath(); g.moveTo(-6, -170); g.lineTo(-18, -200); g.lineTo(2, -178); g.closePath(); }, HI, null, 2.4);
-      cel(() => { g.beginPath(); g.moveTo(18, -172); g.lineTo(30, -202); g.lineTo(28, -174); g.closePath(); }, HI, null, 2.4);
-      cel(() => { g.beginPath(); g.ellipse(10, -168, 22, 18, 0, 0, TAU); }, BODY, 'rgba(40,90,140,.3)', 3);
-      // eyes and grin
-      g.fillStyle = '#fff6c8'; for (const ex of [6, 22]) { g.beginPath(); g.ellipse(ex, -172, 4.6, 3, 0, 0, TAU); g.fill(); }
-      g.strokeStyle = O; g.lineWidth = 1.6; for (const ex of [6, 22]) { g.beginPath(); g.ellipse(ex, -172, 4.6, 3, 0, 0, TAU); g.stroke(); }
-      g.fillStyle = '#163050'; g.beginPath(); g.moveTo(0, -160); g.quadraticCurveTo(14, -150, 30, -161); g.quadraticCurveTo(14, -156, 0, -160); g.fill();
-      g.fillStyle = '#ffffff'; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(4 + i * 6, -159); g.lineTo(6 + i * 6, -155); g.lineTo(8 + i * 6, -159); g.fill(); }
-      // near arm: massive, knuckles near the ground
-      cel(() => { g.beginPath(); g.moveTo(34, -152); g.quadraticCurveTo(84, -132, 82, -70); g.quadraticCurveTo(84, -34, 64, -24); g.quadraticCurveTo(42, -30, 50, -66); g.quadraticCurveTo(52, -110, 30, -124); g.closePath(); }, BODY, 'rgba(40,90,140,.3)');
-      cel(() => { g.beginPath(); g.ellipse(66, -26, 20, 16, 0, 0, TAU); }, BODY, 'rgba(40,90,140,.28)');
-      // water highlights
-      g.strokeStyle = HI; g.lineWidth = 3.4;
-      g.beginPath(); g.moveTo(-36, -134); g.quadraticCurveTo(-44, -110, -38, -84); g.stroke();
-      g.beginPath(); g.moveTo(58, -128); g.quadraticCurveTo(70, -104, 68, -76); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(2, -174, 6, 3, -.4, 0, TAU); g.fill();
+      // the puddle it stands in
+      g.fillStyle = 'rgba(60,140,200,.55)'; g.beginPath(); g.ellipse(4, -2, 62, 13, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(18,53,82,.6)'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = 'rgba(240,252,255,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(4, -3, 48, 8, 0, Math.PI * 1.1, Math.PI * 1.75); g.stroke();
+      // far arm (behind the belly), darker
+      water(() => { g.beginPath(); g.moveTo(-34, -150); g.bezierCurveTo(-72, -140, -80, -96, -70, -62); g.bezierCurveTo(-66, -44, -46, -40, -44, -56); g.bezierCurveTo(-46, -86, -40, -114, -20, -128); g.closePath(); }, -56, -100, 50, true);
+      water(() => { g.beginPath(); g.ellipse(-58, -50, 17, 14, -.2, 0, TAU); }, -58, -50, 17, true);
+      // stubby legs melting into the puddle
+      for (const sx of [-1, 1]) water(() => {
+        g.beginPath(); g.moveTo(sx * 10 - 16, -62); g.bezierCurveTo(sx * 10 - 20, -30, sx * 10 - 26, -8, sx * 10 - 30, -2);
+        g.quadraticCurveTo(sx * 10, 6, sx * 10 + 30, -2); g.bezierCurveTo(sx * 10 + 24, -10, sx * 10 + 20, -32, sx * 10 + 18, -62); g.closePath();
+      }, sx * 10, -30, 34, sx < 0);
+      // the belly: a huge drop of water
+      const belly = () => { g.beginPath(); g.moveTo(0, -168); g.bezierCurveTo(46, -168, 68, -126, 66, -92); g.bezierCurveTo(64, -54, 34, -40, 2, -40); g.bezierCurveTo(-34, -40, -62, -58, -62, -96); g.bezierCurveTo(-62, -132, -40, -168, 0, -168); g.closePath(); };
+      water(belly, 2, -104, 68, false);
+      g.save(); belly(); g.clip();
+      // inner depth: a darker swirl low and right, a hot core waiting in the belly
+      g.fillStyle = 'rgba(30,96,160,.35)'; g.beginPath(); g.ellipse(30, -62, 50, 30, -.3, 0, TAU); g.fill();
+      const core = g.createRadialGradient(8, -82, 2, 8, -82, 30);
+      core.addColorStop(0, 'rgba(255,214,170,.75)'); core.addColorStop(1, 'rgba(255,150,110,0)');
+      g.fillStyle = core; g.beginPath(); g.arc(8, -82, 30, 0, TAU); g.fill();
+      // caustic ripples
+      g.strokeStyle = 'rgba(240,252,255,.55)'; g.lineWidth = 2;
+      for (let i = 0; i < 5; i++) { const y = -150 + i * 22; g.beginPath(); g.moveTo(-50, y + (i % 2) * 6); for (let x = -50; x <= 60; x += 14) g.quadraticCurveTo(x + 7, y - 6 + (i % 2) * 6, x + 14, y + (i % 2) * 6); g.stroke(); }
+      // the navel swirl and sumo belly crease
+      g.strokeStyle = 'rgba(18,53,82,.5)'; g.lineWidth = 2.4;
+      g.beginPath(); g.arc(10, -80, 6, .4, Math.PI * 1.7); g.stroke();
+      g.beginPath(); g.moveTo(-40, -62); g.quadraticCurveTo(8, -48, 52, -64); g.stroke();
+      g.restore();
+      // bubbles rising inside
+      for (const [bx, by, br] of [[-30, -120, 5], [-20, -96, 3.4], [36, -132, 4], [44, -100, 2.6], [-38, -76, 3], [24, -150, 2.4], [-6, -140, 2]]) {
+        g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(bx, by, br, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.3; g.stroke();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(bx - br * .35, by - br * .35, br * .3, 0, TAU); g.fill();
+      }
+      // glossy rim light
+      g.strokeStyle = HI; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(-50, -132); g.bezierCurveTo(-58, -112, -56, -90, -48, -72); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-30, -150, 12, 5, -.6, 0, TAU); g.fill();
+      // head sunk into the shoulders
+      const head = () => { g.beginPath(); g.moveTo(-14, -158); g.bezierCurveTo(-18, -188, 6, -198, 22, -194); g.bezierCurveTo(40, -190, 46, -172, 40, -156); g.closePath(); };
+      water(head, 14, -176, 28, false);
+      // the horn: one thick curved horn of ice-white water
+      g.beginPath(); g.moveTo(4, -192); g.quadraticCurveTo(0, -212, 16, -208); g.quadraticCurveTo(10, -204, 16, -192); g.closePath();
+      g.fillStyle = LIGHT; g.fill(); g.strokeStyle = O; g.lineWidth = 2.4; g.stroke();
+      // angry brow, glowing eyes with slit pupils
+      g.fillStyle = 'rgba(18,53,82,.85)'; g.beginPath(); g.moveTo(10, -184); g.lineTo(40, -180); g.lineTo(38, -175); g.lineTo(12, -178); g.closePath(); g.fill();
+      for (const ex of [20, 33]) {
+        g.fillStyle = '#fff9d6'; g.beginPath(); g.ellipse(ex, -173, 5, 3.6, 0, 0, TAU); g.fill();
+        g.strokeStyle = O; g.lineWidth = 1.6; g.stroke();
+        g.fillStyle = '#1a2230'; g.fillRect(ex - .9, -176, 1.8, 6);
+      }
+      // wide grin full of fangs
+      g.beginPath(); g.moveTo(10, -165); g.quadraticCurveTo(28, -150, 44, -164); g.quadraticCurveTo(28, -158, 10, -165); g.closePath();
+      g.fillStyle = '#0f2a44'; g.fill(); g.strokeStyle = O; g.lineWidth = 1.8; g.stroke();
+      g.fillStyle = '#ffffff';
+      for (let i = 0; i < 5; i++) { const x = 14 + i * 6.4, y = -162 + Math.sin(i / 4 * Math.PI) * 4; g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x, y + 4); g.lineTo(x + 2, y); g.fill(); }
+      // near arm: massive, knuckles near the ground, drips running off it
+      const arm = () => { g.beginPath(); g.moveTo(30, -150); g.bezierCurveTo(74, -146, 88, -110, 84, -76); g.bezierCurveTo(82, -58, 66, -50, 58, -62); g.bezierCurveTo(58, -88, 54, -112, 28, -122); g.closePath(); };
+      water(arm, 60, -104, 44, false);
+      water(() => { g.beginPath(); g.ellipse(72, -50, 21, 17, .2, 0, TAU); }, 72, -50, 21, false);
+      g.strokeStyle = O; g.lineWidth = 1.8; g.beginPath(); for (const k of [-8, 0, 8]) { g.moveTo(78, -58 + k); g.lineTo(88, -56 + k); } g.stroke();
+      g.strokeStyle = HI; g.lineWidth = 3.4; g.beginPath(); g.moveTo(48, -140); g.quadraticCurveTo(70, -132, 76, -104); g.stroke();
+      for (const [dx, dy, dl] of [[84, -36, 14], [62, -34, 9], [-66, -36, 10], [40, -40, 8]]) {
+        g.fillStyle = 'rgba(110,192,236,.95)'; g.beginPath(); g.moveTo(dx - 3, dy); g.quadraticCurveTo(dx, dy + dl * 1.3, dx + 3, dy); g.closePath(); g.fill();
+        g.strokeStyle = O; g.lineWidth = 1.2; g.stroke();
+      }
     });
   }
 

@@ -540,6 +540,7 @@
   function carve(g, build, dx, dy) { g.save(); g.translate(dx, dy); build(); g.restore(); g.rect(-200, -320, 400, 460); }
   // A 'multiply' tint is costly on accelerated canvases, so each shadow tint is turned into a
   // translucent overlay that darkens a mid-tone base by about the same amount.
+  const INK_W = 1.35;   // outline weight: bold enough to read at in-game size
   const shades = new Map();
   function shadeOf(hex) {
     let c = shades.get(hex);
@@ -564,7 +565,7 @@
       if (o.d2) o.d2();
       g.restore();
     }
-    if (o.l) { build(); g.strokeStyle = o.l; g.lineWidth = o.w || 2.4; g.stroke(); }
+    if (o.l) { build(); g.strokeStyle = o.l; g.lineWidth = (o.w || 2.4) * INK_W; g.stroke(); }
   }
   // Tapered brush stroke (markings, stripes, creases).
   function brush(g, p0, p1, p2, w, color, keep) {
@@ -650,6 +651,13 @@
         const g = c.getContext('2d');
         g.scale(S, S); g.translate(-x, -y); g.lineJoin = 'round'; g.lineCap = 'round';
         fn(g);
+        // volume: every part lit from above (warm top, cool shaded underside) on its own pixels only
+        g.globalCompositeOperation = 'source-atop';
+        const vg = g.createLinearGradient(0, y, 0, y + h);
+        vg.addColorStop(0, 'rgba(255,248,230,.16)'); vg.addColorStop(.42, 'rgba(255,248,230,0)');
+        vg.addColorStop(.7, 'rgba(30,16,60,0)'); vg.addColorStop(1, 'rgba(30,16,60,.26)');
+        g.fillStyle = vg; g.fillRect(x, y, w, h);
+        g.globalCompositeOperation = 'source-over';
       } catch (e) { c = null; }
       parts.set(key, c);
     }
@@ -691,7 +699,7 @@
       }
       g.fillStyle = col; g.fill();
     }
-    if (o.l) { ribbonPath(g, rb); g.strokeStyle = o.l; g.lineWidth = o.w || 2.4; g.stroke(); }
+    if (o.l) { ribbonPath(g, rb); g.strokeStyle = o.l; g.lineWidth = (o.w || 2.4) * INK_W; g.stroke(); }
   }
   // Cached sprite drawn around a pivot (hip / shoulder) with rotation and shear for walk cycles.
   function sprite(ctx, key, px, py, rot, shear, x, y, w, h, fn) {
@@ -1084,10 +1092,17 @@
     const legs = [[-46, 1, 0], [34, 1, Math.PI], [-34, 0, Math.PI], [46, 0, 0]];
     const drawLeg = ([lx, far, off]) => {
       const s = Math.sin(ph + off) * 9, lift = Math.max(0, Math.cos(ph + off)) * 6, back = lx < 0;
-      sprite(ctx, 'kokuo:leg' + (back ? 'B' : 'F') + (far ? 'f' : 'n'), lx, -88 - lift, -s / 80, 0, -24, -16, 48, 110, g => {
-        limb(g, [0, 0], [back ? -10 : 6, 44], [0, 78], back ? 14 : 12, 5.5, { f: far ? C.grey : C.white, s: C.mul, so: [-4, -4], h: far ? null : C.hi, ho: [2, 2], l: C.line, w: 2.2,
-          d: () => { g.fillStyle = C.red; g.fillRect(-16, 38, 32, 6); } });
-        cel(g, () => poly(g, [[-6, 76], [7, 76], [9, 88], [-8, 88]]), { f: C.hoof, l: C.line, w: 1.8 });
+      sprite(ctx, 'kokuo:leg' + (back ? 'B' : 'F') + (far ? 'f' : 'n'), lx, -88 - lift, -s / 80, 0, -26, -16, 56, 110, g => {
+        // a horse's leg: a muscled upper (gaskin behind, forearm in front), a knobbed joint,
+        // a slim cannon with a red band, a feathered fetlock and a dark hoof
+        const fill = far ? C.grey : C.white, o = { f: fill, s: C.mul, so: [-4, -4], h: far ? null : C.hi, ho: [2, 2], l: C.line, w: 2.2 };
+        const jx = back ? -7 : 2;
+        if (back) cel(g, () => blob(g, [[-16, -8], [14, -6], [13, 18], [2, 40], [-10, 44], [-18, 24]]), o);
+        else cel(g, () => blob(g, [[-12, -8], [12, -8], [10, 18], [6, 38], [-4, 40], [-12, 18]]), o);
+        limb(g, [jx, 40], [(jx + 2) / 2, 58], [2, 72], 6.5, 4.8, Object.assign({}, o, { d: () => { g.fillStyle = C.red; g.fillRect(-14, 56, 30, 5); } }));
+        cel(g, () => { g.beginPath(); g.ellipse(jx, 40, 7, 6, 0, 0, TAU); }, o);
+        cel(g, () => blob(g, [[-6, 68], [9, 68], [12, 77], [-9, 77]]), o);
+        cel(g, () => poly(g, [[-7, 76], [10, 76], [12, 88], [-9, 88]]), { f: C.hoof, h: 'rgba(255,255,255,.35)', ho: [2, 2], l: C.line, w: 1.8 });
       });
     };
     legs.slice(0, 2).forEach(drawLeg);

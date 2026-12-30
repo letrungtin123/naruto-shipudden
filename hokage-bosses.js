@@ -1165,47 +1165,123 @@
   function shinigamiSprite() {
     return Kit().sprite('hkb:shinigami', SHI_W, SHI_H, g => {
       g.translate(SHI_OX, SHI_OY); g.lineJoin = 'round'; g.lineCap = 'round';
-      const INK = '#1a0f22';
+      const INK = '#1a0f22', SKIN = '#ab9dc6', SKIN_D = '#7c6c9e', SKIN_L = '#d6cce8';
       const shape = (build, fill, lw = 4) => { build(); g.fillStyle = fill; g.fill(); g.strokeStyle = INK; g.lineWidth = lw; g.stroke(); };
-      // wild white hair mass behind the head
-      shape(() => {
-        g.beginPath(); g.moveTo(-60, -430);
-        for (let i = 0; i <= 16; i++) { const a = Math.PI * (1.0 + i / 16), r = i % 2 ? 120 : 175 + hash(i) * 60; g.lineTo(Math.cos(a) * r, -470 + Math.sin(a) * r * .85); }
-        g.lineTo(150, -300); g.lineTo(120, -360); g.lineTo(96, -260); g.lineTo(60, -380); g.lineTo(-60, -380); g.lineTo(-96, -260); g.lineTo(-120, -360); g.lineTo(-150, -300); g.closePath();
-      }, '#ece8f2', 5);
-      g.strokeStyle = 'rgba(120,110,150,.55)'; g.lineWidth = 2.4;
-      for (let i = 0; i < 14; i++) { const a = Math.PI * (1.05 + i / 15), r0 = 70, r1 = 150 + hash(i * 3) * 40; g.beginPath(); g.moveTo(Math.cos(a) * r0, -470 + Math.sin(a) * r0 * .8); g.quadraticCurveTo(Math.cos(a + .1) * r1 * .7, -470 + Math.sin(a + .1) * r1 * .6, Math.cos(a) * r1, -470 + Math.sin(a) * r1 * .8); g.stroke(); }
-      // robe torso (white kimono, dark sash), the body fading into mist toward the bottom
-      const robe = g.createLinearGradient(0, -360, 0, -20);
-      robe.addColorStop(0, '#f1eef6'); robe.addColorStop(.6, 'rgba(220,214,232,.9)'); robe.addColorStop(1, 'rgba(200,190,220,0)');
-      shape(() => { g.beginPath(); g.moveTo(-150, -350); g.quadraticCurveTo(0, -380, 150, -350); g.quadraticCurveTo(190, -180, 160, -20); g.lineTo(-160, -20); g.quadraticCurveTo(-190, -180, -150, -350); g.closePath(); }, robe, 4);
-      g.fillStyle = '#9a8fb2'; g.beginPath(); g.moveTo(-40, -360); g.lineTo(0, -270); g.lineTo(40, -360); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(80,60,110,.5)'; g.lineWidth = 2.4;
-      for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-120 + i * 48, -300); g.quadraticCurveTo(-110 + i * 46, -170, -130 + i * 52, -40); g.stroke(); }
-      shape(() => { g.beginPath(); g.moveTo(-160, -210); g.quadraticCurveTo(0, -190, 160, -210); g.lineTo(162, -180); g.quadraticCurveTo(0, -160, -162, -180); g.closePath(); }, '#3a2a52', 3);
-      // arms in wide sleeves, palms joined in prayer, prayer beads round the near wrist
-      for (const s of [-1, 1]) shape(() => { g.beginPath(); g.moveTo(s * 140, -340); g.quadraticCurveTo(s * 200, -260, s * 120, -210); g.lineTo(s * 30, -250); g.quadraticCurveTo(s * 80, -300, s * 100, -330); g.closePath(); }, '#e6e1ee', 4);
-      shape(() => { g.beginPath(); g.moveTo(-36, -232); g.quadraticCurveTo(-26, -290, -4, -330); g.lineTo(4, -330); g.quadraticCurveTo(26, -290, 36, -232); g.quadraticCurveTo(0, -222, -36, -232); g.closePath(); }, '#a89cc0', 4);
-      g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, -328); g.lineTo(0, -238); g.stroke();
-      for (let i = 0; i < 11; i++) { const a = Math.PI * .1 + i / 10 * Math.PI * .8; g.fillStyle = i % 5 === 0 ? '#c8402a' : '#2a2030'; g.beginPath(); g.arc(-34 + Math.cos(a) * 30, -248 + Math.sin(a) * 12, 6, 0, TAU); g.fill(); }
-      // head: pale violet, two horns, sunken glaring eyes, a wide grin clamping a tantō
-      shape(() => { g.beginPath(); g.moveTo(-64, -470); g.quadraticCurveTo(-70, -400, -40, -362); g.quadraticCurveTo(0, -340, 40, -362); g.quadraticCurveTo(70, -400, 64, -470); g.quadraticCurveTo(0, -530, -64, -470); g.closePath(); }, '#b3a6c8', 5);
-      for (const s of [-1, 1]) shape(() => { g.beginPath(); g.moveTo(s * 22, -500); g.quadraticCurveTo(s * 34, -548, s * 20, -582); g.quadraticCurveTo(s * 50, -544, s * 42, -494); g.closePath(); }, '#efe6d6', 3);
-      // hair fringe over the brow
-      shape(() => { g.beginPath(); g.moveTo(-70, -470); g.lineTo(-50, -440); g.lineTo(-36, -470); g.lineTo(-18, -436); g.lineTo(0, -472); g.lineTo(18, -436); g.lineTo(36, -470); g.lineTo(50, -440); g.lineTo(70, -470); g.quadraticCurveTo(0, -520, -70, -470); g.closePath(); }, '#f4f1f8', 3);
-      g.fillStyle = '#3a2048';
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 10, -432); g.lineTo(s * 46, -444); g.lineTo(s * 44, -420); g.lineTo(s * 12, -414); g.closePath(); g.fill(); }
-      g.fillStyle = '#ffe2a0';
-      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 28, -428, 9, 5, s * -.15, 0, TAU); g.fill(); }
-      g.fillStyle = '#120808'; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 28, -428, 2.6, 0, TAU); g.fill(); }
-      // grin with sharp teeth
-      shape(() => { g.beginPath(); g.moveTo(-46, -390); g.quadraticCurveTo(0, -360, 46, -390); g.quadraticCurveTo(0, -372, -46, -390); g.closePath(); }, '#2a0a14', 3);
-      g.fillStyle = '#ffffff';
-      for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(i * 9 - 4, -385 + Math.abs(i) * 1.2); g.lineTo(i * 9 + 4, -385 + Math.abs(i) * 1.2); g.lineTo(i * 9, -377 + Math.abs(i) * .8); g.closePath(); g.fill(); }
-      // tantō clamped in the teeth, hilt to one side
-      shape(() => { g.beginPath(); g.moveTo(-40, -383); g.lineTo(100, -392); g.lineTo(108, -386); g.lineTo(-40, -378); g.closePath(); }, '#d8dce6', 2.4);
-      shape(() => { g.beginPath(); g.rect(-86, -386, 46, 10); }, '#3a2030', 2.4);
-      shape(() => { g.beginPath(); g.rect(-42, -390, 6, 18); }, '#c8a040', 2);
+      const shade = (build, fill, ox, oy) => { g.save(); build(); g.clip(); g.translate(ox, oy); build(); g.fillStyle = fill; g.fill(); g.restore(); };
+      // a tapering lock of hair: from (x0, y0) out along angle a, bending by `bend`
+      const lock = (x0, y0, a, len, w, bend) => {
+        const ex = x0 + Math.cos(a) * len, ey = y0 + Math.sin(a) * len, nx = -Math.sin(a), ny = Math.cos(a);
+        const cx = (x0 + ex) / 2 + nx * bend, cy = (y0 + ey) / 2 + ny * bend;
+        g.beginPath(); g.moveTo(x0 + nx * w, y0 + ny * w);
+        g.quadraticCurveTo(cx + nx * w * .6, cy + ny * w * .6, ex, ey);
+        g.quadraticCurveTo(cx - nx * w * .6, cy - ny * w * .6, x0 - nx * w, y0 - ny * w); g.closePath();
+      };
+      // ---- the wild mane, flaring up and out like white fire
+      const HX = 0, HY = -455;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < 17; i++) {
+          const t = i / 16, a = Math.PI * (1.02 + t * .96) + (hash(i * 5.1) - .5) * .12;
+          const len = (150 + hash(i * 2.3) * 90) * (1 - Math.abs(t - .5) * .5) * (pass ? .86 : 1), w = 26 + hash(i) * 10;
+          lock(HX + Math.cos(a) * 30, HY + Math.sin(a) * 20, a, len, w * (pass ? .75 : 1), (i % 2 ? 1 : -1) * 26);
+          g.fillStyle = pass ? '#f5f2fa' : '#c8c0da'; g.fill();
+          if (!pass) { g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); }
+        }
+      }
+      g.strokeStyle = 'rgba(110,96,140,.5)'; g.lineWidth = 2.2;
+      for (let i = 0; i < 12; i++) { const a = Math.PI * (1.08 + i / 11 * .84), r1 = 110 + hash(i * 7) * 60; g.beginPath(); g.moveTo(HX + Math.cos(a) * 50, HY + Math.sin(a) * 34); g.quadraticCurveTo(HX + Math.cos(a + .12) * r1 * .7, HY + Math.sin(a + .12) * r1 * .6, HX + Math.cos(a) * r1, HY + Math.sin(a) * r1 * .9); g.stroke(); }
+      // ---- the robe: hunched shoulders, the body below dissolving into ghostly wisps
+      const robe = () => {
+        g.beginPath(); g.moveTo(-58, -372);
+        g.bezierCurveTo(-120, -372, -178, -350, -186, -300);
+        g.bezierCurveTo(-192, -250, -170, -200, -160, -150);
+        const tips = [[-150, -60], [-112, -120], [-84, -30], [-46, -100], [-8, -18], [32, -96], [70, -36], [108, -112], [146, -52]];
+        let px = -160, py = -150;
+        for (const [tx, ty] of tips) { g.quadraticCurveTo((px + tx) / 2 + 10, (py + ty) / 2 + 26, tx, ty); px = tx; py = ty - 40; g.quadraticCurveTo(tx + 10, ty - 30, tx + 18, ty - 44); }
+        g.bezierCurveTo(176, -200, 192, -250, 186, -300);
+        g.bezierCurveTo(178, -350, 120, -372, 58, -372);
+        g.closePath();
+      };
+      const robeG = g.createLinearGradient(0, -372, 0, -20);
+      robeG.addColorStop(0, '#f2eff7'); robeG.addColorStop(.55, 'rgba(226,220,238,.95)'); robeG.addColorStop(1, 'rgba(190,176,220,.05)');
+      robe(); g.fillStyle = robeG; g.fill();
+      g.save(); robe(); g.clip();
+      g.fillStyle = 'rgba(90,70,130,.28)'; g.beginPath(); g.ellipse(120, -200, 110, 220, .1, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(80,60,120,.45)'; g.lineWidth = 2.6;
+      for (let i = 0; i < 7; i++) { const x = -140 + i * 46; g.beginPath(); g.moveTo(x + 8, -330); g.bezierCurveTo(x - 10, -240, x + 16, -150, x - 4, -40); g.stroke(); }
+      g.restore();
+      // ink only on the upper robe: the wisps stay soft
+      g.save(); g.beginPath(); g.rect(-260, -420, 520, 250); g.clip(); robe(); g.strokeStyle = INK; g.lineWidth = 4; g.stroke(); g.restore();
+      // crossed collar showing a dark under-robe, and the sash
+      shape(() => { g.beginPath(); g.moveTo(-58, -372); g.lineTo(0, -236); g.lineTo(58, -372); g.lineTo(28, -372); g.lineTo(0, -300); g.lineTo(-28, -372); g.closePath(); }, '#4a3866', 3);
+      g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(-58, -372); g.lineTo(6, -232); g.stroke();
+      shape(() => { g.beginPath(); g.moveTo(-168, -226); g.quadraticCurveTo(0, -204, 170, -226); g.lineTo(172, -192); g.quadraticCurveTo(0, -170, -170, -192); g.closePath(); }, '#33244a', 3);
+      g.strokeStyle = 'rgba(200,180,240,.35)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-160, -214); g.quadraticCurveTo(0, -194, 160, -214); g.stroke();
+      // ---- big drooping sleeves, gaunt forearms meeting in prayer at the chest
+      for (const s of [-1, 1]) {
+        const sleeve = () => { g.beginPath(); g.moveTo(s * 150, -348); g.bezierCurveTo(s * 214, -320, s * 222, -230, s * 200, -150); g.quadraticCurveTo(s * 170, -130, s * 120, -150); g.bezierCurveTo(s * 100, -190, s * 84, -230, s * 70, -262); g.bezierCurveTo(s * 96, -290, s * 112, -320, s * 120, -340); g.closePath(); };
+        shape(sleeve, s < 0 ? '#e8e3f0' : '#dcd5e8', 4);
+        shade(sleeve, 'rgba(80,60,120,.25)', s * 18, 10);
+        g.strokeStyle = 'rgba(80,60,120,.5)'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(s * 176, -300); g.quadraticCurveTo(s * 190, -230, s * 176, -160); g.stroke();
+        // forearm from the cuff to the joined palms
+        shape(() => { g.beginPath(); g.moveTo(s * 84, -270); g.quadraticCurveTo(s * 46, -270, s * 14, -296); g.lineTo(s * 10, -276); g.quadraticCurveTo(s * 44, -248, s * 78, -246); g.closePath(); }, SKIN, 3);
+      }
+      // palms pressed together, long bony fingers pointing up
+      const palms = () => { g.beginPath(); g.moveTo(-22, -270); g.bezierCurveTo(-30, -300, -18, -336, -4, -356); g.lineTo(4, -356); g.bezierCurveTo(18, -336, 30, -300, 22, -270); g.quadraticCurveTo(0, -260, -22, -270); g.closePath(); };
+      shape(palms, SKIN, 3.4);
+      shade(palms, 'rgba(60,40,100,.3)', 10, 0);
+      g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -354); g.lineTo(0, -268);
+      for (const y of [-320, -300]) { g.moveTo(-14, y); g.lineTo(-4, y + 2); g.moveTo(14, y); g.lineTo(4, y + 2); } g.stroke();
+      // prayer beads looped round the left wrist and hanging
+      for (let i = 0; i < 16; i++) {
+        const a = i / 15 * Math.PI * 1.6 - .3, bx = -44 + Math.cos(a) * 26, by = -262 + Math.sin(a) * 12 + (i > 11 ? (i - 11) * 10 : 0);
+        g.fillStyle = i % 6 === 0 ? '#c8402a' : '#2a2030'; g.beginPath(); g.arc(bx, by, i % 6 === 0 ? 7 : 5.6, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(bx - 1.6, by - 1.6, 1.8, 0, TAU); g.fill();
+      }
+      // ---- the head: long gaunt face, pointed ears, two horns
+      for (const s of [-1, 1]) shape(() => { g.beginPath(); g.moveTo(s * 58, -452); g.quadraticCurveTo(s * 96, -474, s * 108, -500); g.quadraticCurveTo(s * 88, -446, s * 60, -420); g.closePath(); }, SKIN_D, 3);
+      for (const s of [-1, 1]) {
+        const horn = () => { g.beginPath(); g.moveTo(s * 14, -500); g.bezierCurveTo(s * 20, -540, s * 50, -566, s * 46, -600); g.bezierCurveTo(s * 66, -566, s * 50, -520, s * 40, -494); g.closePath(); };
+        shape(horn, '#efe4cf', 3.4);
+        shade(horn, 'rgba(140,110,70,.35)', s * 6, 4);
+        g.strokeStyle = 'rgba(120,90,60,.6)'; g.lineWidth = 1.8;
+        for (let k = 0; k < 4; k++) { const y = -510 - k * 18; g.beginPath(); g.moveTo(s * (18 + k * 7), y); g.lineTo(s * (34 + k * 5), y - 4); g.stroke(); }
+      }
+      const face = () => { g.beginPath(); g.moveTo(-60, -478); g.bezierCurveTo(-74, -440, -66, -410, -54, -392); g.bezierCurveTo(-44, -364, -22, -344, 0, -340); g.bezierCurveTo(22, -344, 44, -364, 54, -392); g.bezierCurveTo(66, -410, 74, -440, 60, -478); g.bezierCurveTo(30, -520, -30, -520, -60, -478); g.closePath(); };
+      shape(face, SKIN, 5);
+      shade(face, 'rgba(70,50,110,.32)', 16, 6);
+      g.save(); face(); g.clip();
+      g.fillStyle = 'rgba(240,232,255,.35)'; g.beginPath(); g.ellipse(-26, -470, 30, 14, -.3, 0, TAU); g.fill();
+      // sunken cheeks under the cheekbones
+      g.strokeStyle = 'rgba(40,24,70,.55)'; g.lineWidth = 2.6;
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 58, -420); g.quadraticCurveTo(s * 40, -404, s * 44, -378); g.stroke(); g.beginPath(); g.moveTo(s * 30, -412); g.quadraticCurveTo(s * 24, -404, s * 26, -396); g.stroke(); }
+      g.restore();
+      // the fringe: spiky white strands over the brow
+      shape(() => { g.beginPath(); g.moveTo(-66, -476); g.lineTo(-52, -444); g.lineTo(-40, -470); g.lineTo(-24, -440); g.lineTo(-10, -472); g.lineTo(4, -444); g.lineTo(16, -472); g.lineTo(30, -442); g.lineTo(42, -470); g.lineTo(54, -446); g.lineTo(66, -476); g.bezierCurveTo(30, -526, -30, -526, -66, -476); g.closePath(); }, '#f5f2fa', 3);
+      // heavy furrowed brow and deep sockets
+      g.fillStyle = '#2c1a40';
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 6, -436); g.quadraticCurveTo(s * 28, -446, s * 52, -440); g.lineTo(s * 50, -414); g.quadraticCurveTo(s * 28, -410, s * 10, -420); g.closePath(); g.fill(); }
+      g.strokeStyle = INK; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-6, -446); g.lineTo(0, -436); g.lineTo(6, -446); g.moveTo(0, -452); g.lineTo(0, -440); g.stroke();
+      for (const s of [-1, 1]) {
+        g.fillStyle = '#ffe49a'; g.beginPath(); g.moveTo(s * 14, -428); g.quadraticCurveTo(s * 28, -437, s * 44, -432); g.quadraticCurveTo(s * 30, -420, s * 14, -428); g.fill();
+        g.fillStyle = '#100608'; g.beginPath(); g.arc(s * 28, -429, 2.8, 0, TAU); g.fill();
+      }
+      // nose: two slits
+      g.strokeStyle = INK; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-6, -404); g.lineTo(-3, -398); g.moveTo(6, -404); g.lineTo(3, -398); g.stroke();
+      // a wide grin, lips pulled back over rows of fangs
+      const mouth = () => { g.beginPath(); g.moveTo(-50, -386); g.quadraticCurveTo(0, -396, 50, -386); g.quadraticCurveTo(30, -356, 0, -354); g.quadraticCurveTo(-30, -356, -50, -386); g.closePath(); };
+      shape(mouth, '#2a0a16', 3);
+      g.save(); mouth(); g.clip();
+      g.fillStyle = '#7a2a3e'; g.fillRect(-52, -396, 104, 9); g.fillRect(-52, -366, 104, 14);
+      g.fillStyle = '#fbf6ee';
+      for (let i = -5; i <= 5; i++) { const x = i * 9, y = -389 + Math.abs(i) * .8; g.beginPath(); g.moveTo(x - 4.2, y); g.lineTo(x, y + (i % 2 ? 8 : 11)); g.lineTo(x + 4.2, y); g.fill(); }
+      for (let i = -4; i <= 4; i++) { const x = i * 10 + 4, y = -360 - Math.abs(i) * 1.6; g.beginPath(); g.moveTo(x - 4.5, y); g.lineTo(x, y - (i % 2 ? 8 : 10)); g.lineTo(x + 4.5, y); g.fill(); }
+      g.restore();
+      // tantō clamped in the teeth: blade to the right, wrapped hilt to the left
+      shape(() => { g.beginPath(); g.moveTo(-36, -380); g.lineTo(104, -388); g.quadraticCurveTo(118, -386, 122, -380); g.lineTo(-36, -373); g.closePath(); }, '#dfe3ec', 2.4);
+      g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(-30, -379); g.lineTo(110, -385); g.stroke();
+      shape(() => { g.beginPath(); g.rect(-42, -387, 7, 20); }, '#c8a040', 2);
+      shape(() => { g.beginPath(); g.moveTo(-90, -382); g.lineTo(-42, -384); g.lineTo(-42, -372); g.lineTo(-90, -371); g.closePath(); }, '#3a2030', 2.4);
+      g.strokeStyle = '#a88850'; g.lineWidth = 1.6; g.beginPath(); for (let x = -86; x < -44; x += 8) { g.moveTo(x, -382); g.lineTo(x + 6, -371); g.moveTo(x + 6, -382); g.lineTo(x, -371); } g.stroke();
     });
   }
   // Yin Kurama crouched behind Minato, facing +x, jaws open. 680×520, origin (340, 510).
@@ -2226,7 +2302,7 @@
     K.glow(ctx, bx, by - 330 * SHI_S, 420, '120,70,200', .35 * a);
     ctx.globalCompositeOperation = 'source-over';
     const smoke = K.puff('violet');
-    for (let i = 0; i < 8; i++) K.stamp(ctx, smoke, bx + (i - 3.5) * 50, by - 20 - 20 * Math.sin(time * 2 + i), 70, .5 * a);
+    for (let i = 0; i < 8; i++) K.stamp(ctx, smoke, bx + (i - 3.5) * 50, by - 20 - 20 * Math.sin(time * 2 + i), 110, .42 * a);
     ctx.globalAlpha = .9 * a;
     ctx.drawImage(shinigamiSprite(), bx - SHI_OX * SHI_S, by - SHI_OY * SHI_S, SHI_W * SHI_S, SHI_H * SHI_S);
     ctx.globalAlpha = 1;

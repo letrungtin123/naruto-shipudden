@@ -402,9 +402,120 @@
       ctx.globalAlpha = ga; ctx.globalCompositeOperation = op;
     }
 
+    // ---- hands and paws, shared by every big creature
+    // A hand: wrist at (x, y), fingers out along `ang`, s = palm length in px. Seen from the back.
+    // o: { pose: 'open'|'grab'|'fist', fill, ink, lite, shade, claw (talons instead of nails),
+    //      clawColor, bony (thin fingers, tendons), flip (mirror thumb side), lw, fingers (3|4) }
+    function hand(ctx, x, y, s, ang, o) {
+      o = o || {};
+      if (!(s > 1)) return;
+      const fill = o.fill || '#e9c9a6', ink = o.ink || '#2a1a14', lite = o.lite || 'rgba(255,255,255,.45)', shade = o.shade || 'rgba(40,20,50,.25)';
+      const pose = o.pose || 'open', bony = o.bony ? .78 : 1, L = (o.lw || 2.2) / s, ga = ctx.globalAlpha;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0); ctx.scale(s, o.flip ? -s : s);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const chain = (pts, w) => {
+        const path = dy => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1] + dy); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1] + dy); };
+        path(0); ctx.strokeStyle = ink; ctx.lineWidth = w + L * 2; ctx.stroke();
+        ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
+        path(w * .17); ctx.strokeStyle = shade; ctx.lineWidth = w * .42; ctx.stroke();
+        path(-w * .2); ctx.strokeStyle = lite; ctx.lineWidth = w * .26; ctx.stroke();
+        ctx.strokeStyle = ink; ctx.lineWidth = L * .8; ctx.globalAlpha = ga * .6;
+        for (let i = 1; i < pts.length - 1; i++) {
+          const a = Math.atan2(pts[i + 1][1] - pts[i - 1][1], pts[i + 1][0] - pts[i - 1][0]);
+          ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], w * .34, a - 2.3, a - .85); ctx.stroke();
+        }
+        ctx.globalAlpha = ga;
+      };
+      const tip = (p0, p1, w) => {
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+        if (o.claw) {
+          const cl = w * 1.7;
+          ctx.beginPath(); ctx.moveTo(p1[0] - nx * w * .42, p1[1] - ny * w * .42);
+          ctx.quadraticCurveTo(p1[0] + ux * cl * .9 - nx * w * .25, p1[1] + uy * cl * .9 - ny * w * .25, p1[0] + ux * cl + nx * cl * .5, p1[1] + uy * cl + ny * cl * .5);
+          ctx.quadraticCurveTo(p1[0] + ux * cl * .45 + nx * w * .5, p1[1] + uy * cl * .45 + ny * w * .5, p1[0] + nx * w * .42, p1[1] + ny * w * .42);
+          ctx.closePath(); ctx.fillStyle = o.clawColor || '#f3ead6'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = L * .9; ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.ellipse(p1[0] - ux * w * .18 - nx * w * .08, p1[1] - uy * w * .18 - ny * w * .08, w * .3, w * .2, Math.atan2(uy, ux), 0, Math.PI * 2);
+          ctx.fillStyle = o.nail || 'rgba(255,255,255,.55)'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = L * .6; ctx.globalAlpha = ga * .5; ctx.stroke(); ctx.globalAlpha = ga;
+        }
+      };
+      const fist = pose === 'fist', reach = fist ? .78 : .82;
+      const palm = () => { ctx.beginPath(); ctx.moveTo(-.04, -.19); ctx.bezierCurveTo(.28, -.26, .6, -.42, reach, -.38); ctx.bezierCurveTo(reach + .1, -.12, reach + .1, .16, reach - .02, .36); ctx.bezierCurveTo(.62, .46, .3, .34, -.04, .21); ctx.closePath(); };
+      palm(); ctx.fillStyle = fill; ctx.fill();
+      ctx.save(); palm(); ctx.clip();
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.ellipse(.5, .42, .8, .3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = lite; ctx.beginPath(); ctx.ellipse(.45, -.24, .42, .1, -.1, 0, Math.PI * 2); ctx.fill();
+      if (o.bony || fist) { ctx.strokeStyle = ink; ctx.lineWidth = L * .7; ctx.globalAlpha = ga * .4; for (const fy of [-.28, -.09, .1, .27]) { ctx.beginPath(); ctx.moveTo(.18, fy * .45); ctx.quadraticCurveTo(.6, fy * .8, reach - .06, fy); ctx.stroke(); } ctx.globalAlpha = ga; }
+      ctx.restore();
+      palm(); ctx.strokeStyle = ink; ctx.lineWidth = L * 2; ctx.stroke();
+      const n = o.fingers === 3 ? 3 : 4;
+      const F = n === 4 ? [[-.29, .9, .19, -.3], [-.1, 1.0, .2, -.1], [.09, .95, .19, .1], [.27, .76, .17, .3]] : [[-.25, .95, .22, -.24], [0, 1.02, .23, 0], [.24, .88, .21, .24]];
+      if (fist) {
+        // fingers rolled under: a row of knuckles, each folded finger showing its middle joint
+        for (let i = F.length - 1; i >= 0; i--) {
+          const [fy, , fw] = F[i], w = fw * 1.05 * bony;
+          chain([[reach - .06, fy], [reach + .14, fy + .02], [reach + .12, fy + .16]], w);
+          ctx.fillStyle = lite; ctx.beginPath(); ctx.arc(reach + .02, fy - w * .12, w * .2, 0, Math.PI * 2); ctx.fill();
+        }
+        chain([[.3, .38], [.68, .44], [reach + .06, .3]], .24 * bony);
+        tip([.68, .44], [reach + .06, .3], .24 * bony);
+      } else {
+        const curl = pose === 'grab' ? .62 : (o.curl == null ? .12 : o.curl);
+        for (let i = F.length - 1; i >= 0; i--) {
+          const [fy, len, fw, spread] = F[i], w = fw * bony, lenK = len * (1 - curl * .3);
+          let a = spread * (1 - curl * .5), px = reach - .04, py = fy;
+          const pts = [[px, py]];
+          for (const [k, seg] of [[0, .46], [1, .32], [2, .24]]) { a += curl * (.25 + k * .2); px += Math.cos(a) * seg * lenK; py += Math.sin(a) * seg * lenK; pts.push([px, py]); }
+          chain(pts, w); tip(pts[2], pts[3], w);
+        }
+        // the thumb, coming off the side of the palm
+        let a = 1.05 - (pose === 'grab' ? .1 : 0), px = .2, py = .26; const pts = [[px, py]];
+        for (const seg of [.38, .3]) { a -= .42 + (pose === 'grab' ? .25 : 0); px += Math.cos(a) * seg; py += Math.sin(a) * seg; pts.push([px, py]); }
+        chain(pts, .25 * bony); tip(pts[1], pts[2], .25 * bony);
+      }
+      ctx.restore();
+    }
+    // An animal foot standing on the ground: heel at (x, y), toes toward `ang`, s = foot length.
+    // o: { fill, ink, lite, shade, claw (colour or false), toes (3|4), pad (toe-bean colour) }
+    function paw(ctx, x, y, s, ang, o) {
+      o = o || {};
+      if (!(s > 1)) return;
+      const fill = o.fill || '#c9a070', ink = o.ink || '#2a1a14', lite = o.lite || 'rgba(255,255,255,.45)', shade = o.shade || 'rgba(40,20,50,.25)', L = (o.lw || 2.2) / s;
+      const n = o.toes || 3;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0); ctx.scale(s, s);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const blobPath = (cx, cy, rx, ry) => { ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); };
+      const lump = (cx, cy, rx, ry) => {
+        blobPath(cx, cy, rx, ry); ctx.fillStyle = fill; ctx.fill();
+        ctx.save(); blobPath(cx, cy, rx, ry); ctx.clip();
+        ctx.fillStyle = shade; blobPath(cx, cy + ry * .75, rx * 1.1, ry * .6); ctx.fill();
+        ctx.fillStyle = lite; blobPath(cx - rx * .15, cy - ry * .45, rx * .55, ry * .22); ctx.fill();
+        ctx.restore();
+        blobPath(cx, cy, rx, ry); ctx.strokeStyle = ink; ctx.lineWidth = L * 2; ctx.stroke();
+      };
+      const foot = () => { ctx.beginPath(); ctx.moveTo(.08, -.14); ctx.bezierCurveTo(.24, -.34, .56, -.38, .72, -.28); ctx.bezierCurveTo(.86, -.12, .86, .16, .72, .28); ctx.bezierCurveTo(.5, .34, .2, .32, .06, .18); ctx.quadraticCurveTo(-.08, .02, .02, -.12); ctx.closePath(); };
+      foot(); ctx.fillStyle = fill; ctx.fill();
+      ctx.save(); foot(); ctx.clip(); ctx.fillStyle = shade; blobPath(.5, .32, .6, .16); ctx.fill(); ctx.fillStyle = lite; blobPath(.42, -.16, .3, .07); ctx.fill(); ctx.restore();
+      foot(); ctx.strokeStyle = ink; ctx.lineWidth = L * 2; ctx.stroke();
+      // toes: from the far one (top) to the near one, each with a hooked claw
+      for (let i = 0; i < n; i++) {
+        const u = n === 1 ? .5 : i / (n - 1), cx = .74 + Math.sin(u * Math.PI) * .07, cy = -.2 + u * .44, r = (n > 3 ? .19 : .23) + Math.sin(u * Math.PI) * .03;
+        lump(cx, cy, r * 1.08, r);
+        if (o.pad) { ctx.fillStyle = o.pad; blobPath(cx + r * .3, cy + r * .45, r * .42, r * .25); ctx.fill(); }
+        if (o.claw !== false) {
+          const bx = cx + r * .85, by = cy + r * .1, cl = r * 1.25;
+          ctx.beginPath(); ctx.moveTo(bx - r * .1, by - r * .32);
+          ctx.quadraticCurveTo(bx + cl * .8, by - r * .3, bx + cl, by + cl * .55);
+          ctx.quadraticCurveTo(bx + cl * .35, by + r * .25, bx - r * .05, by + r * .3); ctx.closePath();
+          ctx.fillStyle = o.claw || '#f3ead6'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = L * 1.2; ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     return { hash, wobble, ease, sprite, glow, glowSprite, puff, stamp, flame, flameAt, FLAME_LAYERS,
       swirl, spin, sphere, bolt, boltLayers, forkedBolt, strokePts, chidoriBall,
-      ribbonPath, ribbonStreaks, along, waterRibbon };
+      ribbonPath, ribbonStreaks, along, waterRibbon, hand, paw };
   })();
   window.VFXKit = Kit;
   const { hash, ease } = Kit;

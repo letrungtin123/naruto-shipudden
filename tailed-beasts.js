@@ -494,6 +494,7 @@
   const ell = (g, x, y, rx, ry, r = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, TAU); };
   const poly = (g, pts) => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); };
   const isAct = z => z.beastPulse > 0 || z.beastWindup > 0;
+  const VK = () => window.VFXKit;   // shared hands and paws
 
   // Smooth closed outline through the midpoints of a control polygon.
   function blob(g, p) {
@@ -718,7 +719,7 @@
     const C = SHU;
     limb(g, [-30, -116], [-66, -102], [-60, -68], 12, 9, { f: C.sandD, s: C.mul, so: [-5, -5], l: C.line, w: 2.4,
       d: () => { brush(g, [-38, -112], [-56, -100], [-62, -84], 3.2, C.ink); } });
-    claws(g, -62, -62, 3, 5, 8, 1.8, '#f6efdc', C.line);
+    VK().hand(g, -61, -74, 22, 1.5, { pose: 'grab', claw: true, fill: C.sandD, ink: C.line, shade: 'rgba(90,60,30,.3)', lite: 'rgba(255,248,224,.5)', lw: 2.2, flip: true });
     cel(g, () => blob(g, [[-52, -20], [-74, -80], [-48, -138], [10, -150], [60, -122], [70, -60], [44, -10], [0, -2]]), {
       f: C.sand, s: C.mul, so: [-18, -12], h: C.hi, ho: [5, 5], l: C.line, w: 3,
       d: () => {
@@ -772,7 +773,7 @@
       sprite(ctx, far ? 'shukaku:legF' : 'shukaku:legN', lx, -40 - lift, 0, s / 38, -30, -12, 82, 62, g => {
         cel(g, () => blob(g, [[-20, -2], [16, -4], [22, 28], [34, 36], [-18, 38]]),
           { f: far ? C.sandD : C.sand, s: C.mul, so: [-6, -5], h: far ? null : C.hi, ho: [3, 3], l: C.line, w: 2.6, d: () => brush(g, [-14, 10], [2, 18], [18, 10], 3, C.ink) });
-        claws(g, 24, 36, 3, 6, 6, .4, '#f6efdc', C.line);
+        VK().paw(g, -2, 26, 38, 0, { toes: 4, fill: far ? C.sandD : C.sand, ink: C.line, pad: '#8a5a40', lw: 2.2 });
       });
     }
     ctx.save(); ctx.scale(1, 1 + breath);
@@ -780,12 +781,11 @@
     ctx.translate(0, -2 * breath * 100);
     part(ctx, act ? 'shukaku:head1' : 'shukaku:head0', -54, -204, 140, 120, g => shukakuHead(g, act));
     ctx.restore();
-    part(ctx, act ? 'shukaku:arm1' : 'shukaku:arm0', 18, -130, 92, 110, g => {
+    part(ctx, act ? 'shukaku:arm1' : 'shukaku:arm0', 18, -140, 118, 140, g => {
       const ax = act ? 84 : 66, ay = act ? -104 : -40;
       limb(g, [34, -84], [act ? 70 : 72, act ? -84 : -72], [ax, ay], 16, 11, { f: C.sand, s: C.mul, so: [-6, -5], h: C.hi, ho: [3, 3], l: C.line, w: 2.6,
         d: () => { brush(g, [42, -86], [60, -80], [68, -66], 3.4, C.ink); } });
-      cel(g, () => ell(g, ax, ay, 14, 12), { f: C.sand, s: C.mul, so: [-5, -5], h: C.hi, ho: [2, 2], l: C.line, w: 2.6 });
-      claws(g, ax + 6, ay + (act ? -8 : 8), 3, 7, 10, act ? -.7 : 1.0, '#f6efdc', C.line);
+      VK().hand(g, ax - 6, ay, 26, act ? -.55 : 1.3, { pose: act ? 'open' : 'grab', claw: true, fill: C.sand, ink: C.line, shade: 'rgba(90,60,30,.3)', lite: 'rgba(255,248,224,.55)', lw: 2.4 });
     });
   };
 
@@ -852,7 +852,7 @@
       const s = Math.sin(ph + off) * 7, lift = Math.max(0, Math.cos(ph + off)) * 4, back = lx < 0;
       sprite(ctx, 'matatabi:leg' + (back ? 'B' : 'F') + (far ? 'f' : 'n'), lx, -70 - lift, -s / 64, 0, -36, -16, 60, 92, g => {
         limb(g, [0, 0], [back ? -24 : 6, back ? 44 : 34], [2, 64], back ? 15 : 12, 6, { f: far ? C.dark : C.body, s: C.mul, so: [-4, -4], h: far ? null : C.hi, ho: [2, 2], l: C.line, w: 2.2 });
-        cel(g, () => ell(g, 6, 65, 10, 5.5), { f: far ? C.dark : C.body, s: C.mul, so: [-3, -3], l: C.line, w: 2 });
+        VK().paw(g, -8, 60, 28, 0, { toes: 4, fill: far ? C.dark : C.body, ink: C.line, claw: '#eaf2ff', lw: 2 });
         g.strokeStyle = C.line; g.lineWidth = 1.2; g.beginPath(); g.moveTo(9, 62); g.lineTo(10, 69); g.moveTo(13, 62); g.lineTo(14, 69); g.stroke();
       });
     };
@@ -944,7 +944,7 @@
       sprite(ctx, far ? 'isobu:legF' : 'isobu:legN', lx, -44 - lift, 0, s / 40, -24, -8, 58, 60, g => {
         cel(g, () => blob(g, [[-16, 0], [16, 0], [18, 38], [-16, 40]]), { f: far ? C.skinD : C.skin, s: C.mul, so: [-5, -5], h: far ? null : C.hi, ho: [2, 2], l: C.line, w: 2.4,
           d: () => { g.strokeStyle = 'rgba(30,50,50,.4)'; g.lineWidth = 1.4; for (const k of [20, 28]) { g.beginPath(); g.moveTo(-12, k); g.lineTo(12, k - 2); g.stroke(); } } });
-        claws(g, 12, 38, 3, 5, 7, .35, C.spike, C.line);
+        VK().paw(g, -10, 34, 30, 0, { toes: 3, fill: far ? C.skinD : C.skin, ink: C.line, claw: C.spike, lw: 2 });
       });
     };
     legs.slice(0, 2).forEach(drawLeg);
@@ -962,7 +962,7 @@
     const C = SON;
     limb(g, [-40, -136], [-80, -104], [-64, -48], 17, 13, { f: C.furD, s: C.mul, so: [-5, -5], l: C.line, w: 2.6,
       d: () => { g.strokeStyle = C.line; g.lineWidth = 1.2; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-74 + k * 2, -100 + k * 10); g.lineTo(-68 + k * 2, -94 + k * 10); g.stroke(); } } });
-    cel(g, () => blob(g, [[-78, -50], [-80, -28], [-54, -24], [-50, -46]]), { f: C.fist, s: C.mul, so: [-3, -3], l: C.line, w: 2.4 });
+    VK().hand(g, -66, -60, 30, 1.5, { pose: 'fist', fill: C.fist, ink: C.line, shade: 'rgba(30,8,8,.35)', lite: 'rgba(255,200,180,.35)', lw: 2.4, flip: true });
     cel(g, () => blob(g, [[-40, -44], [-58, -92], [-70, -140], [-30, -162], [28, -164], [66, -140], [56, -92], [38, -44], [0, -34]]), {
       f: C.fur, s: C.mul, so: [-16, -12], h: C.hi, ho: [5, 5], l: C.line, w: 3,
       d: () => {
@@ -1017,19 +1017,18 @@
       const s = (far ? -step : step) * 4, lift = Math.max(0, far ? -step : step) * 3;
       sprite(ctx, far ? 'songoku:legF' : 'songoku:legN', lx, -68 - lift, 0, s / 66, -28, -8, 68, 82, g => {
         cel(g, () => blob(g, [[-22, 0], [20, -2], [22, 42], [10, 54], [-18, 54]]), { f: far ? C.furD : C.fur, s: C.mul, so: [-6, -6], h: far ? null : C.hi, ho: [3, 3], l: C.line, w: 2.6 });
-        cel(g, () => blob(g, [[-14, 50], [24, 52], [32, 66], [-16, 66]]), { f: C.fist, s: C.mul, so: [-3, -3], l: C.line, w: 2.2 });
+        VK().paw(g, -16, 56, 44, 0, { toes: 4, fill: C.fist, ink: C.line, claw: false, shade: 'rgba(30,8,8,.35)', lite: 'rgba(255,200,180,.35)', lw: 2.2 });
       });
     }
     const breath = Math.sin(t * 1.9) * .012;
     ctx.save(); ctx.scale(1, 1 + breath);
-    part(ctx, 'songoku:body', -96, -176, 172, 156, songokuBody);
+    part(ctx, 'songoku:body', -100, -176, 176, 170, songokuBody);
     ctx.restore();
     const fx = act ? 92 : 64, fy = act ? -146 : -40;
-    part(ctx, act ? 'songoku:arm1' : 'songoku:arm0', 20, -168, 98, 150, g => {
+    part(ctx, act ? 'songoku:arm1' : 'songoku:arm0', 20, -180, 130, 180, g => {
       limb(g, [42, -124], [act ? 74 : 80, act ? -110 : -96], [fx - (act ? 6 : 0), fy + (act ? 12 : -8)], 18, 13, { f: C.fur, s: C.mul, so: [-6, -6], h: C.hi, ho: [3, 3], l: C.line, w: 2.8,
         d: () => { g.strokeStyle = C.furD; g.lineWidth = 1.4; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(60 + k * 3, -110 + k * 12); g.lineTo(56 + k * 3, -102 + k * 12); g.stroke(); } } });
-      cel(g, () => blob(g, [[fx - 15, fy - 13], [fx + 13, fy - 15], [fx + 19, fy + 6], [fx + 4, fy + 15], [fx - 15, fy + 11]]), { f: C.fist, s: C.mul, so: [-4, -4], h: 'rgba(255,200,180,.4)', ho: [2, 2], l: C.line, w: 2.4,
-        d: () => { g.strokeStyle = '#2a120e'; g.lineWidth = 1.4; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(fx + 4 + k * 4, fy - 11); g.lineTo(fx + 4 + k * 4, fy + 9); g.stroke(); } } });
+      VK().hand(g, fx - 18, fy - 4, 36, act ? .1 : 1.4, { pose: 'fist', fill: C.fist, ink: C.line, shade: 'rgba(30,8,8,.35)', lite: 'rgba(255,200,180,.4)', lw: 2.4 });
     });
     if (act) glow(ctx, fx, fy, 32, 'rgba(255,110,30,1)', .55);
     ctx.save(); ctx.scale(1, 1 + breath); ctx.translate(0, -breath * 160);
@@ -1259,7 +1258,7 @@
   function gyukiBody(g) {
     const C = GYU;
     limb(g, [-30, -160], [-70, -130], [-62, -84], 16, 12, { f: C.skinD, s: C.mul, so: [-5, -5], l: C.line, w: 2.6 });
-    cel(g, () => blob(g, [[-76, -88], [-62, -72], [-48, -84], [-56, -98]]), { f: C.skinD, s: C.mul, so: [-3, -3], l: C.line, w: 2.4 });
+    VK().hand(g, -66, -96, 30, 1.5, { pose: 'fist', fill: C.skinD, ink: C.line, shade: 'rgba(30,20,40,.35)', lite: 'rgba(255,240,255,.3)', lw: 2.4, flip: true });
     cel(g, () => blob(g, [[-40, -52], [-52, -110], [-44, -164], [0, -180], [48, -166], [56, -112], [38, -54], [0, -44]]), {
       f: C.skin, s: C.mul, so: [-16, -12], h: C.hi, ho: [5, 5], l: C.line, w: 3,
       d: () => {
@@ -1313,12 +1312,11 @@
     ctx.restore();
     tent(-8, -40, 2.2, 78, -.6, -2.0, t * 2 + 3, 16, C.skin);
     tent(20, -40, 1.0, 80, .2, -2.2, t * 2 + 4, 16, C.skin);
-    part(ctx, act ? 'gyuki:arm1' : 'gyuki:arm0', 14, -194, 112, 140, g => {
+    part(ctx, act ? 'gyuki:arm1' : 'gyuki:arm0', 14, -206, 140, 170, g => {
       const fx = act ? 96 : 62, fy = act ? -168 : -74;
       limb(g, [36, -146], [act ? 86 : 78, act ? -140 : -124], [fx - (act ? 6 : 0), fy + (act ? 12 : -10)], 18, 13, { f: C.skin, s: C.mul, so: [-6, -6], h: C.hi, ho: [3, 3], l: C.line, w: 2.8,
         d: () => { g.strokeStyle = C.skinD; g.lineWidth = 1.8; g.beginPath(); g.moveTo(52, -140); g.quadraticCurveTo(64, -128, 66, -114); g.stroke(); } });
-      cel(g, () => blob(g, [[fx - 15, fy - 12], [fx + 12, fy - 14], [fx + 19, fy + 6], [fx + 4, fy + 15], [fx - 15, fy + 10]]), { f: C.skinD, s: C.mul, so: [-4, -4], h: C.hi, ho: [2, 2], l: C.line, w: 2.4,
-        d: () => { g.strokeStyle = C.line; g.lineWidth = 1.4; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(fx + 4 + k * 4, fy - 10); g.lineTo(fx + 4 + k * 4, fy + 8); g.stroke(); } } });
+      VK().hand(g, fx - 18, fy - 4, 36, act ? .1 : 1.4, { pose: 'fist', fill: C.skinD, ink: C.line, shade: 'rgba(30,20,40,.35)', lite: 'rgba(255,240,255,.35)', lw: 2.4 });
     });
     ctx.save(); ctx.scale(1, 1 + breath); ctx.translate(0, 24 - breath * 190);
     part(ctx, act ? 'gyuki:head1' : 'gyuki:head0', -50, -254, 154, 106, g => gyukiHead(g, act));

@@ -2329,13 +2329,10 @@
     ctx.globalCompositeOperation = 'source-over';
     // prayer beads round the wrist and a grasping hand
     for (let i = 0; i < 7; i++) { const t = .82 + i * .012, [bx, by] = qbez(sx, sy, mx, my, ex, ey, t); ctx.fillStyle = i % 3 ? '#2a2030' : '#c8402a'; ctx.beginPath(); ctx.arc(bx + (i - 3) * 2, by - 12 + Math.abs(i - 3) * 3, 5, 0, TAU); ctx.fill(); }
-    const grip = fx.age > 1.25 ? 1 : 0;
-    ctx.fillStyle = '#b3a6c8'; ctx.strokeStyle = '#1a0f22'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(ex, ey, 20, 16, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.lineWidth = 7; ctx.lineCap = 'round';
-    for (let f = 0; f < 4; f++) { const fa = Math.atan2(ey - my, ex - mx) + (f - 1.5) * .45, L1 = grip ? 14 : 30; ctx.strokeStyle = '#1a0f22'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(fa) * L1, ey + Math.sin(fa) * L1); ctx.stroke(); }
-    ctx.lineWidth = 4; ctx.strokeStyle = '#b3a6c8';
-    for (let f = 0; f < 4; f++) { const fa = Math.atan2(ey - my, ex - mx) + (f - 1.5) * .45, L1 = grip ? 14 : 30; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + Math.cos(fa) * L1, ey + Math.sin(fa) * L1); ctx.stroke(); }
+    // a long bony hand, fingers splayed as it reaches, clenched round the soul once it grips
+    const grip = fx.age > 1.25, ha = Math.atan2(ey - my, ex - mx);
+    K.hand(ctx, ex - Math.cos(ha) * 22, ey - Math.sin(ha) * 22, 34, ha, { pose: grip ? 'grab' : 'open', bony: true, fill: '#ab9dc6', ink: '#1a0f22',
+      shade: 'rgba(40,20,70,.32)', lite: 'rgba(240,232,255,.5)', nail: '#e9e2f5', lw: 2.4, flip: Math.cos(ha) < 0 });
     // the torn soul: a pale wisp in the grip as it is dragged back
     if (fx.age > 1.25) {
       ctx.globalCompositeOperation = 'lighter';

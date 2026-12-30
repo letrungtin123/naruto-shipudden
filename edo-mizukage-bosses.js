@@ -753,7 +753,7 @@
       g.strokeStyle = 'rgba(240,252,255,.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(4, -3, 48, 8, 0, Math.PI * 1.1, Math.PI * 1.75); g.stroke();
       // far arm (behind the belly), darker
       water(() => { g.beginPath(); g.moveTo(-34, -150); g.bezierCurveTo(-72, -140, -80, -96, -70, -62); g.bezierCurveTo(-66, -44, -46, -40, -44, -56); g.bezierCurveTo(-46, -86, -40, -114, -20, -128); g.closePath(); }, -56, -100, 50, true);
-      water(() => { g.beginPath(); g.ellipse(-58, -50, 17, 14, -.2, 0, TAU); }, -58, -50, 17, true);
+      Kit().hand(g, -60, -66, 28, 1.6, Object.assign({ pose: 'fist', fill: 'rgba(118,200,240,.97)', ink: O, shade: 'rgba(20,80,150,.35)', lite: 'rgba(240,252,255,.7)', nail: 'rgba(255,255,255,.8)', lw: 3 }, { fill: 'rgba(80,160,215,.97)', flip: true }));
       // stubby legs melting into the puddle
       for (const sx of [-1, 1]) water(() => {
         g.beginPath(); g.moveTo(sx * 10 - 16, -62); g.bezierCurveTo(sx * 10 - 20, -30, sx * 10 - 26, -8, sx * 10 - 30, -2);
@@ -807,8 +807,7 @@
       // near arm: massive, knuckles near the ground, drips running off it
       const arm = () => { g.beginPath(); g.moveTo(30, -150); g.bezierCurveTo(74, -146, 88, -110, 84, -76); g.bezierCurveTo(82, -58, 66, -50, 58, -62); g.bezierCurveTo(58, -88, 54, -112, 28, -122); g.closePath(); };
       water(arm, 60, -104, 44, false);
-      water(() => { g.beginPath(); g.ellipse(72, -50, 21, 17, .2, 0, TAU); }, 72, -50, 21, false);
-      g.strokeStyle = O; g.lineWidth = 1.8; g.beginPath(); for (const k of [-8, 0, 8]) { g.moveTo(78, -58 + k); g.lineTo(88, -56 + k); } g.stroke();
+      Kit().hand(g, 70, -70, 34, 1.5, { pose: 'fist', fill: 'rgba(118,200,240,.97)', ink: O, shade: 'rgba(20,80,150,.35)', lite: 'rgba(240,252,255,.7)', nail: 'rgba(255,255,255,.8)', lw: 3 });
       g.strokeStyle = HI; g.lineWidth = 3.4; g.beginPath(); g.moveTo(48, -140); g.quadraticCurveTo(70, -132, 76, -104); g.stroke();
       for (const [dx, dy, dl] of [[84, -36, 14], [62, -34, 9], [-66, -36, 10], [40, -40, 8]]) {
         g.fillStyle = 'rgba(110,192,236,.95)'; g.beginPath(); g.moveTo(dx - 3, dy); g.quadraticCurveTo(dx, dy + dl * 1.3, dx + 3, dy); g.closePath(); g.fill();

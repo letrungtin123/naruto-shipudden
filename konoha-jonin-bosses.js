@@ -1441,11 +1441,17 @@
       ctx.fillStyle = '#f2ead6'; ctx.fillRect(18, -W / 2, L, W);
       ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2; ctx.strokeRect(18, -W / 2, L, W);
       ctx.fillStyle = '#b8303a'; ctx.fillRect(18, -W / 2, L, 3); ctx.fillRect(18, W / 2 - 3, L, 3);
-      // ink beasts sketched along the paper
-      ctx.strokeStyle = '#101018'; ctx.lineWidth = fx.wide ? 3.5 : 2.2; ctx.lineCap = 'round';
-      ctx.beginPath();
-      for (let x = 40; x < L - 10; x += fx.wide ? 42 : 30) { const h = W * .3; ctx.moveTo(x, h * .4); ctx.quadraticCurveTo(x + 8, -h, x + 18, 0); ctx.quadraticCurveTo(x + 24, h, x + 30, -h * .3); }
-      ctx.stroke();
+      // screentone shade along the lower edge of the paper
+      Kit().tone(ctx, () => { ctx.beginPath(); ctx.rect(18, W * .18, L, W * .32); }, { size: 3, alpha: .55 });
+      // ink beasts brushed along the paper: swelling tapered strokes with splatter
+      const K2 = Kit(), st2 = fx.wide ? 42 : 30, h = W * .32;
+      for (let x = 40; x < L - 10; x += st2) {
+        K2.inkCurve(ctx, x, h * .5, x + 8, -h * 1.1, x + 20, -h * .1, fx.wide ? 5 : 3.4, { taper0: .2, taper1: .1 });
+        K2.inkCurve(ctx, x + 16, -h * .2, x + 24, h * 1.1, x + st2 - 2, -h * .4, fx.wide ? 4.4 : 3, { taper0: .1, taper1: 0 });
+        ctx.fillStyle = '#101018'; ctx.beginPath(); ctx.arc(x + 12 + hash(x) * 10, h * (hash(x + 1) - .5) * 1.6, 1.2 + hash(x + 2) * 1.6, 0, TAU); ctx.fill();
+      }
+      // brush-ink lead line racing ahead while the scroll unrolls
+      if (k < 1) Kit().dashLines(ctx, 18 + L, 0, 0, 120, W, 5, (fx.age * 40) | 0, { w: 3, color: 'rgba(16,16,24,.7)' });
       ctx.fillStyle = '#d8ccb0'; ctx.strokeStyle = '#3a2a18'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(18 + L, 0, 7, W / 2 + 4, 0, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.restore(); ctx.globalAlpha = 1;
@@ -1562,7 +1568,8 @@
         // wind streak behind and the spinning chakra knife
         speedLines(ctx, fx.x + ca * Math.max(0, d - 160), fx.y + sa * Math.max(0, d - 160), fx.x + ca * d, fx.y + sa * d, 18, .8, ba * 10, '190,235,255', LIFT + 6);
         // a whirling disc of wind round the spinning chakra knife
-        const sp = time * 24 + ba * 5;
+        const sp = time * 24 + ba * 5, mv = u < fx.out ? ba : ba + Math.PI;
+        K.dashLines(ctx, x - Math.cos(mv) * 40, y - Math.sin(mv) * 40, mv, 150, 46, 6, (ba * 77) | 0, { w: 3.4, color: 'rgba(16,26,46,.7)' });
         ctx.save(); ctx.translate(x, y);
         ctx.fillStyle = 'rgba(16,26,46,.38)'; ctx.beginPath(); ctx.ellipse(0, 2, 50, 22, 0, 0, TAU); ctx.fill();
         for (let j = 0; j < 3; j++) { ctx.fillStyle = 'rgba(16,26,46,.5)'; crescent(ctx, 0, 1, 48, 12, sp + j * 2.09, sp + j * 2.09 + 1.7, .46); ctx.fill(); }
@@ -1570,6 +1577,7 @@
         K.glow(ctx, 0, 0, 70, '120,200,255', .8, false, .6);
         for (let j = 0; j < 3; j++) { ctx.fillStyle = 'rgba(200,240,255,.9)'; crescent(ctx, 0, 0, 46, 10, sp + j * 2.09, sp + j * 2.09 + 1.6, .46); ctx.fill(); }
         ctx.globalCompositeOperation = 'source-over';
+        for (let j = 0; j < 3; j++) { crescent(ctx, 0, 0, 46, 10, sp + j * 2.09, sp + j * 2.09 + 1.6, .46); ctx.strokeStyle = 'rgba(16,26,46,.85)'; ctx.lineWidth = 1.6; ctx.stroke(); }
         ctx.rotate(time * 28 + ba); ctx.scale(1.5, 1.5);
         for (let i = 0; i < 2; i++) {
           ctx.rotate(Math.PI);
@@ -1585,7 +1593,7 @@
       const f = Math.min(fx.len, fx.age * fx.sp), a = 1 - win(fx.age, fx.dur - .5, fx.dur);
       ctx.save(); ctx.translate(fx.x, fx.y); ctx.rotate(fx.a);
       ctx.strokeStyle = fx.hot ? `rgba(80,30,10,${.45 * a})` : `rgba(30,40,60,${.4 * a})`; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(30, 0); ctx.lineTo(f, 0); ctx.stroke();
+      if (f > 40) { const gp = []; for (let i = 0; i <= 8; i++) gp.push([30 + (f - 30) * i / 8, Math.sin(i * 1.9 + fx.seed) * 3]); ctx.globalAlpha = a; Kit().inkStroke(ctx, gp, 12, { color: fx.hot ? 'rgba(80,30,10,.6)' : 'rgba(22,30,48,.55)', taper0: .1, taper1: .5, swell: .8 }); ctx.globalAlpha = 1; }
       ctx.lineWidth = 2; ctx.beginPath();
       for (let d = 60; d < f; d += 70) { const o = (hash(d + fx.seed) - .5) * 60; ctx.moveTo(d, o); ctx.lineTo(d + 40, o * .6); }
       ctx.stroke();
@@ -1597,7 +1605,8 @@
       const rgb = fx.hot ? '255,190,120' : '170,225,255';
       speedLines(ctx, fx.x + ca * Math.max(0, f - 420), fx.y + sa * Math.max(0, f - 420), fx.x + ca * f, fx.y + sa * f, 40, a, fx.seed, fx.hot ? '255,220,170' : '220,245,255', LIFT);
       ctx.save(); ctx.translate(x, y); ctx.rotate(fx.a);
-      ctx.fillStyle = `rgba(20,30,50,${.4 * a})`; crescent(ctx, -40, 0, 80, 26, -1.25, 1.25, 1); ctx.fill();
+      K.dashLines(ctx, -60, 0, 0, 220, 120, 8, fx.seed | 0, { w: 4, color: `rgba(16,22,40,${.7 * a})` });
+      ctx.fillStyle = `rgba(20,30,50,${.4 * a})`; crescent(ctx, -40, 0, 80, 26, -1.25, 1.25, 1); ctx.fill(); ctx.strokeStyle = `rgba(14,18,30,${.9 * a})`; ctx.lineWidth = 3.4; ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(${rgb},${.75 * a})`; crescent(ctx, -42, 0, 78, 22, -1.2, 1.2, 1); ctx.fill();
       ctx.fillStyle = `rgba(255,255,255,${.85 * a})`; crescent(ctx, -44, 0, 74, 9, -1.1, 1.1, 1); ctx.fill();
@@ -2095,6 +2104,28 @@
     if (!ds || !(z.health > 0) || ds.a == null) return;
     const c = Math.cos(ds.a), s = Math.sin(ds.a);
     Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+  // manga projectile: ink streaks behind, an ink rim round a coloured body, a white-hot core.
+  // o: {trail (px, 0 = none), disc (false = streaks + rim ring only, for shuriken/blades), rimW}
+  function mBolt(ctx, x, y, ang, r, fill, seed, o) {
+    const K = Kit(); if (!K) return; o = o || {};
+    const c = Math.cos(ang), s = Math.sin(ang), tl = o.trail == null ? r * 6 : o.trail;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    if (tl > 0) K.dashLines(ctx, x - c * r * .9, y - s * r * .9, ang, tl, r * 1.8, 5, seed | 0, { w: Math.max(2.2, r * .26), color: o.ink || 'rgba(20,16,14,.75)' });
+    if (o.disc !== false) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.lineWidth = o.rimW || Math.max(2.4, r * .3); ctx.strokeStyle = '#14100e'; ctx.stroke();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + c * r * .15, y + s * r * .15, r * .48, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // a flickering inked starburst where a beam hits / ends
+  function mBeamEnd(ctx, x, y, r, a, time, o) {
+    if (!(a > .02) || !Kit()) return; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= Math.min(1, a);
+    Kit().burst(ctx, x, y, r * (.9 + .12 * Math.sin(time * 40)), ((time * 14) | 0) % 7 + 1, { fill: o.fill || '#ffffff', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 11 });
+    ctx.restore();
   }
 
   function draw(ctx, z, time) {

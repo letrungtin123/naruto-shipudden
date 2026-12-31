@@ -1303,7 +1303,9 @@
           const x = fx.x + cb * d, y = fx.y + sb * d - L, sz = w ? 20 : 24;
           K.stamp(ctx, K.puff('smoke'), x, y + L, 10, .35, .4);
           ctx.lineCap = 'round';
-          ctx.strokeStyle = 'rgba(16,16,26,.6)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - cb * 90, y - sb * 90); ctx.lineTo(x, y); ctx.stroke();
+          K.inkStroke(ctx, [[x - cb * 110, y - sb * 110], [x - cb * 50, y - sb * 50], [x, y]], 7, { color: 'rgba(16,16,26,.8)', taper0: 0, taper1: .6, swell: .85 });
+          K.dashLines(ctx, x - cb * 14, y - sb * 14, b, 90, 26, 3, (i * 31 + w * 7) | 0, { w: 2.4, color: 'rgba(16,16,26,.6)' });
+          ctx.beginPath(); ctx.moveTo(x - cb * 90, y - sb * 90); ctx.lineTo(x, y);
           ctx.globalCompositeOperation = 'lighter';
           ctx.strokeStyle = w ? 'rgba(255,90,90,.55)' : 'rgba(220,230,255,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
           ctx.globalCompositeOperation = 'source-over';
@@ -1850,6 +1852,7 @@
     ctx.save();
     if (f > 0) {
       const hx = fx.x + ca * fx.len * p, hy = fx.y + sa * fx.len * p - L;
+      if (p < .98) K.dashLines(ctx, hx - ca * 40, hy - sa * 40, fx.a, 240, 90, 10, (time * 30) | 0, { w: 4, color: `rgba(10,16,40,${.8 * f})` });
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 3; i++)
         K.forkedBolt(ctx, fx.x, fx.y - L, hx, hy, fx.seed + i * 7, time, { jitter: 18 + i * 8, alpha: f * (1 - i * .25), width: 1.8 - i * .3, pal: BLUE_HOT, base: inkB(f), forkBase: true, step: 30, forks: 4, forkLen: 34, rate: 24, snap: true });
@@ -1858,6 +1861,7 @@
       // after-images along the dash
       for (let j = 1; j <= 3; j++) { const t = p - j * .22; if (t > 0) ghost(ctx, 'indra', fx.x + ca * fx.len * t, fx.y + sa * fx.len * t, ca >= 0 ? 1 : -1, 'attack', .45 * f * (1 - j * .25), 1); }
     }
+    mPop(ctx, fx.x + ca * fx.len, fx.y + sa * fx.len - L, 60, fx.age - CHI_T, .3, fx.seed | 0, { fill: '#f2f8ff', ink: '#0a1030' });
     if (fx.age > CHI_T && fx.age < CHI_T + 1.1) K.fx.lightningBlast(ctx, fx.x + ca * fx.len, fx.y + sa * fx.len, 150, fx.age - CHI_T, 1 - win(fx.age - CHI_T, .4, 1.1), time, fx.seed);
     ctx.restore();
   }
@@ -1872,8 +1876,7 @@
     for (let i = 0; i < 3; i++) {
       const b = fx.a + (i - 1) * MAG_SPREAD, t0 = .05 + [1, 0, 2][i] * .16, d = Math.min(MAG_LEN, 40 + Math.max(0, fx.age - t0) * MAG_SPEED);
       if (d <= 40) continue;
-      ctx.strokeStyle = `rgba(14,8,52,${.28 * lvl})`; ctx.lineWidth = 30; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(fx.x + Math.cos(b) * 40, fx.y + Math.sin(b) * 40); ctx.lineTo(fx.x + Math.cos(b) * d, fx.y + Math.sin(b) * d); ctx.stroke();
+      { const gp = []; for (let q = 0; q <= 8; q++) { const dd = 40 + (d - 40) * q / 8; gp.push([fx.x + Math.cos(b) * dd + Math.sin(q * 2.3 + i) * 4, fx.y + Math.sin(b) * dd]); } ctx.globalAlpha = .4 * lvl; Kit().inkStroke(ctx, gp, 24, { color: '#0e0834', taper0: .2, taper1: .7, swell: .7 }); ctx.globalAlpha = 1; }
       const u = fx.age - t0 - MAG_LEN / MAG_SPEED;
       if (u > 0 && u < .8) { const x = fx.x + Math.cos(b) * MAG_LEN, y = fx.y + Math.sin(b) * MAG_LEN; inkRing(ctx, x, y, 20 + 110 * easeOut(u * 3), 1 - u / .8, 3, '14,8,52', '190,180,255'); cracks(ctx, x, y, 110 * easeOut(u * 5), 8, fx.seed + i, 1 - u / .8, 2.2); }
     }
@@ -1891,6 +1894,7 @@
       const d = 40 + u * MAG_SPEED;
       if (d > MAG_LEN) {
         const v = (d - MAG_LEN) / MAG_SPEED;
+        mPop(ctx, fx.x + Math.cos(b) * MAG_LEN, fx.y + Math.sin(b) * MAG_LEN - L - 20, 56, v, .3, (i * 13 + fx.seed) | 0, { fill: '#f2f0ff', ink: '#140c30' });
         if (v < .5) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, x + Math.cos(b) * MAG_LEN, y + Math.sin(b) * MAG_LEN - L, 130 * (.5 + v * 2), '170,160,255', 1 - v / .5, true, .7); ctx.globalCompositeOperation = 'source-over'; }
         continue;
       }
@@ -1899,6 +1903,8 @@
       K.glow(ctx, px, py, r * 2.2, '110,100,255', .5);
       for (let j = 1; j <= 4; j++) K.spin(ctx, img, px - Math.cos(b) * j * 26, py - Math.sin(b) * j * 26, r * (1 - j * .1), -time * 18 - j * .3, .22 - j * .04, .7);
       ctx.globalCompositeOperation = 'source-over';
+      K.dashLines(ctx, px - Math.cos(b) * r * .7, py - Math.sin(b) * r * .7, b, 200, r * 1.4, 7, (i * 17 + fx.seed) | 0, { w: 4.4, color: 'rgba(16,10,40,.75)' });
+      ctx.strokeStyle = '#140c30'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(px, py, r * .62, 0, TAU); ctx.stroke();
       K.spin(ctx, img, px, py, r, -time * 18, 1, .7);
       chirps(ctx, px, py, 6, 30, 12, time, fx.seed + i, .8, '220,215,255');
     }
@@ -1976,6 +1982,7 @@
       K.glow(ctx, x + ca * CLV_LEN, y + sa * CLV_LEN - 40, 240 * (.5 + q), '170,160,255', (1 - q) * .9, true, .7);
       ctx.globalCompositeOperation = 'source-over';
     }
+    for (const t of [.5, 1]) mPop(ctx, fx.x + ca * CLV_LEN * t, fx.y + sa * CLV_LEN * t - 40, t > .9 ? 74 : 50, fx.age - .1 - t * .05, .32, (fx.seed + t * 9) | 0, { fill: '#f2f0ff', ink: '#140c30' });
     for (const t of [.35, .7, 1]) if (fx.age > .1 && fx.age < 1.3) K.fx.debris(ctx, fx.x + ca * CLV_LEN * t, fx.y + sa * CLV_LEN * t, 150, fx.age - .1, fx.seed + t * 7, '#1e1a30', 10);
     ctx.restore();
   }
@@ -2028,6 +2035,7 @@
       }
     }
     if (u > 0 && u < 1.4) K.fx.lightningBlast(ctx, fx.x, fx.y, KIRIN_R, u, 1 - win(u, .7, 1.4), time, fx.seed);
+    mPop(ctx, fx.x, fx.y - 80, 90, u, .38, fx.seed | 0, { fill: '#f2f8ff', ink: '#0c1430', spikes: 16, n: 30 });
     if (u > 0 && u < .25) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, fx.x, fx.y - 80, KIRIN_R * 1.5, '230,245,255', 1 - u / .25, true, .8); ctx.globalCompositeOperation = 'source-over'; }
     ctx.restore();
   }
@@ -2128,6 +2136,8 @@
       for (let i = 0; i < 3; i++) K.forkedBolt(ctx, xm, ym, x2, y2, fx.seed + i * 11, time, { jitter: 50 + i * 20, alpha: f, width: 2, pal: VB, base: null, forks: 7, forkLen: 70, step: 50, rate: 22, snap: true });
       K.glow(ctx, x2, y2, 260, '190,180,255', f, true);
       ctx.globalCompositeOperation = 'source-over';
+      mBeamEnd(ctx, x2, y2, 70, f, time, { fill: '#f2f0ff', ink: '#140c30', spikes: 14 });
+      if (fx.age < .5) K.speedLines(ctx, x2, y2, 140, 420, 28, fx.seed | 0, { alpha: .5 * (1 - fx.age / .5), w: .016, color: '#140c30' });
       if (fx.age < .14) lightningArrow(ctx, x2 - (x2 - x0) * .12, y2 - (y2 - y0) * .12, x2 + ca * 60, y2 + sa * 30, 46, 1, 91, time);
     }
     if (fx.age < .3) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, x0, y0, 400 * (.5 + fx.age * 3), '230,225,255', 1 - fx.age / .3, true, .8); ctx.globalCompositeOperation = 'source-over'; }
@@ -2380,6 +2390,28 @@
     if (!ds || !(z.health > 0) || ds.a == null) return;
     const c = Math.cos(ds.a), s = Math.sin(ds.a);
     Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+  // manga projectile: ink streaks behind, an ink rim round a coloured body, a white-hot core.
+  // o: {trail (px, 0 = none), disc (false = streaks + rim ring only, for shuriken/blades), rimW}
+  function mBolt(ctx, x, y, ang, r, fill, seed, o) {
+    const K = Kit(); if (!K) return; o = o || {};
+    const c = Math.cos(ang), s = Math.sin(ang), tl = o.trail == null ? r * 6 : o.trail;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    if (tl > 0) K.dashLines(ctx, x - c * r * .9, y - s * r * .9, ang, tl, r * 1.8, 5, seed | 0, { w: Math.max(2.2, r * .26), color: o.ink || 'rgba(20,16,14,.75)' });
+    if (o.disc !== false) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.lineWidth = o.rimW || Math.max(2.4, r * .3); ctx.strokeStyle = '#14100e'; ctx.stroke();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + c * r * .15, y + s * r * .15, r * .48, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // a flickering inked starburst where a beam hits / ends
+  function mBeamEnd(ctx, x, y, r, a, time, o) {
+    if (!(a > .02) || !Kit()) return; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= Math.min(1, a);
+    Kit().burst(ctx, x, y, r * (.9 + .12 * Math.sin(time * 40)), ((time * 14) | 0) % 7 + 1, { fill: o.fill || '#ffffff', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 11 });
+    ctx.restore();
   }
 
   function draw(ctx, z, time) {

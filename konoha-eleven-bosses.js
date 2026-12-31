@@ -1646,22 +1646,23 @@
     trail: [(ctx, f) => {
       const p = f.pts, n = p.length / 2;
       if (n < 2) return;
-      const a = 1 - f.age / f.dur;
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = `rgba(60,44,34,${.28 * a})`; ctx.lineWidth = f.w * 1.3;
-      ctx.beginPath(); ctx.moveTo(p[0], p[1] + 4); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1] + 4); ctx.stroke();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = rgbA(f.rgb, .35 * a); ctx.lineWidth = f.w * .8;
-      ctx.beginPath(); ctx.moveTo(p[0], p[1] - 22); for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1] - 22); ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
-      // spiral wind streaks left behind
-      ctx.strokeStyle = `rgba(255,255,255,${.6 * a})`; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let i = 2; i < p.length; i += 4) {
-        const dx = p[i] - p[i - 2], dy = p[i + 1] - p[i - 1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, w = f.w * .5 * (1 + f.age);
-        ctx.moveTo(p[i] + nx * w, p[i + 1] - 22 + ny * w * .6); ctx.quadraticCurveTo(p[i] - dx * .5, p[i + 1] - 22 - dy * .5, p[i] - nx * w, p[i + 1] - 22 - ny * w * .6);
+      const a = 1 - f.age / f.dur, K = Kit();
+      // gouged furrow: a torn ink gash with a pale churned lip (no glowing tube)
+      const pts = [], up = [];
+      for (let i = 0; i < p.length; i += 2) { pts.push([p[i], p[i + 1] + 4]); up.push([p[i], p[i + 1] + 4 - f.w * .22]); }
+      void up; ctx.globalAlpha = .5 * a; K.inkStroke(ctx, pts, f.w * .42, { color: '#2a1e16', taper0: .15, taper1: .8 });
+      ctx.globalAlpha = 1;
+      // fang-like spiral strokes left hanging in the air, ink and white, unwinding as they fade
+      for (let i = 2; i < p.length; i += 2) {
+        const x0 = p[i - 2], y0 = p[i - 1], x1 = p[i], y1 = p[i + 1], dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, nx = -uy, ny = ux;
+        const step = 46, m = Math.floor(l / step), w = f.w * .55 * (1 + f.age * .8);
+        for (let k = 0; k < m; k++) {
+          const cx = x0 + ux * (k + .5) * step, cy = y0 + uy * (k + .5) * step - 26, sd = k % 2 ? 1 : -1;
+          const q = []; for (let t = 0; t <= 6; t++) { const th = t / 6 * Math.PI, along = -20 + t * 8 + Math.sin(th) * 8, r = w * Math.cos(th) * sd; q.push([cx + ux * along + nx * r, cy + uy * along + ny * r * .6 - Math.sin(th) * 10]); }
+          ctx.globalAlpha = .7 * a * (1 - k / Math.max(1, m) * .5); K.inkStroke(ctx, q, 6, { color: sd > 0 ? '#14100e' : '#ffffff', taper0: .9, taper1: 0, swell: .2 });
+        }
       }
-      ctx.stroke();
+      ctx.globalAlpha = 1;
     }, null],
     // ---- Chōji
     palm: [(ctx, f) => {
@@ -2248,14 +2249,31 @@
     void K;
   }
   function drawDrill(ctx, x, y, a, tone, s, time) {
-    const K = Kit(), ph = Math.floor(time * 30) % 4;
+    const K = Kit(), ph = Math.floor(time * 30) % 4, [base, dk] = DRILL_TONES[tone];
+    // focus streaks trailing the drill
+    K.dashLines(ctx, x - Math.cos(a) * 60 * s, y - Math.sin(a) * 60 * s, a, 220 * s, 90 * s, 9, (time * 24) | 0, { w: 4, color: 'rgba(20,16,14,.7)' });
     ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s * .9);
-    // swirling wind rings round the drill
-    ctx.strokeStyle = 'rgba(40,30,30,.35)'; ctx.lineWidth = 5;
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-30 + i * 26, 0, 12, 38 - i * 8, 0, time * 20 + i, time * 20 + i + 4); ctx.stroke(); }
+    // outer tornado sheath: a cone of wind (radius shrinks toward the tip at +x)
+    const R = u => 46 * (1 - u) + 4;
+    ctx.beginPath(); ctx.moveTo(74, 0); for (let i = 0; i <= 12; i++) { const u = 1 - i / 12; ctx.lineTo(-74 + 148 * (1 - u), -R(1 - u)); } ctx.lineTo(-74, 0);
+    for (let i = 12; i >= 0; i--) { const u = 1 - i / 12; ctx.lineTo(-74 + 148 * (1 - u), R(1 - u)); } ctx.closePath();
+    ctx.fillStyle = 'rgba(240,238,246,.28)'; ctx.fill();
     ctx.drawImage(drillSprite(tone, ph), -70, -40, 140, 80);
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2.4;
-    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(-20 + i * 26, 0, 10, 34 - i * 8, 0, time * 20 + i + 2, time * 20 + i + 5); ctx.stroke(); }
+    // fang-like spiral strokes winding round the cone: back half dark ink, front half white
+    for (const front of [false, true]) {
+      for (let j = 0; j < 5; j++) {
+        const sp = (time * 5 + j / 5 + (front ? .1 : 0)) % 1, x0 = -110 + sp * 150, pts = [];
+        for (let k = 0; k <= 6; k++) {
+          const th = k / 6 * Math.PI * (front ? 1 : -1) + (front ? -Math.PI / 2 : Math.PI / 2), xx = x0 + k * 11 + Math.sin(k / 6 * Math.PI) * 10, u = Math.max(0, Math.min(1, (xx + 74) / 148)), r = R(u) + 6;
+          pts.push([xx, Math.sin(th) * r]);
+        }
+        K.inkStroke(ctx, pts, front ? 6 : 7, { color: front ? '#ffffff' : '#14100e', taper0: .9, taper1: 0, swell: .25 });
+        if (front) K.inkStroke(ctx, pts.map(q => [q[0] + 1, q[1] + 2]), 1.6, { color: dk, taper0: .6, taper1: 0 });
+      }
+    }
+    // hot white tip with an ink rim
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(78, 0); ctx.lineTo(56, -8); ctx.lineTo(56, 8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#14100e'; ctx.lineWidth = 2; ctx.stroke();
+    void base;
     ctx.restore();
     // chips of ground thrown up
     ctx.fillStyle = '#5a4636';

@@ -1611,7 +1611,7 @@
         for (let i = 0; i < 3; i++) {
           const R = fx.r * (.6 + i * .17), w = (fx.big ? 30 : 16) * (1 - i * .15);
           const path = () => crescent(ctx, fx.x, cy, R, w, from, to, SQ);
-          crescent(ctx, fx.x, cy, R + 3, w + 6, from, to, SQ); ctx.fillStyle = `rgba(8,20,80,${.7 * a})`; ctx.fill();
+          crescent(ctx, fx.x, cy, R + 3, w + 6, from, to, SQ); ctx.fillStyle = `rgba(8,20,80,${.7 * a})`; ctx.fill(); ctx.strokeStyle = `rgba(6,10,30,${.9 * a})`; ctx.lineWidth = 2.4; ctx.stroke();
           path(); ctx.fillStyle = `rgba(40,104,255,${.92 * a})`; ctx.fill();
           crescent(ctx, fx.x, cy, R - w * .1, w * .55, from, to, SQ); ctx.fillStyle = `rgba(140,200,255,${.95 * a})`; ctx.fill();
           crescent(ctx, fx.x, cy, R - w * .18, w * .22, from, to, SQ); ctx.fillStyle = `rgba(245,252,255,${a})`; ctx.fill();
@@ -1628,8 +1628,7 @@
         const a = 1 - win(fx.age, fx.dur - .4, fx.dur), K = Kit(), dust = K.puff('dust');
         const len = Math.hypot(fx.x1 - fx.x0, fx.y1 - fx.y0);
         if (len < 5) return;
-        ctx.strokeStyle = `rgba(${EL[fx.el].stain},${.3 * a})`; ctx.lineWidth = 26; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(fx.x1, fx.y1); ctx.stroke();
+        { const gp = []; for (let i = 0; i <= 8; i++) { const q = i / 8; gp.push([fx.x0 + (fx.x1 - fx.x0) * q, fx.y0 + (fx.y1 - fx.y0) * q + Math.sin(i * 2.4 + fx.seed) * 3]); } ctx.globalAlpha = .4 * a; K.inkStroke(ctx, gp, 22, { color: `rgb(${EL[fx.el].stain})`, taper0: .2, taper1: .8, swell: .8 }); ctx.globalAlpha = 1; }
         if (fx.el !== 'powder') for (let d = 0; d < len; d += 50) {
           const t = d / len, j = hash(d * .1 + fx.seed);
           K.stamp(ctx, dust, fx.x0 + (fx.x1 - fx.x0) * t + (j - .5) * 40, fx.y0 + (fx.y1 - fx.y0) * t - 10 - j * 14, 16 + j * 14, a * .6, .75);
@@ -1677,7 +1676,7 @@
           ctx.fillStyle = '#1a1620'; ctx.beginPath(); ctx.ellipse(ex, ey + 4, fx.blast * .5, fx.blast * .24, 0, 0, TAU); ctx.fill();
           ctx.globalAlpha = 1;
           stainG(ctx, 'tbb', ex, ey, fx.blast, 1 - k, fx.seed);
-          ctx.strokeStyle = `rgba(30,20,40,${.3 * Math.max(0, 1 - k)})`; ctx.lineWidth = 140; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(ex, ey); ctx.stroke();
+          { const gp = []; for (let i = 0; i <= 10; i++) { const q = i / 10; gp.push([fx.x0 + (ex - fx.x0) * q + Math.sin(i * 2.2 + fx.seed) * 6, fx.y0 + (ey - fx.y0) * q]); } ctx.globalAlpha = .35 * Math.max(0, 1 - k); Kit().inkStroke(ctx, gp, 110, { color: '#1e1428', taper0: .15, taper1: .9, swell: .9 }); ctx.globalAlpha = 1; }
         }
       },
       (ctx, fx, time) => {
@@ -1685,10 +1684,13 @@
         if (fx.age < fx.bt) {
           const d = fx.age * fx.speed, q = d / fx.len, x = fx.x0 + c * d, y = fx.y0 + s * d - (fx.h0 * (1 - q) + 60 * q);
           for (let i = 1; i <= 6; i++) { const dd = Math.max(0, d - i * 55); K.stamp(ctx, K.puff('violet'), fx.x0 + c * dd, fx.y0 + s * dd - (fx.h0 * (1 - dd / fx.len) + 60 * dd / fx.len), 40 + i * 6, .6 - i * .08, .8); }
+          K.dashLines(ctx, x - c * 60, y - s * 60, Math.atan2(s, c), 260, 120, 9, (time * 20) | 0, { w: 5, color: 'rgba(14,8,30,.75)' });
+          ctx.strokeStyle = '#0c0618'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, 64, 0, TAU); ctx.stroke();
           tbbBall(ctx, x, y, 66, time, 1, fx.tint);
         } else {
           const k = (fx.age - fx.bt) / 2.0, ex = fx.x0 + c * fx.len, ey = fx.y0 + s * fx.len, R = fx.blast;
           if (k >= 1) return;
+          mPop(ctx, ex, ey - 80, 110, fx.age - fx.bt, .4, fx.seed | 0, { fill: '#f6f0ff', ink: '#140c26', spikes: 18, n: 34 });
           if (k < .5) {
             const q = k / .5;
             ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, ex, ey - 80, R * (1.1 + q), '190,150,255', (1 - q) * .95, true); ctx.globalCompositeOperation = 'source-over';
@@ -2062,6 +2064,28 @@
     if (!ds || !(z.health > 0) || ds.a == null) return;
     const c = Math.cos(ds.a), s = Math.sin(ds.a);
     Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+  // manga projectile: ink streaks behind, an ink rim round a coloured body, a white-hot core.
+  // o: {trail (px, 0 = none), disc (false = streaks + rim ring only, for shuriken/blades), rimW}
+  function mBolt(ctx, x, y, ang, r, fill, seed, o) {
+    const K = Kit(); if (!K) return; o = o || {};
+    const c = Math.cos(ang), s = Math.sin(ang), tl = o.trail == null ? r * 6 : o.trail;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    if (tl > 0) K.dashLines(ctx, x - c * r * .9, y - s * r * .9, ang, tl, r * 1.8, 5, seed | 0, { w: Math.max(2.2, r * .26), color: o.ink || 'rgba(20,16,14,.75)' });
+    if (o.disc !== false) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.lineWidth = o.rimW || Math.max(2.4, r * .3); ctx.strokeStyle = '#14100e'; ctx.stroke();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + c * r * .15, y + s * r * .15, r * .48, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // a flickering inked starburst where a beam hits / ends
+  function mBeamEnd(ctx, x, y, r, a, time, o) {
+    if (!(a > .02) || !Kit()) return; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= Math.min(1, a);
+    Kit().burst(ctx, x, y, r * (.9 + .12 * Math.sin(time * 40)), ((time * 14) | 0) % 7 + 1, { fill: o.fill || '#ffffff', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 11 });
+    ctx.restore();
   }
 
   function draw(ctx, z, time) {

@@ -1700,6 +1700,12 @@
       const pa = lerp(fx.a0, fx.a1, easeInOut((fx.age - i * .035) / fx.T));
       chakraBlade(ctx, x, y, x + Math.cos(pa) * SWEEP_L, y + Math.sin(pa) * SWEEP_L * .9, 30, a * .22 / i, time);
     }
+    // manga swing arcs: tapered ink strokes trailing the blade, with a white edge
+    const K = Kit(), lag = lerp(fx.a0, fx.a1, easeInOut(Math.max(0, fx.age - .12) / fx.T));
+    if (Math.abs(an - lag) > .05) for (const [rr, w, col] of [[.98, 9, '#10202e'], [.8, 6, '#10202e'], [.62, 4, '#10202e'], [.96, 3, '#ffffff']]) {
+      const pts = []; for (let i = 0; i <= 10; i++) { const q = lerp(lag, an, i / 10); pts.push([x + Math.cos(q) * SWEEP_L * rr, y + Math.sin(q) * SWEEP_L * rr * .9]); }
+      ctx.globalAlpha = a * (col === '#ffffff' ? .95 : .7); K.inkStroke(ctx, pts, w, { color: col, taper0: 0, taper1: .3, swell: .85 }); ctx.globalAlpha = 1;
+    }
     chakraBlade(ctx, x, y, x + Math.cos(an) * SWEEP_L, y + Math.sin(an) * SWEEP_L * .9, 34, a, time);
   }
   function thrustG(ctx, fx, time) {
@@ -1723,6 +1729,9 @@
       const ex = x + c * fx.len, ey = y + s * fx.len * .96 + 20;
       ctx.globalCompositeOperation = 'lighter'; Kit().glow(ctx, ex, ey, 120, '160,230,255', 1 - (fx.age - .4) / .2, true); ctx.globalCompositeOperation = 'source-over';
       splash(ctx, ex, ey + 20, 110, (fx.age - .4) / .5, fx.seed);
+      const u2 = fx.age - .4, e2 = 1 - u2 / .2, K = Kit();
+      K.speedLines(ctx, ex, ey, 70, 240, 22, fx.seed | 0, { alpha: .55 * e2, w: .018, color: '#10202e' });
+      ctx.save(); ctx.globalAlpha = Math.min(1, e2 * 2); K.burst(ctx, ex, ey, 46 + 30 * u2, (fx.seed | 0) + 3, { fill: '#f2fbff', ink: '#10202e', lw: 3, spikes: 12 }); ctx.restore();
     }
   }
 

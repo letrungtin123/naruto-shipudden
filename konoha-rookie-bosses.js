@@ -1785,9 +1785,16 @@
       const t = f.age, K = Kit(), fade = 1 - win(t, f.dur - .8, f.dur);
       for (const l of f.lanes) {
         const c = Math.cos(l.a), s = Math.sin(l.a), d = Math.min(l.len, t / f.T * l.len);
-        ctx.strokeStyle = `rgba(40,24,60,${.35 * fade})`; ctx.lineWidth = 60; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(l.x0, l.y0); ctx.lineTo(l.x0 + c * d, l.y0 + s * d); ctx.stroke();
-        ctx.strokeStyle = `rgba(170,150,255,${.35 * fade})`; ctx.lineWidth = 16; ctx.stroke();
+        if (d < 20) continue;
+        // ploughed furrow: a torn ink gash with chakra burning along its lips (no flat tube)
+        const nx = -s, ny = c, pts = [], lipA = [], lipB = [];
+        for (let i = 0; i <= 10; i++) { const q = i / 10 * d, wob = Math.sin(i * 2.1 + l.a * 9) * 5; pts.push([l.x0 + c * q + nx * wob, l.y0 + s * q + ny * wob * .5]); lipA.push([pts[i][0] + nx * 26, pts[i][1] + ny * 13]); lipB.push([pts[i][0] - nx * 26, pts[i][1] - ny * 13]); }
+        ctx.globalAlpha = .55 * fade; K.inkStroke(ctx, pts, 40, { color: '#1c1430', taper0: .2, taper1: .6 });
+        ctx.globalAlpha = .7 * fade;
+        for (const lip of [lipA, lipB]) { K.inkStroke(ctx, lip, 9, { color: '#1c1430', taper0: .2, taper1: .4 }); K.inkStroke(ctx, lip, 5, { color: 'rgb(200,184,255)', taper0: .2, taper1: .4 }); }
+        // chakra flame licks rising from the lips
+        for (let i = 1; i < 10; i++) { const q = i / 10 * d, side = i % 2 ? 1 : -1, bx = l.x0 + c * q + nx * 26 * side, by = l.y0 + s * q + ny * 13 * side, h = 26 + hash(i + l.a) * 22; K.inkStroke(ctx, [[bx, by], [bx - c * 8, by - h * .5], [bx - c * 16 + Math.sin(time * 8 + i) * 4, by - h]], 9, { color: 'rgba(225,215,255,.9)', taper0: .8, taper1: 0, swell: .2 }); }
+        ctx.globalAlpha = 1;
       }
       const bt = t - f.T * .82;
       if (bt > 0) {
@@ -1802,6 +1809,7 @@
       if (t < f.T * .9) for (const l of f.lanes) {
         const c = Math.cos(l.a), s = Math.sin(l.a), k = clamp01(t / f.T), d = l.len * easeIn(k * .5 + .5 * k * k) ;
         const px = l.x0 + c * d, py = l.y0 + s * d - 80;
+        K.dashLines(ctx, px - c * 120, py + 10, l.a, 280, 150, 11, (time * 20 + l.a * 50) | 0, { w: 5, color: 'rgba(28,20,60,.75)' });
         ctx.globalCompositeOperation = 'lighter';
         K.glow(ctx, px, py, 170, '170,150,255', .55, false, .8);
         // flame trail of the mane
@@ -1814,6 +1822,11 @@
         ctx.restore();
       }
       const bt = t - f.T * .82;
+      if (bt > 0 && bt < .4) {
+        const e = 1 - bt / .4;
+        K.speedLines(ctx, f.tx, f.ty - 60, 170, 560, 34, (f.seed * 7) | 0, { alpha: .6 * e, w: .016, color: '#1c1430' });
+        ctx.save(); ctx.globalAlpha = Math.min(1, e * 2); K.burst(ctx, f.tx, f.ty - 60, 120 + 60 * bt, (f.seed * 3) | 0, { fill: '#f4f0ff', ink: '#1c1430', lw: 5, spikes: 16 }); ctx.restore();
+      }
       if (bt > 0 && bt < 1.6) {
         ctx.globalCompositeOperation = 'lighter';
         if (bt < .5) K.glow(ctx, f.tx, f.ty - 60, 420 * (.5 + bt), '200,180,255', (1 - bt / .5), true, .75);

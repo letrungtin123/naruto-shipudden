@@ -935,7 +935,7 @@
     const c = Math.cos(fx.a), s = Math.sin(fx.a), L = STAB_LEN * easeOut(u / .07);
     const hx = fx.x + c * 26, hy = fx.y + s * 26 - 42, tx = fx.x + c * L, ty = fx.y + s * L - 20;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = `rgba(70,46,8,${.38 * k})`; ctx.lineWidth = 46; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = `rgba(30,20,4,${.6 * k})`; ctx.lineWidth = 40; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';
     const nx = -s, ny = c * .6;
     for (let f = 0; f < 4; f++) { const o = (f - 1.5) * 13; bolt(ctx, hx + nx * o, hy + ny * o, tx, ty, fx.seed + f * 7, time, 2.2, k, BOLT_Y, { forks: 1, jitter: 10, step: 22 }); }
@@ -946,13 +946,14 @@
     K.glow(ctx, hx, hy, 60, '255,250,220', .6 * k, true);
     ctx.globalCompositeOperation = 'source-over';
     if (u < .5) K.fx.shockRing(ctx, tx, ty + 18, 120, u / .5, 1 - u / .5, '255,230,120');
+    mBeamEnd(ctx, tx, ty, 40, k, time, { fill: '#fffbe8', ink: '#2a1a04' });
+    if (u < .3) K.speedLines(ctx, tx, ty, 60, 220, 18, fx.seed | 0, { alpha: .5 * (1 - u / .3), w: .02, color: '#2a1a04' });
   }
 
   function rtrailG(ctx, fx) {
     const fade = 1 - win(fx.age, .5, fx.dur);
     ctx.lineCap = 'round';
-    ctx.strokeStyle = `rgba(40,30,10,${.3 * fade})`; ctx.lineWidth = 40; ctx.beginPath(); ctx.moveTo(fx.x0, fx.y0); ctx.lineTo(fx.x1, fx.y1); ctx.stroke();
-    ctx.strokeStyle = `rgba(20,14,6,${.45 * fade})`; ctx.lineWidth = 5; ctx.stroke();
+    { const gp = []; for (let i = 0; i <= 8; i++) { const q = i / 8; gp.push([fx.x0 + (fx.x1 - fx.x0) * q, fx.y0 + (fx.y1 - fx.y0) * q + Math.sin(i * 2.6 + fx.seed) * 4]); } ctx.globalAlpha = .45 * fade; Kit().inkStroke(ctx, gp, 34, { color: '#2a1e0a', taper0: .2, taper1: .9, swell: .85 }); ctx.globalAlpha = .7 * fade; Kit().inkStroke(ctx, gp, 6, { color: '#140e06', taper0: .1, taper1: .8, swell: .85 }); ctx.globalAlpha = 1; }
     if (fx.age > .14) cracks(ctx, fx.x1, fx.y1, (fx.last ? 230 : 150) * easeOut((fx.age - .14) * 5), 8, fx.seed, fade, 2.5);
   }
   function rtrailO(ctx, fx, time) {
@@ -1589,6 +1590,7 @@
         const d = u * SP_SPEED, h = sp.h * (1 - d / SP_LEN * .75) + 18, x = ox + c * d, y = oy + s * d - h;
         const ang = Math.atan2(s - sp.h * .75 / SP_LEN, c);
         for (let i = 1; i <= 4; i++) K.stamp(ctx, gp, x - c * i * 26, y - s * i * 26 + i * 3, 12 - i, .5 - i * .1, .8);
+        K.dashLines(ctx, x - Math.cos(ang) * 40, y - Math.sin(ang) * 40, ang, 150, 34, 5, (sp.dx * 7) | 0, { w: 3.2, color: 'rgba(60,40,6,.75)' });
         spearAt(ctx, x, y, ang, 1.4, 1);
         ctx.globalCompositeOperation = 'lighter';
         K.glow(ctx, x + c * 50, y + s * 30, 30, '255,230,140', .4);
@@ -1993,6 +1995,28 @@
     if (!ds || !(z.health > 0) || ds.a == null) return;
     const c = Math.cos(ds.a), s = Math.sin(ds.a);
     Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+  // manga projectile: ink streaks behind, an ink rim round a coloured body, a white-hot core.
+  // o: {trail (px, 0 = none), disc (false = streaks + rim ring only, for shuriken/blades), rimW}
+  function mBolt(ctx, x, y, ang, r, fill, seed, o) {
+    const K = Kit(); if (!K) return; o = o || {};
+    const c = Math.cos(ang), s = Math.sin(ang), tl = o.trail == null ? r * 6 : o.trail;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    if (tl > 0) K.dashLines(ctx, x - c * r * .9, y - s * r * .9, ang, tl, r * 1.8, 5, seed | 0, { w: Math.max(2.2, r * .26), color: o.ink || 'rgba(20,16,14,.75)' });
+    if (o.disc !== false) {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.lineWidth = o.rimW || Math.max(2.4, r * .3); ctx.strokeStyle = '#14100e'; ctx.stroke();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.beginPath(); ctx.arc(x + c * r * .15, y + s * r * .15, r * .48, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  // a flickering inked starburst where a beam hits / ends
+  function mBeamEnd(ctx, x, y, r, a, time, o) {
+    if (!(a > .02) || !Kit()) return; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= Math.min(1, a);
+    Kit().burst(ctx, x, y, r * (.9 + .12 * Math.sin(time * 40)), ((time * 14) | 0) % 7 + 1, { fill: o.fill || '#ffffff', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 11 });
+    ctx.restore();
   }
 
   function draw(ctx, z, time) {

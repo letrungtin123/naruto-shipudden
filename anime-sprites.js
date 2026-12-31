@@ -444,6 +444,15 @@
       ctx.strokeStyle = '#4a3480'; ctx.lineWidth = lw;
       for (const k of [.3, .58, .86]) { ell(ctx, ix, iy, irx * k, iry * k); ctx.stroke(); }
       dot(ctx, ix, iy, irx * .14, '#3a2668');
+    } else if (type === 'byakugan' && !detail) {
+      // Sprite-size Byakugan: a pale lavender iris with a firm ring so it reads as an open eye
+      // (pupil-less, but not blank), soft shade under the lid and a small catch-light.
+      const g = ctx.createLinearGradient(0, iy - iry, 0, iy + iry);
+      g.addColorStop(0, '#a898d4'); g.addColorStop(.45, '#d6ccf2'); g.addColorStop(1, '#f6f2ff');
+      ell(ctx, ix, iy, irx * .86, iry * .86); ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = '#6e5ea8'; ctx.lineWidth = lw * 1.25; ctx.stroke();
+      ctx.strokeStyle = 'rgba(120,104,180,.45)'; ctx.lineWidth = lw * .8; ell(ctx, ix, iy, irx * .42, iry * .42); ctx.stroke();
+      dot(ctx, ix - irx * .3, iy - iry * .34, Math.max(.3, irx * .2), '#fff');
     } else if (type === 'byakugan') {
       ctx.strokeStyle = '#b8b0d4'; ctx.lineWidth = lw; ell(ctx, ix, iy, irx * .82, iry * .82); ctx.stroke();
       ell(ctx, ix, iy + iry * .4, irx, iry * .5); ctx.fillStyle = 'rgba(190,176,226,.35)'; ctx.fill();
@@ -5900,8 +5909,8 @@
     nagato: { hair: '#c41f2d', fringe: 'part', accent: '#9a7ae0', marks: ['edo'], long: true },
     jubi: { hair: '#6d6577', fringe: 'bald', accent: '#c06aff', horns: [[-.7, -1.45, -.95], [0, -1.6, 0], [.7, -1.45, .95]] },
     tsunade: { hair: '#f3d36a', fringe: 'part', accent: '#6fac58', marks: ['byakugo'], long: true },
-    killer_bee: { hair: '#f0e4b2', fringe: 'spiky', accent: '#ffd23a' },
-    darui: { hair: '#f2f0ea', fringe: 'spiky', accent: '#ffe45a' }, chojuro: { hair: '#94c8e8', fringe: 'spiky', accent: '#7fd0ff' },
+    killer_bee: { hair: '#f0e4b2', fringe: 'spiky', accent: '#ffd23a', glasses: { shape: 'shades' } },
+    darui: { hair: '#f2f0ea', fringe: 'spiky', accent: '#ffe45a' }, chojuro: { hair: '#94c8e8', fringe: 'spiky', accent: '#7fd0ff', glasses: { color: '#2a2a32', lens: 'rgba(150,200,255,.18)' } },
     kurotsuchi: { hair: '#1d1b24', fringe: 'part', accent: '#c8956a' },
     zetsu_white: { hair: '#e2e3d6', fringe: 'bald', accent: '#9aa080' },
     zetsu: { hair: '#3f8f3a', fringe: 'spiky', accent: '#7fd06a' },
@@ -6118,6 +6127,41 @@
     ctx.beginPath(); ctx.moveTo(s * .85, .34); ctx.quadraticCurveTo(s * .65, .3, I[0], I[1] + .02); ctx.stroke();
   }
 
+  // Close-up glasses over the eyes: { color, shape: 'rect'|'round'|'shades', lens }.
+  // 'shades' are opaque dark lenses (Shino, Bee); the others are tinted see-through lenses.
+  function cuGlasses(ctx, g, O) {
+    const col = g.color || '#1c1a20', shape = g.shape || 'rect', shades = shape === 'shades';
+    const lens = s => {
+      ctx.beginPath();
+      if (shape === 'round') ctx.ellipse(s * 1.12, -.04, .74, .6, 0, 0, TAU);
+      else if (shades) { ctx.moveTo(s * .36, -.5); ctx.lineTo(s * 1.95, -.6); ctx.quadraticCurveTo(s * 1.95, .3, s * 1.3, .42); ctx.quadraticCurveTo(s * .45, .42, s * .36, -.5); ctx.closePath(); }
+      else roundRectPath(ctx, s > 0 ? .34 : -1.94, -.56, 1.6, 1.02, .28);
+    };
+    for (const s of [-1, 1]) {
+      lens(s);
+      ctx.fillStyle = shades ? (g.lens || '#121216') : (g.lens || 'rgba(170,200,255,.16)'); ctx.fill();
+      ctx.save(); lens(s); ctx.clip();
+      // Glare: two diagonal streaks across the upper lens (bright on opaque shades).
+      ctx.strokeStyle = shades ? 'rgba(200,220,255,.55)' : 'rgba(255,255,255,.7)'; ctx.lineCap = 'round';
+      ctx.lineWidth = .11; ctx.beginPath(); ctx.moveTo(s * 1.0 - .5, .2); ctx.lineTo(s * 1.0 + .1, -.6); ctx.stroke();
+      ctx.lineWidth = .05; ctx.beginPath(); ctx.moveTo(s * 1.0 - .2, .3); ctx.lineTo(s * 1.0 + .38, -.5); ctx.stroke();
+      ctx.restore();
+      lens(s); ctx.lineJoin = 'round';
+      ctx.strokeStyle = O; ctx.lineWidth = .17; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = .1; ctx.stroke();
+      // Temple arm back to the ear.
+      line(ctx, [[s * (shades ? 1.95 : 1.94), -.32], [s * 2.36, -.22]], O, .14); line(ctx, [[s * 1.94, -.32], [s * 2.36, -.22]], col, .07);
+    }
+    // Bridge over the nose.
+    ctx.strokeStyle = O; ctx.lineWidth = .14; ctx.beginPath(); ctx.moveTo(-.38, -.2); ctx.quadraticCurveTo(0, -.38, .38, -.2); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = .07; ctx.stroke();
+  }
+  function roundRectPath(ctx, x, y, w, h, r) {
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
   function cuBrow(ctx, s, w, color, ang) {
     // Inner end (near the nose) is the thick end; `ang` > 0 = angry (inner end pulled down).
     const x0 = s * .42, y0 = -.6 + ang * .1, x1 = s * 1.9, y1 = -.68 - ang * .1;
@@ -6295,6 +6339,7 @@
     } else if (h.noEyes) {
       for (const s of [-1, 1]) { paint(ctx, () => ell(ctx, s * 1.1, 0, .62, .48), '#0d0d10', O, .04); dot(ctx, s * 1.1 - .2, -.18, .08, 'rgba(255,255,255,.55)'); }
     } else for (const s of [-1, 1]) cuEye(ctx, s, e, type, O, spec.skin, opts.intensity, e.fem);
+    if (conf.glasses) cuGlasses(ctx, conf.glasses, O);
     // Brows.
     if (h.brows !== false) {
       const bc = h.browColor || O, bw = h.brows === 'thick' ? (h.browW ? .3 : .22) : .1;

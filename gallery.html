@@ -85,17 +85,50 @@
   const params = new URLSearchParams(location.search);
   const SRC = params.get('src') || 'anime-sprites.js';
   const stats = document.getElementById('stats');
+  // Same scripts as index.html (same order) minus game.js / coop.js and the pure render-mode
+  // modules (postfx, pixel-art, anime-vfx) that would swap the sprite renderer. Every module that
+  // calls AnimeSprites.addSprite() therefore registers its characters here too.
+  const SCRIPTS = [SRC, 'konoha-world.js', 'world-map.js', 'village-suna.js', 'village-kiri.js', 'village-kumo.js',
+    'village-iwa.js', 'village-ame.js', 'village-oto.js', 'village-taki.js', 'village-kusa.js', 'village-yu.js', 'skill-vfx.js',
+    'dragon-art.js', 'six-paths-staff.js', 'susano-blades.js', 'summon-vfx.js', 'might-guy-vfx.js', 'enemy-jutsu-vfx.js',
+    'rinnegan-vfx.js', 'baryon-vfx.js', 'madara-bosses.js', 'war-allies.js', 'war-scene.js', 'hokage-vfx.js', 'destruction-vfx.js',
+    'purple-chidori-vfx.js', 'six-paths-mode.js', 'sasuke-indra.js', 'susanoo-mode.js', 'kurama-clones.js', 'akatsuki-bosses.js',
+    'otsutsuki-bosses.js', 'tailed-beasts.js', 'kage-bosses.js', 'sannin-bosses.js', 'hokage-bosses.js', 'legend-bosses.js',
+    'nagato-boss.js', 'killer-bee-boss.js', 'sasuke-boss.js', 'tobi-boss.js', 'zetsu-boss.js', 'danzo-boss.js', 'ten-tails-boss.js',
+    'edo-kage-bosses.js', 'edo-mizukage-bosses.js', 'new-kage-bosses.js', 'uchiha-bosses.js', 'pain-paths-bosses.js',
+    'duel-bosses.js', 'kyubi-boss.js', 'konoha-rookie-bosses.js', 'konoha-eleven-bosses.js', 'konoha-jonin-bosses.js',
+    'suna-kiri-bosses.js', 'sound-bosses.js', 'taka-bosses.js', 'sage-bosses.js', 'jinchuriki-bosses.js', 'boruto-bosses.js',
+    'kara-bosses.js', 'naruto-unit.js', 'team-mode.js'];
+  // Group title for the characters a module registers (anything not listed shows its file name).
+  const MODULE_TITLE = {
+    'madara-bosses.js': 'Uchiha Madara', 'war-allies.js': 'Liên quân Nhẫn giả', 'war-scene.js': 'Đại chiến lần IV',
+    'six-paths-mode.js': 'Naruto · Lục Đạo', 'sasuke-indra.js': 'Sasuke · Indra', 'susanoo-mode.js': 'Susanoo',
+    'kurama-clones.js': 'Phân thân Kurama', 'akatsuki-bosses.js': 'Akatsuki (boss)', 'otsutsuki-bosses.js': 'Tộc Ōtsutsuki (boss)',
+    'tailed-beasts.js': 'Vĩ thú', 'kage-bosses.js': 'Kage (boss)', 'sannin-bosses.js': 'Tam Nhẫn (Sannin)', 'hokage-bosses.js': 'Hokage (boss)',
+    'legend-bosses.js': 'Huyền thoại', 'nagato-boss.js': 'Nagato', 'killer-bee-boss.js': 'Killer Bee', 'sasuke-boss.js': 'Uchiha Sasuke',
+    'tobi-boss.js': 'Tobi / Obito', 'zetsu-boss.js': 'Zetsu', 'danzo-boss.js': 'Shimura Danzō', 'ten-tails-boss.js': 'Thập Vĩ',
+    'edo-kage-bosses.js': 'Kage Uế Thổ', 'edo-mizukage-bosses.js': 'Mizukage Uế Thổ', 'new-kage-bosses.js': 'Kage thế hệ mới',
+    'uchiha-bosses.js': 'Tộc Uchiha', 'pain-paths-bosses.js': 'Lục Đạo Pain', 'duel-bosses.js': 'Đấu tay đôi', 'kyubi-boss.js': 'Cửu Vĩ Kurama',
+    'konoha-rookie-bosses.js': 'Konoha · Tân binh', 'konoha-eleven-bosses.js': 'Konoha 11', 'konoha-jonin-bosses.js': 'Jōnin Konoha',
+    'suna-kiri-bosses.js': 'Suna & Kiri', 'sound-bosses.js': 'Làng Âm Thanh · Sound Four', 'taka-bosses.js': 'Taka & Mifune',
+    'sage-bosses.js': 'Lục Đạo Tiên Nhân & hai con', 'jinchuriki-bosses.js': 'Jinchūriki', 'boruto-bosses.js': 'Thời Boruto',
+    'kara-bosses.js': 'Tổ chức Kara', 'naruto-unit.js': 'Naruto (đơn vị)', 'team-mode.js': 'Chế độ đội'
+  };
+  const ORIGIN = {};   // sprite id -> script that registered it
 
   const GROUPS = [
-    ['Naruto & các dạng biến hình', ['naruto', 'naruto_baryon', 'naruto_rinnegan', 'naruto_baryon_rinnegan', 'clone']],
-    ['Hokage', ['hashirama', 'tobirama', 'hiruzen', 'minato', 'tsunade']],
-    ['Các Kage khác', ['gaara', 'mei', 'ay', 'onoki']],
-    ['Đồng minh Konoha', ['guy']],
-    ['Akatsuki', ['pain', 'itachi', 'kisame', 'deidara', 'sasori', 'kakuzu', 'konan', 'hidan']],
+    ['Naruto & các dạng biến hình', ['naruto', 'naruto_kurama', 'naruto_rikudo', 'naruto_baryon', 'naruto_rinnegan', 'naruto_baryon_rinnegan', 'clone']],
+    ['Hokage', ['hashirama', 'tobirama', 'hiruzen', 'minato', 'tsunade', 'kakashi']],
+    ['Đội 7, Sannin & Konoha', ['sasuke', 'guy', 'lee', 'jiraiya', 'orochimaru', 'kabuto', 'danzo']],
+    ['Tộc Uchiha', ['shisui', 'fugaku', 'indra', 'sasuke_indra', 'tobi', 'obito_rikudo']],
+    ['Các Kage & làng khác', ['gaara', 'rasa', 'kazekage3', 'kazekage1', 'mei', 'yagura', 'gengetsu', 'chojuro', 'ay', 'raikage3', 'darui',
+      'killer_bee', 'onoki', 'mu', 'kurotsuchi', 'hanzo']],
+    ['Akatsuki', ['pain', 'nagato', 'pain_asura', 'pain_human', 'pain_animal', 'pain_preta', 'pain_naraka', 'itachi', 'kisame', 'deidara',
+      'sasori', 'kakuzu', 'konan', 'hidan', 'zetsu']],
     ['Tộc Ōtsutsuki', ['momoshiki', 'kinshiki', 'isshiki', 'kaguya']],
-    ['Uchiha Madara & Đại chiến lần IV', ['madara', 'madara_rikudo', 'zetsu_white']],
+    ['Uchiha Madara, Vĩ thú & Đại chiến lần IV', ['madara', 'madara_rikudo', 'zetsu_white', 'kurama', 'jubi']],
     ['Liên quân Nhẫn giả', ['shinobi_ally', 'shinobi_ally_suna', 'shinobi_ally_kumo', 'shinobi_ally_kiri', 'shinobi_ally_iwa']],
-    ['Lính các làng (quân thường)', ['walker', 'runner', 'brute', 'spitter', 'suna_ninja', 'kiri_ninja', 'kumo_ninja', 'iwa_ninja',
+    ['Lính các làng (quân thường)', ['walker', 'runner', 'brute', 'spitter', 'konoha_ninja', 'suna_ninja', 'kiri_ninja', 'kumo_ninja', 'iwa_ninja',
       'ame_ninja', 'oto_ninja', 'taki_ninja', 'kusa_ninja', 'yu_ninja']]
   ];
   const NAMES = {
@@ -112,7 +145,24 @@
     shinobi_ally_kiri: 'Liên quân · Kiri', shinobi_ally_iwa: 'Liên quân · Iwa',
     walker: 'Lính Kiri (đi bộ)', runner: 'Lính Kumo (chạy nhanh)', brute: 'Lính Iwa (to con)', spitter: 'Lính Oto (phun độc)',
     suna_ninja: 'Ninja Suna', kiri_ninja: 'Ninja Kiri', kumo_ninja: 'Ninja Kumo', iwa_ninja: 'Ninja Iwa', ame_ninja: 'Ninja Ame',
-    oto_ninja: 'Ninja Oto', taki_ninja: 'Ninja Taki', kusa_ninja: 'Ninja Kusa', yu_ninja: 'Ninja Yu'
+    oto_ninja: 'Ninja Oto', taki_ninja: 'Ninja Taki', kusa_ninja: 'Ninja Kusa', yu_ninja: 'Ninja Yu', konoha_ninja: 'Ninja Konoha',
+    naruto_kurama: 'Naruto · Chế độ Cửu Vĩ', naruto_rikudo: 'Naruto · Lục Đạo Tiên Nhân', kakashi: 'Hatake Kakashi · Hokage Đệ Lục',
+    sasuke: 'Uchiha Sasuke', lee: 'Rock Lee', jiraiya: 'Jiraiya', orochimaru: 'Orochimaru', kabuto: 'Yakushi Kabuto', danzo: 'Shimura Danzō',
+    shisui: 'Uchiha Shisui', fugaku: 'Uchiha Fugaku', indra: 'Ōtsutsuki Indra', sasuke_indra: 'Sasuke · Susanoo Indra', tobi: 'Tobi (Obito đeo mặt nạ)',
+    obito_rikudo: 'Obito · Jinchūriki Thập Vĩ', rasa: 'Rasa · Kazekage Đệ Tứ', kazekage3: 'Kazekage Đệ Tam', kazekage1: 'Shamon · Kazekage Đệ Nhất',
+    yagura: 'Yagura · Mizukage Đệ Tứ', gengetsu: 'Hōzuki Gengetsu · Mizukage Đệ Nhị', chojuro: 'Chōjūrō · Mizukage Đệ Lục',
+    raikage3: 'A · Raikage Đệ Tam', darui: 'Darui · Raikage Đệ Ngũ', killer_bee: 'Killer Bee', mu: 'Mū · Tsuchikage Đệ Nhị',
+    kurotsuchi: 'Kurotsuchi · Tsuchikage Đệ Tứ', hanzo: 'Hanzō Kỳ Nhông', nagato: 'Nagato', pain_asura: 'Pain · Tu La Đạo',
+    pain_human: 'Pain · Nhân Gian Đạo', pain_animal: 'Pain · Súc Sinh Đạo', pain_preta: 'Pain · Ngạ Quỷ Đạo', pain_naraka: 'Pain · Địa Ngục Đạo',
+    zetsu: 'Zetsu (Đen/Trắng)', kurama: 'Cửu Vĩ Kurama', jubi: 'Thập Vĩ',
+    sakura: 'Haruno Sakura', hinata: 'Hyūga Hinata', neji: 'Hyūga Neji', shikamaru: 'Nara Shikamaru', choji: 'Akimichi Chōji',
+    ino: 'Yamanaka Ino', kiba: 'Inuzuka Kiba', shino: 'Aburame Shino', tenten: 'Tenten', yamato: 'Yamato', sai: 'Sai',
+    asuma: 'Sarutobi Asuma', kurenai: 'Yūhi Kurenai', kankuro: 'Kankurō', temari: 'Temari', zabuza: 'Momochi Zabuza', haku: 'Haku',
+    kimimaro: 'Kaguya Kimimaro', sakon: 'Sakon & Ukon', tayuya: 'Tayuya', kidomaru: 'Kidōmaru', jirobo: 'Jirōbō',
+    suigetsu: 'Hōzuki Suigetsu', jugo: 'Jūgo', karin: 'Karin', mifune: 'Mifune', hagoromo: 'Ōtsutsuki Hagoromo · Lục Đạo Tiên Nhân',
+    hamura: 'Ōtsutsuki Hamura', ashura: 'Ōtsutsuki Ashura', yugito: 'Nii Yugito · Nhị Vĩ', roshi: 'Rōshi · Tứ Vĩ', han: 'Han · Ngũ Vĩ',
+    utakata: 'Utakata · Lục Vĩ', fu: 'Fū · Thất Vĩ', boruto: 'Uzumaki Boruto', sarada: 'Uchiha Sarada', mitsuki: 'Mitsuki', kawaki: 'Kawaki',
+    jigen: 'Jigen', code: 'Code', kashin: 'Kashin Koji', urashiki: 'Ōtsutsuki Urashiki', toneri: 'Ōtsutsuki Toneri'
   };
   const FRAME_LABEL = f => ({
     idle: 'Đứng', idle1: 'Đứng · thở', attack: 'Tấn công', seal: 'Kết ấn', raise: 'Giơ tay'
@@ -128,13 +178,25 @@
     return [c, g];
   }
 
+  const loadErrors = [];
   function load() {
-    const s = document.createElement('script');
-    s.src = SRC + '?v=' + Date.now();
-    s.onload = build;
-    s.onerror = () => { stats.innerHTML = '<span class="err">Không tải được ' + SRC + '</span>'; };
-    document.body.appendChild(s);
+    const v = Date.now();
+    let i = 0;
+    const next = () => {
+      const specs = window.AnimeSprites && window.AnimeSprites.SPECS;
+      if (i > 0 && specs) for (const id of Object.keys(specs)) if (!ORIGIN[id]) ORIGIN[id] = SCRIPTS[i - 1];
+      if (i === 1 && !window.AnimeSprites) { stats.innerHTML = '<span class="err">Không tải được ' + SRC + '</span>'; return; }
+      if (i >= SCRIPTS.length) { build(); return; }
+      stats.textContent = 'Đang tải ' + SCRIPTS[i] + ' (' + (i + 1) + '/' + SCRIPTS.length + ')…';
+      const s = document.createElement('script');
+      s.src = SCRIPTS[i] + '?v=' + v;
+      s.onload = () => { i++; next(); };
+      s.onerror = () => { loadErrors.push(SCRIPTS[i]); i++; next(); };
+      document.body.appendChild(s);
+    };
+    next();
   }
+  window.addEventListener('error', e => { if (e.filename && /\.js/.test(e.filename)) loadErrors.push((e.filename.split('/').pop() || '').split('?')[0] + ': ' + e.message); });
 
   const live = [];
   async function build() {
@@ -146,7 +208,7 @@
     // Measure the cold prewarm exactly like the game does it (all poses, both facings).
     // Canvas 2D defers rasterisation, so the cost is measured up to a forced flush: every cached
     // pose is stamped once onto a probe canvas and a pixel is read back.
-    const warmIds = ids.filter(id => id !== 'clone');
+    const warmIds = params.get('perf') ? ids.filter(id => id !== 'clone') : [];
     const t0 = performance.now();
     S.prewarm(warmIds);
     const t1 = performance.now();
@@ -161,22 +223,37 @@
       if (/^run\d$/.test(f)) { o.frame = 'run'; o.phase = (+f.slice(3)) / (S.FRAMES.filter(n => /^run\d$/.test(n)).length / 4); } else { o.frame = f; o.phase = 0; }
       S.draw(pg, id, 160, 110, o);
     }
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (warmIds.length) await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const t2 = performance.now();
     probe.remove();
     const perId = (t2 - t0) / Math.max(1, warmIds.length);
     const hasCloseUp = typeof S.drawCloseUp === 'function';
-    stats.innerHTML = `Nguồn: <b>${SRC}</b> · <b>${ids.length}</b> nhân vật · <b>${S.FRAMES.length}</b> khung/nhân vật · ` +
-      `prewarm ${warmIds.length} nhân vật: <b>${(t1 - t0).toFixed(0)} ms</b>, tính đến khi vẽ xong khung hình: <b>${(t2 - t0).toFixed(0)} ms</b> (≈${perId.toFixed(1)} ms/nhân vật)` +
+    stats.innerHTML = `Nguồn: <b>${SRC}</b> + ${SCRIPTS.length - 1} module · <b>${ids.length}</b> nhân vật · <b>${S.FRAMES.length}</b> khung/nhân vật · ` +
+      (warmIds.length ? `prewarm ${warmIds.length} nhân vật: <b>${(t1 - t0).toFixed(0)} ms</b>, tính đến khi vẽ xong khung hình: <b>${(t2 - t0).toFixed(0)} ms</b> (≈${perId.toFixed(1)} ms/nhân vật)`
+        : 'thêm <code>?perf=1</code> để đo prewarm') +
+      (loadErrors.length ? ' · <span class="err">lỗi tải: ' + loadErrors.join(', ') + '</span>' : '') +
       (hasCloseUp ? ' · có <b>drawCloseUp</b>' : ' · <span class="err">chưa có drawCloseUp</span>');
     window.__galleryPrewarmMs = t1 - t0;
 
     const main = document.getElementById('main'), nav = document.getElementById('nav');
     main.textContent = ''; nav.textContent = ''; live.length = 0;
     const seen = new Set();
+    // Hand-made groups claim their ids wherever they were registered; the rest go by module.
+    const claimed = new Set(GROUPS.flatMap(([, l]) => l));
+    const core = ids.filter(id => (ORIGIN[id] || SRC) === SRC);
     const groups = GROUPS.map(([t, list]) => [t, list.filter(id => S.SPECS[id])]);
-    const rest = ids.filter(id => !GROUPS.some(([, l]) => l.includes(id)));
-    if (rest.length) groups.push(['Khác', rest]);
+    const rest = core.filter(id => !claimed.has(id));
+    if (rest.length) groups.push(['Nhân vật lõi khác', rest]);
+    const byMod = new Map();
+    for (const id of ids) {
+      const m = ORIGIN[id] || SRC;
+      if (m === SRC || claimed.has(id)) continue;
+      const t = MODULE_TITLE[m] || m;
+      if (!byMod.has(t)) byMod.set(t, []);
+      byMod.get(t).push(id);
+    }
+    for (const [t, list] of byMod) groups.push([t, list]);
+    window.__galleryGroups = groups.map(([t, l]) => [t, l.length]);
 
     if (hasCloseUp && !params.get('focus')) {
       const sec = document.createElement('section'); sec.className = 'group'; sec.id = 'g-eyes';
@@ -238,17 +315,31 @@
       const a = document.createElement('a'); a.href = '#g' + gi; a.textContent = title; nav.appendChild(a);
       for (const id of list) {
         seen.add(id);
-        sec.appendChild(card(S, id, facing, hasCloseUp));
+        sec.appendChild(card(S, id, facing, hasCloseUp, title));
       }
       main.appendChild(sec);
     });
     applyFilter();
   }
 
-  function card(S, id, facing, hasCloseUp) {
+  const lazy = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    for (const e of es) if (e.isIntersecting) { lazy.unobserve(e.target); e.target.__fill(); }
+  }, { rootMargin: '900px 0px' }) : null;
+  function card(S, id, facing, hasCloseUp, group) {
     const meta = S.META[id] || {}, scale = meta.scale || 1;
-    const el = document.createElement('div'); el.className = 'card'; el.dataset.key = (id + ' ' + (NAMES[id] || '')).toLowerCase();
-    el.innerHTML = `<h3>${NAMES[id] || id} <code>${id}</code></h3><div class="sub">Tỉ lệ trong game ×${scale} · cao ≈ ${S.height(id).toFixed(0)} px CSS</div>`;
+    const name = NAMES[id] || nameOf(id);
+    const el = document.createElement('div'); el.className = 'card';
+    el.dataset.key = (id + ' ' + name + ' ' + (group || '') + ' ' + (ORIGIN[id] || '')).toLowerCase();
+    let h = 0; try { h = S.height(id); } catch (e) { /* height unknown */ }
+    el.innerHTML = `<h3>${name} <code>${id}</code></h3><div class="sub">Tỉ lệ trong game ×${scale} · cao ≈ ${h.toFixed(0)} px CSS · từ <code>${ORIGIN[id] || SRC}</code></div>`;
+    el.__fill = () => { try { fillCard(S, el, id, facing, hasCloseUp, scale); } catch (e) { console.error(id, e); el.insertAdjacentHTML('beforeend', '<div class="err">Lỗi vẽ: ' + e.message + '</div>'); } };
+    if (lazy) { el.style.minHeight = Math.ceil(92 * scale * 3 + 300) + 'px'; lazy.observe(el); } else el.__fill();
+    return el;
+  }
+  // Display name for a sprite id that has no entry in NAMES: snake_case -> Title Case.
+  function nameOf(id) { return id.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '); }
+  function fillCard(S, el, id, facing, hasCloseUp, scale) {
+    el.style.minHeight = '';
     for (const zoom of [2, 1]) {
       const t = document.createElement('div'); t.className = 'row-title';
       t.textContent = zoom === 2 ? 'Tất cả khung hình · phóng 2× so với trong game' : 'Tất cả khung hình · đúng kích thước trong game (1×)';
@@ -295,7 +386,6 @@
       ex.appendChild(fig);
     }
     el.appendChild(ex);
-    return el;
   }
 
   function drawFrame(S, g, id, f, x, y, zoom, facing) {

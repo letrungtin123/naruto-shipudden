@@ -133,20 +133,20 @@
 
   // Anime hair gloss: a band following an arc whose inner edge breaks into teeth.
   function shine(ctx, cx, cy, r, a0, a1, w, color, teeth = 5) {
-    const n = teeth * 2;
-    ctx.beginPath();
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, a = (a0 + (a1 - a0) * t) * DEG, k = Math.sin(Math.PI * t) * .7 + .3;
-      const rr = r + w * .45 * k;
-      if (i) ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); else ctx.moveTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    const n = teeth * 2 + 1;
+    ctx.fillStyle = color;
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, a = (a0 + (a1 - a0) * t) * DEG, k = Math.sin(Math.PI * t) * .65 + .35;
+      const ca = Math.cos(a), sa = Math.sin(a), long = i % 2 ? .55 : 1;
+      const r0 = r - w * (.5 + .9 * long) * k, r1 = r + w * (.35 + .35 * long) * k, hw = w * .3 * k * (i % 2 ? .7 : 1);
+      // Spindle along the radius: pointed at both ends, widest just outside the ring line.
+      const rm = r + w * .05;
+      ctx.beginPath();
+      ctx.moveTo(cx + ca * r0, cy + sa * r0);
+      ctx.quadraticCurveTo(cx + ca * rm - sa * hw * 1.4, cy + sa * rm + ca * hw * 1.4, cx + ca * r1, cy + sa * r1);
+      ctx.quadraticCurveTo(cx + ca * rm + sa * hw * 1.4, cy + sa * rm - ca * hw * 1.4, cx + ca * r0, cy + sa * r0);
+      ctx.fill();
     }
-    for (let i = n; i >= 0; i--) {
-      const t = i / n, a = (a0 + (a1 - a0) * t) * DEG, k = Math.sin(Math.PI * t) * .7 + .3;
-      const rr = r - w * .45 * k - (i % 2 ? w * .9 * k : 0);
-      ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
-    }
-    ctx.closePath();
-    ctx.fillStyle = color; ctx.fill();
   }
 
   // Two-segment limb with cel shading: outline pass, shadow tone, offset lit tone, gloss.
@@ -179,22 +179,88 @@
       ctx.stroke();
     }
   }
-  // Two-segment limb, anime cel shading: outline, shadow tone, deeper occlusion along the
-  // shadow edge, lit tone, gloss streak; cloth limbs also get fold creases at the joint.
+  // Manga brush stroke: a filled quadratic stroke whose width swells and tapers.
+  // mode 'mid' tapers both ends, 'start' is heavy at (x0,y0), 'end' heavy at (x1,y1).
+  function brush(ctx, x0, y0, cx, cy, x1, y1, w, color, mode = 'mid') {
+    const n = 9, L = [], R = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      const x = u * u * x0 + 2 * u * t * cx + t * t * x1, y = u * u * y0 + 2 * u * t * cy + t * t * y1;
+      const dx = 2 * u * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * u * (cy - y0) + 2 * t * (y1 - cy), d = Math.hypot(dx, dy) || 1;
+      const f = mode === 'start' ? Math.pow(u, .75) * .92 + .08 : mode === 'end' ? Math.pow(t, .75) * .92 + .08 : Math.pow(Math.sin(Math.PI * t), .6) * .9 + .1;
+      const hw = w * .5 * f;
+      L.push([x - dy / d * hw, y + dx / d * hw]); R.push([x + dy / d * hw, y - dx / d * hw]);
+    }
+    ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+    for (let i = 1; i <= n; i++) ctx.lineTo(L[i][0], L[i][1]);
+    for (let i = n; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+    ctx.closePath(); ctx.fill();
+  }
+  // Tapered limb segment p→q (widths wa at p, wm mid bulge, wb at q) with round ends.
+  // Returns the frame used for shading: lit-side normal n, axis u.
+  function limbFrame(p, q) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    let nx = -uy, ny = ux;
+    if (nx * LX + ny * LY < 0) { nx = -nx; ny = -ny; }
+    return { ux, uy, nx, ny, len, ccw: nx * uy - ny * ux < 0 };
+  }
+  function limbPath(ctx, p, q, wa, wm, wb, F) {
+    const { nx, ny, ccw } = F, m = lerp(p, q, .5), an = Math.atan2(ny, nx);
+    ctx.beginPath();
+    ctx.moveTo(p[0] + nx * wa / 2, p[1] + ny * wa / 2);
+    ctx.quadraticCurveTo(m[0] + nx * wm * .56, m[1] + ny * wm * .56, q[0] + nx * wb / 2, q[1] + ny * wb / 2);
+    ctx.arc(q[0], q[1], wb / 2, an, an + Math.PI, ccw);
+    ctx.quadraticCurveTo(m[0] - nx * wm * .56, m[1] - ny * wm * .56, p[0] - nx * wa / 2, p[1] - ny * wa / 2);
+    ctx.arc(p[0], p[1], wa / 2, an + Math.PI, an + TAU, ccw);
+    ctx.closePath();
+  }
+  function limbSeg(ctx, p, q, wa, wm, wb, color, O, folds, foldAt) {
+    const F = limbFrame(p, q), { nx, ny } = F, m = lerp(p, q, .5);
+    const sh = dark(color, .3), deep = dark(color, .5);
+    limbPath(ctx, p, q, wa, wm, wb, F);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.save(); ctx.clip();
+    // Hard cel shadow: everything past a terminator just shy of the axis.
+    const S0 = (pt, w, k) => [pt[0] + nx * w * k, pt[1] + ny * w * k];
+    ctx.fillStyle = sh; ctx.beginPath();
+    let a0 = S0(p, wa, .02), a1 = S0(m, wm, -.04), a2 = S0(q, wb, .02);
+    ctx.moveTo(a0[0] - F.ux * wa, a0[1] - F.uy * wa); ctx.lineTo(a0[0], a0[1]); ctx.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]);
+    ctx.lineTo(a2[0] + F.ux * wb, a2[1] + F.uy * wb);
+    const b2 = S0(q, wb, -1.2), b0 = S0(p, wa, -1.2);
+    ctx.lineTo(b2[0] + F.ux * wb, b2[1] + F.uy * wb); ctx.lineTo(b0[0] - F.ux * wa, b0[1] - F.uy * wa); ctx.closePath(); ctx.fill();
+    // Deep occlusion hugging the shadow edge.
+    ctx.fillStyle = deep; ctx.beginPath();
+    a0 = S0(p, wa, -.3); a1 = S0(m, wm, -.36); a2 = S0(q, wb, -.3);
+    ctx.moveTo(a0[0], a0[1]); ctx.quadraticCurveTo(a1[0], a1[1], a2[0], a2[1]);
+    ctx.lineTo(...S0(q, wb, -1.2)); ctx.lineTo(...S0(p, wa, -1.2)); ctx.closePath(); ctx.fill();
+    // Small hard highlight on the lit flank.
+    const h0 = S0(lerp(p, q, .18), wa, .3), h1 = S0(lerp(p, q, .62), wm, .33);
+    brush(ctx, h0[0], h0[1], (h0[0] + h1[0]) / 2, (h0[1] + h1[1]) / 2, h1[0], h1[1], Math.max(.45, wm * .16), rgba(gloss(color), .85));
+    if (folds) {
+      // Bunched cloth: tapered Z-folds running in from the shadow edge.
+      const fc = rgba(dark(color, .62), .95);
+      for (let i = 0; i < foldAt.length; i++) {
+        const t = foldAt[i], c0 = lerp(p, q, t), w = wa + (wb - wa) * t;
+        const e = S0(c0, w, -.5), tip = [c0[0] + nx * w * .12 + F.ux * (i % 2 ? -1.1 : 1.2), c0[1] + ny * w * .12 + F.uy * (i % 2 ? -1.1 : 1.2)];
+        brush(ctx, e[0], e[1], c0[0] - nx * w * .1, c0[1] - ny * w * .1, tip[0], tip[1], .55, fc, 'start');
+      }
+    }
+    ctx.restore();
+    limbPath(ctx, p, q, wa, wm, wb, F);
+    ctx.lineJoin = 'round'; ctx.strokeStyle = O; ctx.lineWidth = .8; ctx.stroke();
+    // Heavier brush line down the shadow side (manga line weight).
+    const s0 = S0(p, wa, -.5), s1 = S0(m, wm, -.56), s2 = S0(q, wb, -.5);
+    brush(ctx, s0[0], s0[1], s1[0], s1[1], s2[0], s2[1], .9, O);
+    return F;
+  }
+  // Two-segment limb in manga cel style: tapered muscle shapes (thigh/upper arm, then calf/forearm
+  // drawn over the joint), a hard shadow shape, a deep occlusion band, a sharp highlight and
+  // brush-weighted ink; cloth limbs get tapered fold strokes at the knee / elbow.
   function limb(ctx, a, b, c, w1, w2, c1, c2, outline, o) {
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    seg(ctx, a, b, w1 + 2.2, outline); seg(ctx, b, c, w2 + 2.2, outline);
-    seg(ctx, a, b, w1, dark(c1, .3)); seg(ctx, b, c, w2, dark(c2, .3));
-    let [p, q] = lit(a, b, -w1 * .3); seg(ctx, p, q, w1 * .3, dark(c1, .5));
-    [p, q] = lit(b, c, -w2 * .3); seg(ctx, p, q, w2 * .3, dark(c2, .5));
-    [p, q] = lit(a, b, w1 * .19); seg(ctx, p, q, w1 * .62, c1);
-    [p, q] = lit(b, c, w2 * .19); seg(ctx, p, q, w2 * .62, c2);
-    [p, q] = lit(lerp(a, b, .2), lerp(a, b, .75), w1 * .3); seg(ctx, p, q, w1 * .12, gloss(c1));
-    [p, q] = lit(lerp(b, c, .2), lerp(b, c, .65), w2 * .3); seg(ctx, p, q, w2 * .12, gloss(c2));
-    if (o && o.folds) {
-      creases(ctx, a, b, w1, rgba(dark(c1, .62), .85), o.long ? [.42, .7, .86] : [.7, .86], 1);
-      creases(ctx, b, c, w2, rgba(dark(c2, .62), .85), [.14, .3], -1);
-    }
+    const folds = !!(o && o.folds), long = !!(o && o.long);
+    limbSeg(ctx, a, b, w1 * 1.02, w1 * (long ? 1.1 : 1.04), w1 * .84, c1, outline, folds, long ? [.62, .8] : [.72]);
+    limbSeg(ctx, b, c, w2 * .98, w2 * (long ? 1.1 : 1.06), w2 * .74, c2, outline, folds, long ? [.16] : [.14, .3]);
   }
 
   // ---------------------------------------------------------------- emblems
@@ -609,18 +675,28 @@
   // Spiky mass helper: polar spikes around (cx, cy), closed across the face by `inner`.
   function spikeHair(ctx, spec, c, spikes, inner, opts = {}) {
     const O = spec.outline, cx = opts.cx ?? -.4, cy = opts.cy ?? -2.2;
+    const P = (a, r) => [cx + Math.cos(a * DEG) * r, cy + Math.sin(a * DEG) * r];
     paint(ctx, () => polar(ctx, cx, cy, spikes, inner), c, O, 1.05, () => {
-      // Shadow everywhere except a lit cap on the top-front, then gloss and strand lines.
-      ctx.fillStyle = dark(c, .3); ctx.fillRect(-30, -30, 60, 60);
-      ctx.fillStyle = c; ell(ctx, cx + 3.2, cy - 5.4, 12.6, 9.6, -.25); ctx.fill();
-      ctx.fillStyle = mix(c, dark(c, .3), .5); ell(ctx, cx - 8, cy + 4, 7, 9); ctx.fill();
+      const sh = dark(c, .32), deep = dark(c, .5);
+      // Hard cel split: the crown facing the key light stays lit, the back / underside is in shadow.
+      ctx.fillStyle = sh; ctx.fillRect(-30, -30, 60, 60);
+      ctx.fillStyle = c; ell(ctx, cx + 3.4, cy - 5.6, 12.4, 9.2, -.25); ctx.fill();
+      // Each spike's trailing half falls into shadow (the classic two-tone spike).
+      ctx.fillStyle = sh;
+      for (let i = 1; i < spikes.length - 1; i++) {
+        const [a, r] = spikes[i], nx = spikes[i + 1];
+        if (r < 12.2 || r < spikes[i - 1][1] || r < nx[1]) continue;
+        const T = P(a, r), V = P(nx[0], nx[1]), B = P(a, r * .5);
+        ctx.beginPath(); ctx.moveTo(B[0], B[1]); ctx.lineTo(T[0], T[1]); ctx.lineTo(V[0], V[1]); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = rgba(deep, .8); ell(ctx, cx - 9, cy + 5, 6, 8); ctx.fill();
       shine(ctx, cx + 1, cy + .4, 9.2, -150, -60, 2.2, hairGloss(c), 5);
-      ctx.strokeStyle = dark(c, .38); ctx.lineWidth = .5;
-      for (let i = 0; i < spikes.length; i += 2) {
-        const a = spikes[i][0] * DEG, r = spikes[i][1];
-        if (r < 13) continue;
-        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r * .86, cy + Math.sin(a) * r * .86);
-        ctx.lineTo(cx + Math.cos(a + .08) * r * .6, cy + Math.sin(a + .08) * r * .6); ctx.stroke();
+      // Strand strokes from each tip back toward the root.
+      for (let i = 1; i < spikes.length - 1; i++) {
+        const [a, r] = spikes[i];
+        if (r < 12.6 || r < spikes[i - 1][1] || r < spikes[i + 1][1]) continue;
+        const T = P(a - 2, r * .9), M = P(a + 4, r * .7), R = P(a + 2, r * .48);
+        brush(ctx, T[0], T[1], M[0], M[1], R[0], R[1], .7, deep, 'start');
       }
     });
   }
@@ -677,10 +753,12 @@
       // Ring-shaped anime gloss across the crown.
       shine(ctx, o.cx + 1.6, o.cy - .4, 10.4, -158, -62, 2.4, o.gloss || hairGloss(c), 6);
       // Strand strokes from each tip back toward the root.
-      ctx.strokeStyle = deep; ctx.lineWidth = .45; ctx.lineCap = 'round';
       for (const s of segs) {
-        ctx.beginPath(); ctx.moveTo(s.T[0] + (s.B[0] - s.T[0]) * .12, s.T[1] + (s.B[1] - s.T[1]) * .12);
-        ctx.quadraticCurveTo(s.c2[0] * .3 + s.B[0] * .7, s.c2[1] * .3 + s.B[1] * .7, s.B[0], s.B[1]); ctx.stroke();
+        brush(ctx, s.T[0] + (s.B[0] - s.T[0]) * .1, s.T[1] + (s.B[1] - s.T[1]) * .1,
+          s.c2[0] * .3 + s.B[0] * .7, s.c2[1] * .3 + s.B[1] * .7, s.B[0], s.B[1], .75, deep, 'start');
+        // A second, finer strand on the lit half of each spike.
+        const q0 = lerp(s.T, s.B, .25), q1 = lerp(s.T, s.B, .7);
+        brush(ctx, q0[0] - .6, q0[1] + .2, q1[0] - 1, q1[1], q1[0] - 1.3, q1[1] + .6, .4, rgba(deep, .7), 'start');
       }
       // Occlusion where the mop meets the face / headband.
       if (o.inner && o.inner.length > 1) {
@@ -711,8 +789,7 @@
         ctx.fillStyle = dark(c, .26);
         ctx.beginPath(); ctx.moveTo(x0 - w * 1.4, y0); ctx.quadraticCurveTo(mx - w * .9, my, x1 - .5, y1 + .5); ctx.lineTo(x0 - w * .2, y0); ctx.fill();
         // Darker inner strand down the lock and a deep root where it leaves the head.
-        ctx.strokeStyle = dark(c, .44); ctx.lineWidth = .32;
-        ctx.beginPath(); ctx.moveTo(x0 + w * .2, y0 + 1); ctx.quadraticCurveTo(mx + w * .1, my, x1 + (x0 - x1) * .12, y1 + (y0 - y1) * .12); ctx.stroke();
+        brush(ctx, x0 + w * .2, y0 + 1, mx + w * .1, my, x1 + (x0 - x1) * .1, y1 + (y0 - y1) * .1, Math.min(.6, w * .4), dark(c, .46), 'end');
         ctx.fillStyle = rgba(dark(c, .5), .6); ell(ctx, x0, y0, w * 1.3, 1.1); ctx.fill();
         ctx.fillStyle = hairGloss(c); ell(ctx, x0 + (x1 - x0) * .2 + w * .3, y0 + (y1 - y0) * .2, w * .26, Math.abs(y1 - y0) * .16); ctx.fill();
       });
@@ -754,7 +831,10 @@
         const a = -22 - i * (210 / count);
         pts.push([a, 11.6 + (opts.tips?.[i] ?? 6.5) * len], [a - 105 / count, 11.4]);
       }
-      return (ctx, spec) => spikeHair(ctx, spec, color, pts, [[-5.4, 6], [-4.6, 1], [-2, -4.4], [3.4, -6.2], [9.4, -5.4]], { cy: -2 });
+      // Drawn as swept manga clumps: every spike a curved blade streaming back, two-tone, inked strands.
+      const tips = [];
+      for (let i = 0; i < count; i++) tips.push([-22 - i * (210 / count) - 30 / count, 11.8 + (opts.tips?.[i] ?? 6.5) * len * 1.04]);
+      return (ctx, spec) => sweptHair(ctx, spec, color, tips, { cx: -.4, cy: -2, valley: 11.6, sweep: .17, start: [-8, 10.9], end: [-236, 10.6], inner: [[-5.4, 6], [-4.6, 1], [-2, -4.4], [3.4, -6.2], [9.4, -5.4]] });
     },
     smooth(color, opts = {}) {
       // Rounded cap with a parting; optional bangs and length.
@@ -776,8 +856,7 @@
           ctx.strokeStyle = rgba(dark(c, .5), .7); ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.moveTo(-5.4, 6.4); ctx.lineTo(-4.4, 1); ctx.lineTo(-2, -4.6); ctx.quadraticCurveTo(3.6, -6.8, 10.2, -3.2); ctx.stroke();
           shine(ctx, .2, -1.6, 9.4, -150, -55, 2, hairGloss(c), 6);
-          ctx.strokeStyle = rgba(dark(c, .45), .6); ctx.lineWidth = .4;
-          for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-3 + i * 2.6, -12.6); ctx.quadraticCurveTo(-6.4 + i * 1.8, -4, -9.4 + i * 1.4, 5 - i * .6); ctx.stroke(); }
+          for (let i = 0; i < 5; i++) brush(ctx, -3 + i * 2.6, -12.6, -6.4 + i * 1.8, -4, -9.4 + i * 1.4, 5 - i * .6, .6, rgba(dark(c, .5), .75), i % 2 ? 'mid' : 'end');
         });
         if (opts.bangs) {
           fringeShadow(ctx, opts.bangs.map(([x, w, y2]) => [x + .6, y2 + .8]).concat([[10, -6], [-1, -7]]));
@@ -814,8 +893,7 @@
           ctx.fillStyle = rgba(color, .85); ctx.beginPath(); ctx.moveTo(-width - 2, 0); ctx.quadraticCurveTo(-width - .6, length * .5, -width + .6, length + 2);
           ctx.lineTo(-width + 2.6, length + 2); ctx.quadraticCurveTo(-width + 1.2, length * .5, -width + .4, 0); ctx.fill();
           ctx.fillStyle = rgba(dark(color, .5), .7); ctx.fillRect(-3.6, 0, 8, length + 4);
-          ctx.strokeStyle = dark(color, .45); ctx.lineWidth = .45;
-          for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-4.6 - i * 1.1, 0); ctx.quadraticCurveTo(-6.4 - i * 1.3, length * .5, -3.6 - i * 1.15, length + 1); ctx.stroke(); }
+          for (let i = 0; i < 6; i++) brush(ctx, -4.6 - i * 1.1, 0, -6.4 - i * 1.3, length * .5, -3.6 - i * 1.15, length + 1, .7, dark(color, .48), i % 2 ? 'mid' : 'end');
           shine(ctx, -width * .45 - 1, length * .22, width * .6, 120, 240, 1.6, hairGloss(color), 4);
           ctx.strokeStyle = hairGloss(color); ctx.lineWidth = .6;
           ctx.beginPath(); ctx.moveTo(-width + 1.6, 2); ctx.quadraticCurveTo(-width + .4, length * .4, -width + 1.8, length * .72); ctx.stroke();
@@ -842,44 +920,77 @@
     ctx.beginPath(); ctx.moveTo(-14, -16); ctx.lineTo(-3.2 - bulk * .4, -16); ctx.quadraticCurveTo(-5.2 - bulk * .4, -7, -2.6, 2); ctx.lineTo(-14, 2); ctx.fill();
     ctx.fillStyle = DEEP; ell(ctx, 3, -13.4, 5.2, 2); ctx.fill();
     ctx.fillStyle = SHADE; ctx.beginPath(); ctx.moveTo(-6, -.8); ctx.quadraticCurveTo(1, -2.6, 9, -1); ctx.lineTo(9, 2); ctx.lineTo(-6, 2); ctx.fill();
-    // Deeper occlusion tone: hugging the back edge, under the chest and at the waist.
+    // Deeper occlusion tone hugging the back edge, with pen hatching (manga deep shadow).
     ctx.fillStyle = DEEP2;
     ctx.beginPath(); ctx.moveTo(-14, -16); ctx.lineTo(-5.6 - bulk * .7, -16); ctx.quadraticCurveTo(-7 - bulk * .6, -7, -4.4, 2); ctx.lineTo(-14, 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-6, .6); ctx.quadraticCurveTo(1, -.9, 9, .4); ctx.lineTo(9, 2); ctx.lineTo(-6, 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(16,6,28,.32)'; ctx.lineWidth = .22; ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let y = -12.6; y < 0; y += 1.15) { ctx.moveTo(-8.6 - bulk, y + 1.6); ctx.lineTo(-4.6 - bulk * .5 + Math.abs(y + 6) * -.12, y - .4); }
+    ctx.stroke();
+    ctx.fillStyle = DEEP2; ctx.beginPath(); ctx.moveTo(-6, .6); ctx.quadraticCurveTo(1, -.9, 9, .4); ctx.lineTo(9, 2); ctx.lineTo(-6, 2); ctx.fill();
     ell(ctx, 7.4 + bulk * .5, -9.4, 1.4, 2.6); ctx.fill();
-    ctx.fillStyle = GLOSS;
-    ctx.beginPath(); ctx.moveTo(4.4, -12.6); ctx.quadraticCurveTo(7.8 + bulk, -10, 6.8 + bulk, -5.4); ctx.lineTo(5.6 + bulk, -5.6); ctx.quadraticCurveTo(6.4 + bulk, -9.4, 3.6, -12.4); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.1)'; ell(ctx, 2.4, -10.6, 3.4, 1.4, -.2); ctx.fill();
-    // Fold creases: pull lines from the armpit toward the waist and a bunched fold at the belt.
-    ctx.strokeStyle = CREASE; ctx.lineWidth = .4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-1.6, -9.4); ctx.quadraticCurveTo(0, -6, -.6, -3.2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-.4, -10.8); ctx.quadraticCurveTo(2.2, -8.6, 2.2, -6.4); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(5.2, -4.6); ctx.quadraticCurveTo(3.4, -3.4, 1.6, -3.8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6.4, -7.6); ctx.quadraticCurveTo(5.4, -6.6, 4.2, -6.8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-3.6, -1.6); ctx.lineTo(-2.4, -.6); ctx.moveTo(.4, -2); ctx.lineTo(1, -.6); ctx.stroke();
+    // Hard highlight sliver down the lit flank of the chest.
+    ctx.fillStyle = 'rgba(255,255,255,.2)';
+    ctx.beginPath(); ctx.moveTo(4.4, -12.6); ctx.quadraticCurveTo(7.8 + bulk, -10, 6.8 + bulk, -5.4); ctx.lineTo(6.1 + bulk, -5.8); ctx.quadraticCurveTo(6.6 + bulk, -9.6, 3.6, -12.4); ctx.fill();
+    // Fold creases: tapered pull lines from the armpit toward the waist and bunched folds at the belt.
+    const cr = 'rgba(34,14,60,.62)';
+    brush(ctx, -1.6, -9.6, 0, -6.4, -.6, -3.2, .55, cr);
+    brush(ctx, -.4, -11, 2.2, -8.8, 2.2, -6.4, .5, cr, 'start');
+    brush(ctx, 5.4, -4.8, 3.4, -3.4, 1.4, -3.8, .5, cr, 'start');
+    brush(ctx, 6.6, -7.8, 5.4, -6.6, 4, -6.9, .45, cr, 'start');
+    brush(ctx, -3.6, -1.8, -3, -1, -2.3, -.5, .45, cr);
+    brush(ctx, .4, -2.1, .8, -1.3, 1, -.5, .45, cr);
   }
 
-  function drawHand(ctx, p, from, color, O, far) {
+  // Hands read as hands at sprite size: a mitten (fingers together, gently curled) with a
+  // separate thumb lobe and finger splits, or a fist with knuckle rows and the thumb wrapped
+  // over the front. Local frame: wrist at the origin, fingers along +x, thumb side at -y.
+  let HAND_POSE = null;   // pose being rendered (set by renderCharacter): attack hands make fists
+  function drawHand(ctx, p, from, color, O, far, size = 1) {
     const a = Math.atan2(p[1] - from[1], p[0] - from[0]);
-    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a);
-    // Clenched fist: squarish palm, curled finger row in front, thumb wrapped over it.
-    paint(ctx, () => {
-      ctx.beginPath(); ctx.moveTo(-1.9, -1.7); ctx.quadraticCurveTo(.6, -2.6, 2.4, -1.5);
-      ctx.quadraticCurveTo(3.3, 0, 2.5, 1.6); ctx.quadraticCurveTo(.4, 2.6, -1.9, 1.7);
-      ctx.quadraticCurveTo(-2.6, 0, -1.9, -1.7); ctx.closePath();
-    }, color, O, .9, () => {
-      ctx.fillStyle = SHADE; ctx.beginPath(); ctx.arc(.3, 1.9, 2.6, 0, TAU); ctx.fill();
-      ctx.fillStyle = DEEP2; ctx.fillRect(1.3, -3, 3, 6);
-      ctx.fillStyle = 'rgba(255,255,255,.24)'; ell(ctx, -.2, -1.1, 1.3, .55); ctx.fill();
-    });
-    const ink = rgba(O.length === 7 ? O : '#000000', .6);
-    ctx.strokeStyle = ink; ctx.lineWidth = .36; ctx.lineCap = 'round';
-    // Finger joints across the front of the fist.
-    ctx.beginPath(); ctx.moveTo(1.3, -1.7); ctx.quadraticCurveTo(1.0, 0, 1.4, 1.8); ctx.stroke();
-    for (const y of [-.7, .3, 1.2]) { ctx.beginPath(); ctx.moveTo(1.5, y); ctx.lineTo(2.6, y + .1); ctx.stroke(); }
-    if (!far) {
-      ctx.beginPath(); ctx.moveTo(-1.2, -1.5); ctx.quadraticCurveTo(.6, -2.4, 1.9, -1.2); ctx.stroke();
-      dot(ctx, 1.9, -1.1, .32, ink);
+    const fist = !!(HAND_POSE && HAND_POSE.attack && !far);
+    const sh = dark(color, .28), ink = O, s = size * .9;
+    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(a); ctx.scale(s, s);
+    // Mirror so the thumb always sits on the side facing the viewer's right (front of the body).
+    if (Math.cos(a) < -.2 && !fist) ctx.scale(1, -1);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (fist) {
+      const body = () => {
+        ctx.beginPath(); ctx.moveTo(-.6, -1.7); ctx.quadraticCurveTo(1.6, -2.5, 3.2, -2.1);
+        ctx.quadraticCurveTo(4.4, -1.7, 4.3, 0); ctx.quadraticCurveTo(4.4, 1.9, 3, 2.1);
+        ctx.quadraticCurveTo(1.2, 2.4, -.6, 1.7); ctx.closePath();
+      };
+      paint(ctx, body, color, ink, .8, () => {
+        ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(-2, .5); ctx.quadraticCurveTo(2, .9, 5, .2); ctx.lineTo(5, 3); ctx.lineTo(-2, 3); ctx.fill();
+        ctx.fillStyle = rgba(light(color, .5), .9); ell(ctx, 1.4, -1.5, 1.1, .35, -.1); ctx.fill();
+      });
+      // Curled finger row: the knuckle face split into three fingers.
+      brush(ctx, 2.9, -2, 2.6, 0, 2.9, 2, .55, ink);
+      for (const y of [-.8, .35, 1.4]) brush(ctx, 3, y, 3.6, y - .1, 4.2, y + .05, .4, ink, 'start');
+      // Thumb wrapped across the front of the curled fingers.
+      paint(ctx, () => { ctx.beginPath(); ctx.moveTo(.4, -1.9); ctx.quadraticCurveTo(2.4, -3.1, 3.7, -2.1); ctx.quadraticCurveTo(3.4, -1.2, 2.2, -1.3); ctx.quadraticCurveTo(1.2, -1.2, .4, -1.9); ctx.closePath(); }, color, ink, .6,
+        () => { ctx.fillStyle = sh; ctx.fillRect(0, -1.7, 4, 1); });
+    } else {
+      // Mitten: palm + fingers as one curled shape.
+      const body = () => {
+        ctx.beginPath(); ctx.moveTo(-.6, -1.5); ctx.quadraticCurveTo(1.4, -2, 2.6, -1.7);
+        ctx.quadraticCurveTo(4.4, -1.3, 4.9, .2); ctx.quadraticCurveTo(5, 1.5, 3.9, 1.8);
+        ctx.quadraticCurveTo(2, 2.3, .6, 1.8); ctx.quadraticCurveTo(-.4, 1.6, -.6, 1.5); ctx.closePath();
+      };
+      paint(ctx, body, color, ink, .8, () => {
+        ctx.fillStyle = sh; ctx.beginPath(); ctx.moveTo(-2, .6); ctx.quadraticCurveTo(2.6, .9, 5.4, -.2); ctx.lineTo(5.4, 3); ctx.lineTo(-2, 3); ctx.fill();
+        ctx.fillStyle = rgba(light(color, .5), .9); ell(ctx, 1.4, -1.1, 1.1, .32, -.05); ctx.fill();
+      });
+      // Finger splits running to the fingertips.
+      brush(ctx, 2.6, -.5, 3.7, -.4, 4.7, .1, .36, ink, 'end');
+      brush(ctx, 2.4, .7, 3.4, .9, 4.3, 1.3, .36, ink, 'end');
+      if (!far) {
+        // Thumb lobe standing off the palm.
+        paint(ctx, () => { ctx.beginPath(); ctx.moveTo(.2, -1.4); ctx.quadraticCurveTo(1.2, -3.2, 2.8, -2.9); ctx.quadraticCurveTo(3.4, -2.4, 2.6, -1.8); ctx.quadraticCurveTo(1.6, -1.6, 1, -1); ctx.closePath(); }, color, ink, .6,
+          () => { ctx.fillStyle = rgba(light(color, .45), .8); ell(ctx, 1.8, -2.5, .7, .25, -.3); ctx.fill(); });
+      } else {
+        brush(ctx, .4, -1.6, 1.8, -2.6, 2.9, -2.1, .5, ink);
+      }
     }
     ctx.restore();
   }
@@ -893,23 +1004,21 @@
     limb(ctx, p0, p1, p2, w1, w2, up, low, O, { folds: a.upper !== spec.skin && !a.bare });
     if (a.cap) {
       // Shoulder yoke / sleeve cap in a second colour.
-      const q = lerp(p0, p1, .45);
-      seg(ctx, p0, q, w1 + 2.2, O); seg(ctx, p0, q, w1, dark(a.cap, k + .2));
-      const [s0, s1] = lit(p0, q, w1 * .19); seg(ctx, s0, s1, w1 * .62, dark(a.cap, k));
+      const q = lerp(p0, p1, .5);
+      limbSeg(ctx, p0, q, w1 * 1.12, w1 * 1.16, w1 * 1.02, dark(a.cap, k), O, false, []);
     }
     if (a.guard) {
       // Forearm guard plate.
       const g0 = lerp(p1, p2, .2), g1 = lerp(p1, p2, .78);
-      seg(ctx, g0, g1, w2 + 2.6, O); seg(ctx, g0, g1, w2 + .6, dark(a.guard, k + .25));
-      const [s0, s1] = lit(g0, g1, w2 * .2); seg(ctx, s0, s1, w2 * .5, dark(a.guard, k));
+      limbSeg(ctx, g0, g1, w2 * 1.12, w2 * 1.14, w2 * .98, dark(a.guard, k), O, false, []);
     }
     if (a.cuff) {
       const c0 = lerp(p1, p2, .66), c1 = lerp(p1, p2, .86);
-      seg(ctx, c0, c1, w2 + 2.4, O); seg(ctx, c0, c1, w2 + .4, dark(a.cuff, k));
+      limbSeg(ctx, c0, c1, w2 * .98, w2 * .98, w2 * .9, dark(a.cuff, k), O, false, []);
     }
     if (a.pattern) a.pattern(ctx, p0, p1, p2, far);
     const hand = dark(a.hand || spec.skin, k * .9);
-    drawHand(ctx, p2, p1, hand, O, far);
+    drawHand(ctx, p2, p1, hand, O, far, clamp(w2 / 3.9, .9, 1.35));
     return p2;
   }
 
@@ -919,33 +1028,30 @@
     const k = far ? .22 : 0;
     const thigh = dark(l.thigh, k), shin = dark(l.shin || l.thigh, k);
     const w1 = l.w1 || 5.4, w2 = l.w2 || 4.4;
-    limb(ctx, p0, p1, p2, w1, w2, thigh, shin, O, { folds: l.thigh !== spec.skin, long: true });
+    // The shin ends at the ankle, a little above the sole, so nothing pokes out under the foot.
+    const sl = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1;
+    const ank = lerp(p2, p1, Math.min(.4, 2.1 / sl));
+    limb(ctx, p0, p1, ank, w1, w2, thigh, shin, O, { folds: l.thigh !== spec.skin, long: true });
     if (l.warmer) {
-      // Guy's puffy leg warmers.
-      const a0 = lerp(p1, p2, .22), a1 = lerp(p1, p2, .9);
-      seg(ctx, a0, a1, w2 + 4, O); seg(ctx, a0, a1, w2 + 1.8, dark(l.warmer, k + .25));
-      const [s0, s1] = lit(a0, a1, w2 * .25); seg(ctx, s0, s1, w2 + .2, dark(l.warmer, k));
-      ctx.strokeStyle = dark(l.warmer, k + .45); ctx.lineWidth = .45;
-      for (const t of [.35, .55, .75]) { const m = lerp(p1, p2, t); ctx.beginPath(); ctx.moveTo(m[0] - 2.6, m[1] - .3); ctx.lineTo(m[0] + 2.6, m[1] + .3); ctx.stroke(); }
+      // Guy's puffy leg warmers: a fat cuff bunched in rolls.
+      const a0 = lerp(p1, ank, .2), a1 = ank;
+      limbSeg(ctx, a0, a1, w2 * 1.2, w2 * 1.42, w2 * 1.3, dark(l.warmer, k), O, false, []);
+      const [nx, ny] = litN(a0, a1);
+      for (const t of [.3, .52, .74]) { const m = lerp(a0, a1, t); brush(ctx, m[0] - nx * w2 * .7, m[1] - ny * w2 * .7, m[0] + .4, m[1] + .6, m[0] + nx * w2 * .5, m[1] + ny * w2 * .5, .5, dark(l.warmer, k + .5)); }
     }
-    // Ninja sandal shaft over the lower shin.
     const foot = dark(l.foot || '#27304a', k);
     if (!l.warmer) {
-      const s0 = lerp(p1, p2, .74);
-      seg(ctx, s0, p2, w2 + .2, foot);
-      // Sandal shaft: shadow side and a lit edge so it reads as a cylinder.
-      const [sp, sq] = lit(s0, p2, -w2 * .28); seg(ctx, sp, sq, w2 * .3, dark(foot, .35));
+      // Sandal shaft wrapping the ankle.
+      const s0 = lerp(p1, ank, .7);
+      limbSeg(ctx, s0, ank, w2 * .88, w2 * .86, w2 * .82, foot, O, false, []);
       if (l.wrap) {
-        // Bandage wound round the shin: overlapping diagonal turns with lit top edges.
-        const a0 = lerp(p1, p2, .4), a1 = lerp(p1, p2, .76);
-        ctx.lineCap = 'butt';
-        seg(ctx, a0, a1, w2 + 1.4, O); seg(ctx, a0, a1, w2 - .5, dark(l.wrap, k + .16));
-        const [wp, wq] = lit(a0, a1, w2 * .16); seg(ctx, wp, wq, w2 * .5, dark(l.wrap, k));
-        ctx.lineCap = 'round';
-        const [nx, ny] = litN(a0, a1), hw = (w2 - .5) / 2;
-        for (const t of [.47, .56, .65, .73]) {
-          const m = lerp(p1, p2, t);
-          line(ctx, [[m[0] - nx * hw - .35, m[1] - ny * hw - .35], [m[0] + nx * hw + .35, m[1] + ny * hw + .35]], dark(l.wrap, k + .36), .34);
+        // Bandage wound round the shin: overlapping diagonal turns.
+        const a0 = lerp(p1, ank, .36), a1 = lerp(p1, ank, .7);
+        limbSeg(ctx, a0, a1, w2 * 1.0, w2 * 1.04, w2 * .92, dark(l.wrap, k), O, false, []);
+        const [nx, ny] = litN(a0, a1), hw = w2 * .5;
+        for (const t of [.25, .5, .75]) {
+          const m = lerp(a0, a1, t);
+          brush(ctx, m[0] - nx * hw, m[1] - ny * hw + .5, m[0], m[1] + .2, m[0] + nx * hw, m[1] + ny * hw - .4, .42, dark(l.wrap, k + .45));
         }
       }
     }
@@ -956,47 +1062,47 @@
       ctx.save(); ctx.translate(m[0], m[1]); ctx.rotate(a);
       for (const sx of [-1.6, 1.4]) paint(ctx, () => { ctx.beginPath(); ctx.rect(sx - .45, -w1 * .55, .9, w1 * 1.1); }, dark(l.holster, .1), O, .45);
       paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-2.2, -3.2); ctx.lineTo(2.2, -3.2); ctx.lineTo(2.4, -.2); ctx.quadraticCurveTo(0, .4, -2.4, -.2); ctx.closePath(); }, l.holster, O, .7, () => {
-        ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(-2.4, -3.2, 5, .8);
-        ctx.fillStyle = DEEP2; ctx.fillRect(-2.4, -1.3, 5, 1.4);
+        ctx.fillStyle = light(l.holster, .25); ctx.fillRect(-2.4, -3.2, 5, .7);
+        ctx.fillStyle = dark(l.holster, .4); ctx.fillRect(-2.4, -1.3, 5, 1.4);
       });
       ctx.strokeStyle = '#8a8f9a'; ctx.lineWidth = .4;
       ctx.beginPath(); ctx.arc(-2.9, -2.4, .6, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(-3.0, -1.1, .55, 0, TAU); ctx.stroke();
       ctx.restore();
     }
-    // Open-toed sandal, tilted with the shin so trailing feet point their toes down.
+    // Foot, tilted with the shin so trailing feet point their toes down. Origin: sole under the ankle.
     const tilt = clamp(Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - Math.PI / 2, -.5, 1.1);
     ctx.save(); ctx.translate(p2[0], p2[1]); ctx.rotate(tilt);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     if (!l.boots) {
-      // Bare toes out of the open-toed sandal: a rounded row, big toe in front, toe splits inked.
-      const sk = dark(spec.skin, k);
+      // Bare toes out of the open-toed sandal: big toe in front, toe splits inked.
+      const sk = dark(spec.skin, k), sks = mix(sk, '#9a4a5a', .3);
       paint(ctx, () => {
-        ctx.beginPath(); ctx.moveTo(1.2, -2.3); ctx.quadraticCurveTo(3.6, -2.7, 4.5, -1.2);
-        ctx.quadraticCurveTo(4.8, -.1, 4.0, 0); ctx.lineTo(1.2, 0); ctx.closePath();
-      }, sk, O, .65, () => {
-        ctx.fillStyle = SHADE; ctx.fillRect(0, -.9, 6, 1);
-        ctx.fillStyle = 'rgba(255,255,255,.28)'; ell(ctx, 3.2, -1.9, 1, .32, .1); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(1, -2.5); ctx.quadraticCurveTo(3.4, -2.9, 4.7, -1.8);
+        ctx.quadraticCurveTo(5.5, -1, 5.2, -.5); ctx.lineTo(1, -.5); ctx.closePath();
+      }, sk, O, .6, () => {
+        ctx.fillStyle = sks; ctx.fillRect(0, -1.3, 6, 1);
+        ctx.fillStyle = rgba(light(sk, .5), .9); ell(ctx, 3.6, -2.2, .9, .28, .2); ctx.fill();
       });
-      ctx.strokeStyle = rgba(dark(spec.skin, .55), .9); ctx.lineWidth = .3;
-      for (const x of [2.5, 3.4]) { ctx.beginPath(); ctx.moveTo(x, -.1); ctx.lineTo(x + .1, -1.1); ctx.stroke(); }
+      for (const x of [3.1, 3.9, 4.5]) brush(ctx, x, -.5, x + .05, -1.1, x - .1, -1.75, .34, O, 'start');
     }
+    // Sandal upper: heel cup and ankle, with the instep strap.
     paint(ctx, () => {
       ctx.beginPath();
-      ctx.moveTo(-2.6, -3.5);
-      ctx.lineTo(1.4, -3.4);
-      if (l.boots) ctx.quadraticCurveTo(5, -2.4, 4.8, 0);
-      else { ctx.quadraticCurveTo(2.6, -3.1, 2.4, -1.6); ctx.lineTo(1.6, -.3); }
-      ctx.lineTo(-2.9, 0);
-      ctx.quadraticCurveTo(-3.3, -1.8, -2.6, -3.5);
+      ctx.moveTo(-2.7, -4.1); ctx.lineTo(1.1, -4.1);
+      if (l.boots) { ctx.quadraticCurveTo(5.2, -3, 5.3, -.5); }
+      else { ctx.quadraticCurveTo(2.6, -3.6, 2.5, -2); ctx.lineTo(2.1, -.5); }
+      ctx.lineTo(-3, -.5);
+      ctx.quadraticCurveTo(-3.5, -2.4, -2.7, -4.1);
       ctx.closePath();
-    }, foot, O, .9, () => {
-      ctx.fillStyle = SHADE; ctx.fillRect(-4, -1.3, 10, 2);
-      ctx.fillStyle = DEEP2; ctx.fillRect(-4, -.6, 10, 1);
-      ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fillRect(-2, -3.3, 2.8, .6);
-      if (!l.boots) { ctx.strokeStyle = rgba(light(foot, .3), .6); ctx.lineWidth = .3; ctx.beginPath(); ctx.moveTo(.4, -3.2); ctx.lineTo(1.9, -1.2); ctx.stroke(); }
+    }, foot, O, .8, () => {
+      ctx.fillStyle = dark(foot, .35); ctx.beginPath(); ctx.moveTo(-4, -1.9); ctx.quadraticCurveTo(0, -1.4, 6, -1.6); ctx.lineTo(6, 1); ctx.lineTo(-4, 1); ctx.fill();
+      ctx.fillStyle = rgba(light(foot, .45), .9); ctx.fillRect(-2, -3.9, 2.6, .55);
+      if (!l.boots) { ctx.strokeStyle = O; ctx.lineWidth = .35; ctx.beginPath(); ctx.moveTo(.3, -4); ctx.lineTo(2.2, -1.6); ctx.stroke(); }
     });
-    // Sole: a light-grey slab under the whole foot, toes included.
-    line(ctx, [[-2.9, -.25], [l.boots ? 4.8 : 4.6, -.25]], O, 1.15);
-    line(ctx, [[-2.6, -.3], [l.boots ? 4.6 : 4.4, -.3]], l.boots ? dark(foot, .45) : '#8c8a94', .5);
+    // Sole: a pale slab under the whole foot, toes included.
+    const sx1 = l.boots ? 5.5 : 5.5;
+    paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-3.2, -.9); ctx.lineTo(sx1, -.9); ctx.quadraticCurveTo(sx1 + .5, -.4, sx1, .1); ctx.lineTo(-3.2, .1); ctx.quadraticCurveTo(-3.6, -.4, -3.2, -.9); ctx.closePath(); },
+      l.boots ? dark(foot, .45) : '#b8b4bc', O, .6, () => { ctx.fillStyle = l.boots ? dark(foot, .6) : '#86828e'; ctx.fillRect(-4, -.3, 10, 1); });
     ctx.restore();
   }
 
@@ -1033,11 +1139,17 @@
         ctx.lineTo(x1 + .5, hem + 1.4); ctx.quadraticCurveTo(x1 + .2, mid + 1, x0 + .1, hipY + 1); ctx.fill();
       }
       ctx.fillStyle = DEEP; ctx.fillRect(-16, hipY - 4, 32, 2.8);
-      ctx.strokeStyle = CREASE; ctx.lineWidth = .45;
-      ctx.beginPath(); ctx.moveTo(-1, hipY); ctx.quadraticCurveTo(-2.2, mid, -3.4, hem + .4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(2.6, hipY); ctx.quadraticCurveTo(3, mid, 3.4, hem + .4); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-4.6, hipY + 1); ctx.quadraticCurveTo(-6, mid, -7 - fb * .6, hem); ctx.stroke();
-      ctx.fillStyle = GLOSS; ctx.beginPath(); ctx.moveTo(4.4, hipY); ctx.quadraticCurveTo(5.6, mid, 6.6 + ff * .6, hem); ctx.lineTo(5.2 + ff * .4, hem); ctx.quadraticCurveTo(4.6, mid, 3.6, hipY); ctx.fill();
+      // Pen hatching in the deep fold at the back of the skirt.
+      ctx.strokeStyle = 'rgba(16,6,28,.3)'; ctx.lineWidth = .22; ctx.lineCap = 'round'; ctx.beginPath();
+      for (let y = hipY + 1; y < hem + 1; y += 1.2) { ctx.moveTo(-10 - fb, y + 1.2); ctx.lineTo(-6.6 - fb * .4, y - .6); }
+      ctx.stroke();
+      // Tapered fold lines from the waist down to the hem, heavy where they open at the hem.
+      const fc = 'rgba(30,10,52,.62)';
+      brush(ctx, -1, hipY + .4, -2.2, mid, -3.4, hem + .4, .7, fc, 'end');
+      brush(ctx, 2.6, hipY + .4, 3, mid, 3.4, hem + .4, .6, fc, 'end');
+      brush(ctx, -4.6, hipY + 1, -6, mid, -7 - fb * .6, hem, .7, fc, 'end');
+      brush(ctx, .6, mid - .6, .2, mid + 1.6, -.4, hem + .2, .45, fc, 'end');
+      ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(4.4, hipY); ctx.quadraticCurveTo(5.6, mid, 6.6 + ff * .6, hem); ctx.lineTo(5.6 + ff * .4, hem); ctx.quadraticCurveTo(4.8, mid, 3.8, hipY); ctx.fill();
     });
     if (sk.opening !== false) line(ctx, [[5.4, hipY], [7 + ff * .6, hem + .4]], dark(sk.color, .5), .7);
   }
@@ -1070,6 +1182,7 @@
   const HEAD_K = .88, LEG_K = 1.1;
   function renderCharacter(ctx, spec, pose) {
     const O = spec.outline;
+    HAND_POSE = pose;
     const lk = spec.legK || LEG_K;
     const legN = pose.legN.map(v => v * lk), legF = pose.legF.map(v => v * lk);
     const hipY = -Math.max(legN[3], legF[3]) - (pose.lift || 0);
@@ -2534,7 +2647,7 @@
           sweptBack(ctx, spec, HAIR, [[-130, 22.4], [-158, 25.2], [-186, 23.2], [-212, 18.6]], { valley: 12.8, sweep: .3 });
         },
         hair: (ctx, sp) => sweptHair(ctx, sp, HAIR, [[-40, 14.6], [-78, 17.2], [-112, 20], [-142, 22.6], [-170, 22.4], [-196, 19.4], [-220, 15.2]], { valley: 13.4, sweep: .28 }),
-        noEyes: true, mouth: 'neutral', attackMouth: 'frown', browAngle: 'angry', browColor: HAIR, blush: false,
+        noEyes: true, cuEyes: [{ type: 'rinnegan' }, { type: 'mangekyo' }], mouth: 'neutral', attackMouth: 'frown', browAngle: 'angry', browColor: HAIR, blush: false,
         marks(ctx, spec) {
           // Heterochromia: Rinnegan (near / left eye) and Eternal Mangekyō (far / right eye).
           drawEye(ctx, 2.4, 2.2, 2.1, 2.65, { type: 'rinnegan' }, spec.outline, true);
@@ -2919,7 +3032,7 @@
       head: {
         drape: maneDrape(HAIRC),
         hair: (ctx, sp) => sweptHair(ctx, sp, HAIRC, [[-18, 14.6], [-44, 18.6], [-68, 21.4], [-94, 22.4], [-120, 21.6], [-146, 22], [-172, 20.6], [-198, 18.6], [-222, 16]], { valley: 13.2, sweep: .26 }),
-        noEyes: true, browAngle: 'angry', browColor: HAIRC, blush: false, mouth: 'neutral', attackMouth: 'frown',
+        noEyes: true, cuEyes: [{ type: 'mangekyo' }, { type: 'mangekyo' }], browAngle: 'angry', browColor: HAIRC, blush: false, mouth: 'neutral', attackMouth: 'frown',
         marks(ctx, spec) {
           drawEye(ctx, 2.4, 2.2, 2.1, 2.65, { type: 'sharingan' }, spec.outline, true);
           drawEye(ctx, 7.95, 2.1, 1.48, 2.45, { type: 'sharingan' }, spec.outline, false);
@@ -3389,7 +3502,7 @@
           // Two horn-like tufts standing up off the crown.
           horns(ctx, [[3.6, -10, 14, -72, 2.6], [-3.4, -10.4, 13, -110, 2.5]], HAIR, spec.outline);
         },
-        noEyes: true, mouth: 'neutral', attackMouth: 'shout', browAngle: 'angry', browColor: '#bdb8c6', blush: false,
+        noEyes: true, cuEyes: [{ type: 'rinnegan' }, { type: 'sharingan' }], mouth: 'neutral', attackMouth: 'shout', browAngle: 'angry', browColor: '#bdb8c6', blush: false,
         marks(ctx, spec) {
           // The scarred right side of his face: rippled ridges from brow to jaw.
           onFace(ctx, () => {
@@ -4146,7 +4259,7 @@
         back(ctx, spec) { sweptBack(ctx, spec, HAIR, [[-84, 20], [-112, 23], [-140, 23.4], [-166, 20.4], [-192, 16.4], [-212, 13.4]], { valley: 12.4, sweep: .3 }); },
         // The tall silver shock, leaning up and back.
         hair: (ctx, sp) => sweptHair(ctx, sp, HAIR, [[-36, 14.6], [-64, 19.4], [-92, 23], [-118, 25.4], [-142, 25], [-166, 21.6], [-190, 17.2], [-214, 13.4]], { valley: 13.2, sweep: .32, gloss: '#ffffff' }),
-        noEyes: true, browColor: '#9aa0aa', blush: false,
+        noEyes: true, cuEyes: [{ type: 'sharingan' }, { type: 'normal', iris: '#2c2c34' }], browColor: '#9aa0aa', blush: false,
         mask(ctx, spec) {
           // Fitted mask from just under the eyes over the nose and jaw, clipped to the face.
           const top = () => { ctx.moveTo(-9.8, 3.2); ctx.lineTo(-3.4, 3.8); ctx.quadraticCurveTo(1.6, 5.4, 6.2, 5); ctx.quadraticCurveTo(8.6, 4.6, 9.4, 3.3); ctx.quadraticCurveTo(10.6, 3.8, 11.2, 5.4); };
@@ -5497,9 +5610,10 @@
   function contour(c, color) {
     const W = c.width, H = c.height, a = scratch(W, H);
     const g = a.getContext('2d');
-    const d = .55 * S;
+    // Brush-weighted silhouette: thin on the lit top-left, heavy on the shadow bottom-right.
+    const lo = .42 * S, hi = .78 * S;
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-    for (const [ox, oy] of [[d, 0], [-d, 0], [0, d], [0, -d], [d * .7, d * .7], [-d * .7, -d * .7], [d * .7, -d * .7], [-d * .7, d * .7]]) g.drawImage(c, ox, oy);
+    for (const [ox, oy] of [[hi, 0], [-lo, 0], [0, hi], [0, -lo], [hi * .72, hi * .72], [-lo * .7, -lo * .7], [hi * .62, -lo * .62], [-lo * .62, hi * .62], [hi * .9, hi * .4], [hi * .4, hi * .9]]) g.drawImage(c, ox, oy);
     g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'source-over';
     g.drawImage(c, 0, 0);
@@ -5558,10 +5672,12 @@
     const c = document.createElement('canvas'); c.width = bw; c.height = bh;
     c.getContext('2d').drawImage(r, bx, by, bw, bh, 0, 0, bw, bh);
     r.width = r.height = 0;   // free the full-size surface now rather than at the next GC
-    try { contour(c, SPECS[id].outline || '#1a1612'); } catch (err) { /* keep the plain render */ }
     const m = document.createElement('canvas'); m.width = bw; m.height = bh;
     const mg = m.getContext('2d'); mg.translate(bw, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0);
-    try { rim(c, RIM); rim(m, RIM); } catch (err) { /* rim is cosmetic */ }
+    // Contour each facing on its own so the heavy line weight always falls on the screen's shadow side.
+    const ink = mix(SPECS[id].outline || '#1a1612', '#14100e', .35);
+    try { contour(c, ink); contour(m, ink); } catch (err) { /* keep the plain render */ }
+    // (No screen-space rim light: the manga look is ink + hard cel tones only.)
     const ax = -box[0] - bx / S, ay = -box[1] - by / S, cw = bw / S, ch = bh / S;
     const a = { canvas: c, ax, ay, w: cw, h: ch, top: ay };
     const b = { canvas: m, ax: cw - ax, ay, w: cw, h: ch, top: ay };
@@ -6113,7 +6229,10 @@
     line(ctx, [[.2, .74], [.04, .8], [-.12, .76]], rgba(dark(shade, .3), .9), .035);
     dot(ctx, .02, .7, .04, 'rgba(255,255,255,.7)');
     // Eyes.
-    if (h.noEyes) {
+    if (h.noEyes && h.cuEyes) {
+      // Mismatched eyes (Kakashi, Sasuke, Obito…): each eye keeps its own type; a jutsu eye overrides the special one.
+      for (const s of [-1, 1]) { const ce = h.cuEyes[s < 0 ? 0 : 1], t = opts.eye && ce.type !== normal ? opts.eye : ce.type || normal; cuEye(ctx, s, ce, t, O, spec.skin, opts.intensity, ce.fem); }
+    } else if (h.noEyes) {
       for (const s of [-1, 1]) { paint(ctx, () => ell(ctx, s * 1.1, 0, .62, .48), '#0d0d10', O, .04); dot(ctx, s * 1.1 - .2, -.18, .08, 'rgba(255,255,255,.55)'); }
     } else for (const s of [-1, 1]) cuEye(ctx, s, e, type, O, spec.skin, opts.intensity, e.fem);
     // Brows.

@@ -905,7 +905,11 @@
     // orange pigment around the eyes (a small dash on each side of the face)
     ctx.fillStyle = `rgba(230,90,20,${.85 * k})`;
     const fac = facingOf(z), hx = z.x + fac * 4, hy = fy - H + 22;
-    ctx.fillRect(hx - 7, hy, 4, 2); ctx.fillRect(hx + 3, hy, 4, 2);
+    // Tapered sage pigment: heavy at the eye's outer corner, thinning toward the nose.
+    for (const [x0, x1] of [[hx - 7.5, hx - 2.6], [hx + 7.2, hx + 2.8]]) {
+      ctx.beginPath(); ctx.moveTo(x0, hy - .4); ctx.quadraticCurveTo((x0 + x1) / 2, hy - 1.4, x1, hy + .4);
+      ctx.quadraticCurveTo((x0 + x1) / 2, hy + 1.6, x0, hy + 1.8); ctx.closePath(); ctx.fill();
+    }
   }
   function drawClones(ctx, z, st, time) {
     const S = Spr(), K = Kit();

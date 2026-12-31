@@ -3326,11 +3326,21 @@
       const fade = clamp((n.life - n.age) / .3, 0, 1);
       const fill = n.color ? n.color : n.kind === 'heal' ? '#5dff7a' : n.kind === 'hurt' ? '#ff4a4a' : n.heavy ? (n.v >= 600 ? '#ff8a1f' : '#ffd23a') : '#ffffff';
       ctx.globalAlpha = fade;
-      ctx.font = `900 ${size.toFixed(1)}px "Trebuchet MS", system-ui, sans-serif`;
+      // Manga SFX lettering: Bangers, tilted with the drift, thick ink outline; heavy hits get a
+      // paper outer rim and a hard ink drop like a printed sound effect.
+      const sz = size * 1.18, rot = (n.drift || 0) * .011 - (n.heavy ? .06 : 0);
+      ctx.font = `400 ${sz.toFixed(1)}px Bangers, Impact, "Arial Black", sans-serif`;
       const txt = n.txt || (n.kind === 'hurt' ? '-' : n.kind === 'heal' ? '+' : '') + fmtDamage(n.v);
-      ctx.lineWidth = Math.max(3, size * .22); ctx.strokeStyle = n.kind === 'hurt' ? '#2a0606' : n.kind === 'heal' ? '#062a10' : '#150d06';
-      ctx.strokeText(txt, x, y);
-      ctx.fillStyle = fill; ctx.fillText(txt, x, y);
+      const ink = n.kind === 'hurt' ? '#2a0606' : n.kind === 'heal' ? '#062a10' : '#14100e';
+      ctx.translate(x, y); ctx.rotate(rot);
+      if (n.heavy) {
+        ctx.fillStyle = ink; ctx.fillText(txt, sz * .07, sz * .08);
+        ctx.lineWidth = Math.max(5, sz * .34); ctx.strokeStyle = '#fbf6ea'; ctx.strokeText(txt, 0, 0);
+      }
+      ctx.lineWidth = Math.max(3, sz * .2); ctx.strokeStyle = ink;
+      ctx.strokeText(txt, 0, 0);
+      ctx.fillStyle = fill; ctx.fillText(txt, 0, 0);
+      ctx.rotate(-rot); ctx.translate(-x, -y);
     }
     ctx.restore(); ctx.globalAlpha = 1;
   }
@@ -3659,30 +3669,58 @@
     ctx.restore();
   }
 
-  // A four-pointed shuriken centred on the origin.
+  // A four-pointed shuriken centred on the origin: inked steel, one cel-shaded flank per blade.
   function drawShurikenShape(r, color) {
-    ctx.fillStyle = color; ctx.strokeStyle = '#2a343c'; ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4, rr = i % 2 ? r * .32 : r;
-      if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0);
+    const star = () => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, rr = i % 2 ? r * .32 : r;
+        if (i) ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else ctx.moveTo(rr, 0);
+      }
+      ctx.closePath();
+    };
+    ctx.lineJoin = 'miter';
+    star(); ctx.fillStyle = color; ctx.fill();
+    ctx.fillStyle = 'rgba(34,46,58,.5)'; ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(Math.cos(a + Math.PI / 4) * r * .32, Math.sin(a + Math.PI / 4) * r * .32); ctx.closePath();
     }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2a343c'; ctx.beginPath(); ctx.arc(0, 0, r * .18, 0, Math.PI * 2); ctx.fill();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(.7, r * .07); ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      ctx.moveTo(Math.cos(a - Math.PI / 4) * r * .4, Math.sin(a - Math.PI / 4) * r * .4); ctx.lineTo(Math.cos(a) * r * .86, Math.sin(a) * r * .86);
+    }
+    ctx.stroke();
+    star(); ctx.strokeStyle = '#14100e'; ctx.lineWidth = Math.max(1.2, r * .14); ctx.stroke();
+    ctx.fillStyle = '#14100e'; ctx.beginPath(); ctx.arc(0, 0, r * .21, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7d8a94'; ctx.beginPath(); ctx.arc(0, 0, r * .09, 0, Math.PI * 2); ctx.fill();
   }
 
-  // A kunai pointing along +x, with its explosive tag tied to the ring.
+  // A kunai pointing along +x, with its explosive tag tied to the ring: inked, two-tone steel, wrapped grip.
   function drawKunaiShape(tag) {
-    ctx.fillStyle = '#3a3f46'; ctx.fillRect(-2, -1.6, 9, 3.2);
-    ctx.strokeStyle = '#3a3f46'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(-4, 0, 2.6, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#c9d2da'; drawPoly([[7, -4], [22, 0], [7, 4]]); ctx.fill();
-    ctx.strokeStyle = '#2a2f36'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = '#eef3f6'; drawPoly([[8, -2.4], [19, 0], [8, 0]]); ctx.fill();
-    if (!tag) return;
-    const flap = Math.sin(elapsed * 14) * 2;
-    ctx.fillStyle = '#f2e3b0'; drawPoly([[-6, -3], [-18, -4 + flap], [-18, 4 + flap], [-6, 3]]); ctx.fill();
-    ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = .8; ctx.stroke();
-    ctx.fillStyle = '#c62828'; ctx.fillRect(-15, -1 + flap * .6, 7, 2.2);
+    const ink = '#14100e';
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (tag) {
+      const flap = Math.sin(elapsed * 14) * 2;
+      drawPoly([[-6, -3], [-19, -4.4 + flap], [-19, 4.4 + flap], [-6, 3]]);
+      ctx.fillStyle = '#f6ecc8'; ctx.fill(); ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#c62828'; ctx.fillRect(-16, -1.1 + flap * .6, 8, 2.4);
+    }
+    ctx.strokeStyle = ink; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(-5, 0, 2.8, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#a3adb6'; ctx.lineWidth = .9; ctx.stroke();
+    ctx.fillStyle = '#2b2f36'; ctx.fillRect(-2.4, -2, 10, 4);
+    ctx.strokeStyle = ink; ctx.lineWidth = 1.2; ctx.strokeRect(-2.4, -2, 10, 4);
+    ctx.strokeStyle = '#6a727c'; ctx.lineWidth = .9; ctx.beginPath();
+    for (let x = -1.2; x < 7; x += 2.4) { ctx.moveTo(x, -1.8); ctx.lineTo(x + 1.4, 1.8); }
+    ctx.stroke();
+    const blade = () => { ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(8, -4.8); ctx.quadraticCurveTo(15, -3.4, 23.5, 0); ctx.quadraticCurveTo(15, 3.4, 8, 4.8); ctx.closePath(); };
+    blade(); ctx.fillStyle = '#c3ccd4'; ctx.fill();
+    ctx.fillStyle = '#7b8792'; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(23.5, 0); ctx.quadraticCurveTo(15, 3.4, 8, 4.8); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(9.5, -1.4); ctx.lineTo(20, -.4); ctx.stroke();
+    blade(); ctx.strokeStyle = ink; ctx.lineWidth = 1.5; ctx.stroke();
   }
 
   // A tag stuck in an enemy or the ground: crackling paper, then boom.
@@ -4113,18 +4151,49 @@
     const sprite = glowSprite(key, radius, stops, inner);
     ctx.drawImage(sprite, x - radius, y - radius);
   }
-  // The water bolt is one pre-drawn sprite, rotated per shot.
+  // The water bolt is one pre-drawn sprite, rotated per shot: inked manga water with a white core.
   let waterBoltSprite = null;
   function waterBolt() {
     if (waterBoltSprite) return waterBoltSprite;
     const c = waterBoltSprite = document.createElement('canvas');
-    c.width = 44; c.height = 20;
-    const g = c.getContext('2d'); g.translate(32, 10);
-    const grad = g.createLinearGradient(-30, 0, 10, 0);
-    grad.addColorStop(0, 'rgba(120,200,255,0)'); grad.addColorStop(1, 'rgba(170,230,255,.95)');
-    g.fillStyle = grad; g.beginPath(); g.moveTo(10, 0); g.quadraticCurveTo(0, -8, -30, 0); g.quadraticCurveTo(0, 8, 10, 0); g.fill();
-    g.fillStyle = '#e8f8ff'; g.beginPath(); g.arc(4, -1, 3, 0, Math.PI * 2); g.fill();
+    c.width = 88; c.height = 40;
+    const g = c.getContext('2d'); g.scale(2, 2); g.translate(32, 10);
+    const shape = (s, x0) => { g.beginPath(); g.moveTo(10 * s, 0); g.quadraticCurveTo(2 * s, -7.5 * s, x0, 0); g.quadraticCurveTo(2 * s, 7.5 * s, 10 * s, 0); g.closePath(); };
+    g.lineJoin = 'round';
+    shape(1, -30); g.fillStyle = '#2f8fe0'; g.fill(); g.strokeStyle = '#0a2c58'; g.lineWidth = 1.6; g.stroke();
+    shape(.72, -22); g.fillStyle = '#7fd0ff'; g.fill();
+    shape(.42, -12); g.fillStyle = '#e8f8ff'; g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(4, -1.6, 2.2, 0, Math.PI * 2); g.fill();
     return c;
+  }
+  // Manga flame head (Katon): inked tongues around a hot core, trailing opposite the travel (+x is forward).
+  function flameHead(s) {
+    const t = elapsed * 18;
+    const layer = (k, fill) => {
+      ctx.beginPath(); ctx.moveTo(9 * s * k, 0);
+      ctx.quadraticCurveTo(8 * s * k, -9 * s * k, 0, -9 * s * k);
+      for (let i = 0; i < 3; i++) {
+        const w = Math.sin(t + i * 2.1) * 3 * s, y0 = -9 * s * k + i * 6 * s * k;
+        ctx.quadraticCurveTo(-10 * s * k, y0 + w, (-26 - i * 4) * s * k + w * 2, y0 + 1.5 * s * k + w);
+        ctx.quadraticCurveTo(-8 * s * k, y0 + 4 * s * k, -6 * s * k, y0 + 5 * s * k);
+      }
+      ctx.quadraticCurveTo(-6 * s * k, 9 * s * k, 0, 9 * s * k);
+      ctx.quadraticCurveTo(8 * s * k, 9 * s * k, 9 * s * k, 0);
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+    };
+    ctx.lineJoin = 'round';
+    layer(1, '#e8400e'); ctx.strokeStyle = '#4a0a02'; ctx.lineWidth = 1.6 * s; ctx.stroke();
+    layer(.72, '#ff9a1e'); layer(.46, '#ffe066');
+    ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(2 * s, 0, 3.4 * s, 0, Math.PI * 2); ctx.fill();
+  }
+  // Inked motion streaks behind a fast projectile (seeded per shot so they don't flicker).
+  function projStreaks(b, y, len, spread, n, w, color, alpha) {
+    const K = window.VFXKit;
+    if (!K || !K.dashLines) return;
+    const s = b._s || (b._s = 1 + Math.random() * 97), a = Math.atan2(b.vy, b.vx);
+    const ga = ctx.globalAlpha; ctx.globalAlpha = ga * alpha;
+    K.dashLines(ctx, b.x - Math.cos(a) * 6, y - Math.sin(a) * 6, a, len, spread, n, Math.floor(s + elapsed * 12), { w, color });
+    ctx.globalAlpha = ga;
   }
 
   // Projectiles fly at chest height with a small shadow on the ground beneath them.
@@ -4133,113 +4202,123 @@
     ctx.beginPath(); ctx.ellipse(b.x, b.y + 2, 6, 2.4, 0, 0, Math.PI * 2); ctx.fill();
     const y = b.y - LIFT;
     if (b.kind === 'shuriken' && !b.friendly) {
-      ctx.save();
-      ctx.translate(b.x, y);
-      ctx.rotate(elapsed * 14);
-      ctx.fillStyle = b.color || '#d7e8e7';
-      ctx.strokeStyle = '#3a4a50';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4;
-        const r = i % 2 ? 3.2 : 10;
-        const x = Math.cos(a) * r, py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(x, py); else ctx.lineTo(x, py);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#394d54'; ctx.beginPath(); ctx.arc(0, 0, 2, 0, Math.PI * 2); ctx.fill();
+      projStreaks(b, y, 34, 12, 3, 2.2, '#14100e', .45);
+      ctx.save(); ctx.translate(b.x, y); ctx.rotate(elapsed * 14);
+      drawShurikenShape(10, b.color || '#d7e8e7');
       ctx.restore();
     } else if (b.kind === 'wind') {
-      // Kamaitachi: a pale crescent blade of wind.
+      // Kamaitachi: an inked crescent blade of wind with speed streaks.
       const a = Math.atan2(b.vy, b.vx);
+      projStreaks(b, y, 46, 26, 4, 2.4, '#6a5530', .55);
       ctx.save(); ctx.translate(b.x, y); ctx.rotate(a);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(255,248,225,.85)'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(-6, 0, 16, -1.2, 1.2); ctx.stroke();
-      ctx.strokeStyle = 'rgba(230,210,160,.55)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(-14, 0, 14, -1, 1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-6, 0, 17, -1.25, 1.25); ctx.arc(-13, 0, 15, 1.05, -1.05, true); ctx.closePath();
+      ctx.fillStyle = '#fffaf0'; ctx.fill(); ctx.strokeStyle = '#5a4a2a'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(230,210,160,.8)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(-17, 0, 13, -.9, .9); ctx.stroke();
       ctx.restore();
     } else if (b.kind === 'water') {
       const a = Math.atan2(b.vy, b.vx);
+      projStreaks(b, y, 34, 10, 3, 2.2, '#0a2c58', .5);
       ctx.save(); ctx.translate(b.x, y); ctx.rotate(a);
-      ctx.drawImage(waterBolt(), -32, -10);
+      ctx.drawImage(waterBolt(), -32, -10, 44, 20);
       ctx.restore();
     } else if (b.kind === 'rock' || b.kind === 'sand') {
       ctx.save(); ctx.translate(b.x, y); ctx.rotate(elapsed * (b.kind === 'rock' ? 6 : 2));
       if (b.kind === 'rock') {
-        ctx.fillStyle = '#8a6a4a'; ctx.strokeStyle = '#3b2a22'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = 11 + (i % 2) * 3; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#b8956a'; ctx.beginPath(); ctx.arc(-3, -4, 4, 0, Math.PI * 2); ctx.fill();
+        const rock = () => { ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = 11 + (i % 2) * 3; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); };
+        rock(); ctx.fillStyle = '#9a7652'; ctx.fill();
+        ctx.save(); rock(); ctx.clip(); ctx.fillStyle = '#5e4330'; ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(14, -2); ctx.lineTo(14, 14); ctx.lineTo(-14, 14); ctx.fill(); ctx.restore();
+        ctx.fillStyle = '#d2b088'; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(1, -10); ctx.lineTo(-2, -4); ctx.closePath(); ctx.fill();
+        rock(); ctx.strokeStyle = '#1e140c'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
       } else {
-        for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? 'rgba(216,176,112,.85)' : 'rgba(240,214,160,.8)'; ctx.beginPath(); ctx.arc(Math.cos(i) * 7, Math.sin(i * 1.7) * 6, 7 - i * .6, 0, Math.PI * 2); ctx.fill(); }
+        for (let i = 0; i < 6; i++) {
+          ctx.beginPath(); ctx.arc(Math.cos(i) * 7, Math.sin(i * 1.7) * 6, 7 - i * .6, 0, Math.PI * 2);
+          ctx.fillStyle = i % 2 ? '#d8b070' : '#f0d6a0'; ctx.fill(); ctx.strokeStyle = '#6a4a22'; ctx.lineWidth = 1; ctx.stroke();
+        }
       }
       ctx.restore();
     } else if (b.kind === 'lava') {
       ctx.save(); ctx.translate(b.x, y);
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow('lava', 20, [[0, 'rgba(255,240,170,1)'], [.45, 'rgba(255,110,30,.95)'], [1, 'rgba(160,30,10,0)']], 0, 0, 2);
+      drawGlow('lava', 20, [[0, 'rgba(255,200,120,.8)'], [.5, 'rgba(255,90,20,.5)'], [1, 'rgba(160,30,10,0)']], 0, 0, 2);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = 'rgba(60,20,10,.7)'; ctx.beginPath(); ctx.arc(4, 3, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fillStyle = '#e8400e'; ctx.fill();
+      ctx.strokeStyle = '#3a0802'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#ffb02a'; ctx.beginPath(); ctx.arc(-1.5, -1.5, 5.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff4c0'; ctx.beginPath(); ctx.arc(-2.5, -2.5, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4a1206'; ctx.beginPath(); ctx.arc(4, 3.4, 2.6, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else if (b.friendly && b.kind === 'shuriken') {
+      projStreaks(b, y, 30, 10, 3, 2, '#14100e', .4);
       ctx.save(); ctx.translate(b.x, y); ctx.rotate(elapsed * 26); drawShurikenShape(9, b.color || '#cfd8dc'); ctx.restore();
     } else if (b.kind === 'kunai') {
+      projStreaks(b, y, 30, 8, 3, 2, '#14100e', .4);
       ctx.save(); ctx.translate(b.x, y); ctx.rotate(Math.atan2(b.vy, b.vx)); drawKunaiShape(true); ctx.restore();
     } else if (b.kind === 'enemyFire') {
-      // Katon fireball: churning flame head with a tail opposite its travel.
+      // Katon fireball: an inked manga flame head with its tail opposite the travel.
       const a = Math.atan2(b.vy, b.vx);
-      ctx.save(); ctx.translate(b.x, y); ctx.rotate(a);
+      ctx.save(); ctx.translate(b.x, y);
       ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 4; i++) {
-        const w = Math.sin(elapsed * 20 + i * 1.7) * 3;
-        ctx.fillStyle = i % 2 ? 'rgba(255,90,20,.55)' : 'rgba(255,170,40,.6)';
-        ctx.beginPath(); ctx.moveTo(0, -8 + i * 4);
-        ctx.quadraticCurveTo(-14, -6 + i * 4 + w, -24 - i * 3, w);
-        ctx.quadraticCurveTo(-12, 2 + i * 2, 0, 6 - i * 2); ctx.fill();
-      }
-      drawGlow('fire' + (b.color || '#ff8a3a'), 14, [[0, 'rgba(255,250,210,1)'], [.45, b.color || '#ff8a3a'], [1, 'rgba(255,60,10,0)']], 0, 0, 1);
+      drawGlow('fire' + (b.color || '#ff8a3a'), 14, [[0, 'rgba(255,240,190,.7)'], [.45, b.color || '#ff8a3a'], [1, 'rgba(255,60,10,0)']], 0, 0, 1);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.rotate(a); flameHead(.9);
       ctx.restore();
     } else if (b.kind === 'chakra') {
+      const col = b.color || '#9e73ee';
+      projStreaks(b, y, 28, 10, 3, 2, col, .7);
       ctx.save();
       ctx.translate(b.x, y);
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow('chakra' + (b.color || '#9e73ee'), 13, [[0, 'rgba(255,255,255,.95)'], [.4, b.color || '#9e73ee'], [1, 'rgba(80,40,160,0)']], 0, 0, 1);
-      ctx.strokeStyle = b.color || '#d0b5ff'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(0, 0, 9 + Math.sin(elapsed * 18) * 2, elapsed * 9, elapsed * 9 + 4); ctx.stroke();
+      drawGlow('chakra' + col, 13, [[0, 'rgba(255,255,255,.8)'], [.4, col], [1, 'rgba(80,40,160,0)']], 0, 0, 1);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+      ctx.strokeStyle = 'rgba(20,10,40,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-.8, -.8, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 10 + Math.sin(elapsed * 18) * 2, elapsed * 9, elapsed * 9 + 3.4); ctx.stroke();
       ctx.restore();
     } else if (b.kind === 'bijuudama') {
-      // A tailed beast's Bijūdama: a big black sphere wrapped in a violet corona.
+      // A tailed beast's Bijūdama: an inked black sphere with a violet rim, a hard highlight and swirling chakra.
       ctx.fillStyle = 'rgba(40,10,60,.35)';
       ctx.beginPath(); ctx.ellipse(b.x, b.y + 2, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+      projStreaks(b, y - 10, 70, 40, 6, 4, '#1a0628', .6);
       ctx.save(); ctx.translate(b.x, y - 10);
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow('bijuu', 46, [[0, 'rgba(200,110,255,.65)'], [1, 'rgba(110,20,200,0)']], 0, 0, 10);
+      drawGlow('bijuu', 46, [[0, 'rgba(200,110,255,.6)'], [1, 'rgba(110,20,200,0)']], 0, 0, 10);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#0c0412'; ctx.beginPath(); ctx.arc(0, 0, 24 + Math.sin(elapsed * 20) * 1.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#d58cff'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,140,200,.8)'; ctx.lineWidth = 1.6;
-      for (let i = 0; i < 3; i++) { const a = elapsed * 7 + i * 2.1; ctx.beginPath(); ctx.arc(0, 0, 14 + i * 3, a, a + 1.6); ctx.stroke(); }
+      const R = 24 + Math.sin(elapsed * 20) * 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, R + 4, 0, Math.PI * 2); ctx.fillStyle = '#b25cff'; ctx.fill();
+      ctx.strokeStyle = '#14041e'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fillStyle = '#0c0412'; ctx.fill();
+      ctx.strokeStyle = '#f0c8ff'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { const a = elapsed * 7 + i * 2.1; ctx.beginPath(); ctx.arc(0, 0, R * (.5 + i * .14), a, a + 1.5); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.beginPath(); ctx.ellipse(-R * .4, -R * .45, R * .24, R * .12, -.6, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else if (b.kind === 'summon') {
-      // Ten-Tails' miniature Tailed Beast Bomb: black core, violet corona.
+      // Ten-Tails' miniature Tailed Beast Bomb: inked black core, violet rim.
+      projStreaks(b, y, 34, 14, 3, 2.4, '#1a0628', .55);
       ctx.save(); ctx.translate(b.x, y);
       drawGlow('summon', 16, [[0, '#12061a'], [.55, 'rgba(120,40,170,.85)'], [1, 'rgba(200,110,255,0)']], 0, 0, 2);
-      ctx.strokeStyle = '#e4b8ff'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.arc(0, 0, 10, elapsed * 8, elapsed * 8 + 3.6); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.fillStyle = '#b25cff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 6.5, 0, Math.PI * 2); ctx.fillStyle = '#0c0412'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.strokeStyle = '#14041e'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = '#f0c8ff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, 11, elapsed * 8, elapsed * 8 + 3.2); ctx.stroke();
       ctx.restore();
     } else if (b.kind === 'clone') {
       // Shadow clones hurl spinning shuriken.
-      ctx.save(); ctx.translate(b.x, y); ctx.rotate(elapsed * 22);
-      ctx.fillStyle = '#c9d4dc'; ctx.strokeStyle = '#2a343c'; ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 2.6 : 8; if (i) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(r, 0); }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.restore();
+      projStreaks(b, y, 26, 8, 2, 1.8, '#14100e', .4);
+      ctx.save(); ctx.translate(b.x, y); ctx.rotate(elapsed * 22); drawShurikenShape(8, '#c9d4dc'); ctx.restore();
     } else {
-      ctx.strokeStyle = b.color || '#fff2a0';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(b.x, y);
-      ctx.lineTo(b.x - b.vx * .016, y - b.vy * .016); ctx.stroke();
+      const K = window.VFXKit, ex = b.x - b.vx * .02, ey = y - b.vy * .02;
+      if (K && K.inkStroke) {
+        K.inkStroke(ctx, [[ex, ey], [(b.x + ex) / 2, (y + ey) / 2], [b.x, y]], 4.2, { color: '#14100e', taper0: .1, taper1: .6 });
+        K.inkStroke(ctx, [[ex, ey], [(b.x + ex) / 2, (y + ey) / 2], [b.x, y]], 2.4, { color: b.color || '#fff2a0', taper0: .1, taper1: .6 });
+      } else {
+        ctx.strokeStyle = b.color || '#fff2a0'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(ex, ey); ctx.stroke();
+      }
     }
   }
 
@@ -4334,19 +4413,26 @@
     if (closeUp) drawCloseUp(c, age, by, bh);
     ctx.globalAlpha = fade;
     ctx.translate(W / 2 + (1 - slide) * -W * .8, by); ctx.rotate(-.05);
-    const band = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
-    band.addColorStop(0, 'rgba(8,6,10,.0)'); band.addColorStop(.18, 'rgba(8,6,10,.82)');
-    band.addColorStop(.82, 'rgba(8,6,10,.82)'); band.addColorStop(1, 'rgba(8,6,10,0)');
-    ctx.fillStyle = band; ctx.fillRect(-W, -bh / 2, W * 2, bh);
-    ctx.fillStyle = `rgba(${c.rgb},.95)`;
-    ctx.fillRect(-W, -bh / 2 + 6, W * 2, 2); ctx.fillRect(-W, bh / 2 - 8, W * 2, 2);
+    // Manga panel strip: a paper slab with ink rules, a hard ink drop and a colour accent bar.
+    const sk = bh * .35, slab = (dx, dy) => {
+      ctx.beginPath();
+      ctx.moveTo(-W + dx, -bh / 2 + dy); ctx.lineTo(W + dx, -bh / 2 + dy);
+      ctx.lineTo(W - sk + dx, bh / 2 + dy); ctx.lineTo(-W - sk + dx, bh / 2 + dy); ctx.closePath();
+    };
+    slab(7, 7); ctx.fillStyle = 'rgba(20,16,14,.9)'; ctx.fill();
+    slab(0, 0); ctx.fillStyle = 'rgba(251,246,234,.96)'; ctx.fill();
+    ctx.fillStyle = `rgb(${c.rgb})`; ctx.fillRect(-W, bh / 2 - 9, W * 2, 5);
+    ctx.lineWidth = 4; ctx.strokeStyle = '#14100e'; ctx.lineJoin = 'miter'; slab(0, 0); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.font = `900 ${c.big ? 40 : 28}px "Yu Gothic", "Meiryo", system-ui, sans-serif`;
-    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(0,0,0,.9)'; ctx.strokeText(c.jp, 0, -bh * .14);
-    ctx.fillStyle = `rgb(${c.rgb})`; ctx.fillText(c.jp, 0, -bh * .14);
-    ctx.font = `800 ${c.big ? 15 : 12}px system-ui, sans-serif`;
-    ctx.lineWidth = 4; ctx.strokeText(c.title, 0, bh * .26);
-    ctx.fillStyle = '#fff'; ctx.fillText(c.title, 0, bh * .26);
+    const jy = -bh * .13, ty = bh * .25;
+    ctx.font = `900 ${c.big ? 42 : 30}px "Yu Gothic", "Meiryo", system-ui, sans-serif`;
+    ctx.fillStyle = '#14100e'; ctx.fillText(c.jp, 3, jy + 3);
+    ctx.lineWidth = 7; ctx.strokeStyle = '#14100e'; ctx.strokeText(c.jp, 0, jy);
+    ctx.fillStyle = `rgb(${c.rgb})`; ctx.fillText(c.jp, 0, jy);
+    ctx.font = `400 ${c.big ? 21 : 16}px Bangers, Impact, "Arial Black", sans-serif`;
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+    ctx.fillStyle = '#14100e'; ctx.fillText(c.title, 0, ty);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.restore();
   }
 
@@ -4582,6 +4668,7 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 13px "Oswald", sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#120d0a';
     const labels = [['LÀNG LÁ · 木ノ葉隠れの里', KONOHA.x + KONOHA.size / 2, KONOHA.y - 300]];
     for (const [id, v] of Object.entries(LAYOUT.villages)) labels.push([villageLabel(id), v.x + v.size / 2, v.y + (v.y < KONOHA.y ? -260 : v.size + 260)]);
+    for (const l of window.WorldMap.labels || []) labels.push(l);
     for (const [text, lx, ly] of labels) { ctx.strokeText(text, x + lx * scale, y + ly * scale); ctx.fillStyle = '#ffe5b7'; ctx.fillText(text, x + lx * scale, y + ly * scale); }
     for (const peer of net.peers.values()) if (peer.view) { const p = peer.view.p; ctx.fillStyle = peer.view.color; ctx.beginPath(); ctx.arc(x + p.x * scale, y + p.y * scale, 6, 0, Math.PI * 2); ctx.fill(); ctx.font = '800 12px sans-serif'; ctx.fillText(peer.view.name, x + p.x * scale, y + p.y * scale - 12); }
     const focus = camFocus();

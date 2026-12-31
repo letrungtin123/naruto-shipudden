@@ -315,7 +315,7 @@
     }
 
     S.addSprite('boruto', borutoSpec(), { scale: 1.1 }, { hair: '#f7d24c', fringe: 'naruto', accent: '#5ab0ff', marks: ['whiskers'] });
-    S.addSprite('sarada', saradaSpec(), { scale: 1.1 }, { hair: '#1e1a28', fringe: 'part', accent: '#e03a3a' });
+    S.addSprite('sarada', saradaSpec(), { scale: 1.1 }, { hair: '#1e1a28', fringe: 'part', accent: '#e03a3a', glasses: { color: '#d8283a', lens: 'rgba(255,160,170,.14)' } });
     S.addSprite('mitsuki', mitsukiSpec(), { scale: 1.12 }, { hair: '#a8d8ea', fringe: 'part', accent: '#b0e0ff' });
     S.addSprite('kawaki', kawakiSpec(), { scale: 1.2 }, { hair: '#1b1b22', fringe: 'spiky', accent: '#9a9ab0' });
   })();
@@ -1209,7 +1209,12 @@
     ctx.fillStyle = '#25232f'; ctx.fillRect(x - h, top, s, T);
     ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(x - h, top, s, T * .2);
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + h * .6, top, h * .4, T);
-    ctx.strokeStyle = '#05040a'; ctx.lineWidth = 3; ctx.strokeRect(x - h, top, s, T + Hh);
+    { const K = Kit(); K.tone(ctx, () => { ctx.beginPath(); ctx.rect(x - h, bottom - Hh, s, Hh); }, { size: 3.4, color: 'rgba(150,140,255,.35)' });
+      K.hatch(ctx, () => { ctx.beginPath(); ctx.rect(x + h * .55, top, h * .45, T); }, { gap: 5, angle: -.9, w: 1.2, color: 'rgba(0,0,0,.45)', x: x + h * .78, y: top + T / 2, r: T + h });
+      // white rim light on the upper-left edges, chipped corner notch
+      ctx.strokeStyle = 'rgba(235,232,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - h + 2, top + T - 2); ctx.lineTo(x - h + 2, top + 2); ctx.lineTo(x + h * .4, top + 2); ctx.stroke();
+      ctx.fillStyle = '#05040a'; ctx.beginPath(); ctx.moveTo(x + h, top); ctx.lineTo(x + h - s * .1, top); ctx.lineTo(x + h, top + s * .08); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = '#05040a'; ctx.lineWidth = Math.max(3, s * .022); ctx.strokeRect(x - h, top, s, T + Hh);
     ctx.strokeStyle = 'rgba(150,140,255,.7)'; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(x - h, top + T); ctx.lineTo(x + h, top + T); ctx.moveTo(x - h + 1.5, top + 1.5); ctx.lineTo(x + h - 1.5, top + 1.5); ctx.stroke();
     // Karma glyph glowing faintly on the top face
@@ -1426,7 +1431,9 @@
       (ctx, fx, time) => {
         const K = Kit(), L = liftH(), img = shurImg();
         fx.list.forEach((aa, i) => {
-          const dd = fx.age * fx.sp, ca = Math.cos(aa), sa = Math.sin(aa);
+          const dd = fx.age * fx.sp, ca = Math.cos(aa), sa = Math.sin(aa), ue = (dd - fx.len) / fx.sp;
+          // inked spark-star where each shuriken lands
+          if (ue >= 0) mPop(ctx, fx.x0 + ca * fx.len, fx.y0 + sa * fx.len - L, 26, ue, .28, (fx.seed | 0) + i * 13, { fill: '#eef6ff', ink: '#0a1630', spikes: 9, n: 12 });
           if (dd > fx.len + 40) return;
           const d = Math.min(dd, fx.len), x = fx.x0 + ca * d, y = fx.y0 + sa * d - L, al = 1 - win(dd, fx.len - 40, fx.len + 40);
           // trail of crackling blue
@@ -2047,6 +2054,7 @@
           drawCube(ctx, c.x, c.y, c.s, up - sink * c.s * .3, (u < 1 ? clamp01(u * 3) : t - c.fall < .35 ? 1 : .64) * fade, time, c.x * .01);
           if (u >= 1) {
             const tt = t - c.fall;
+            mPop(ctx, c.x, c.y - c.s * .3, Math.min(90, c.s * .32), tt, .3, (c.x * 3 + c.y) | 0, { fill: '#f2f0ff', ink: '#0c0a18', spikes: 13 });
             if (tt < .5) {
               ctx.globalCompositeOperation = 'lighter';
               Kit().fx.shockRing(ctx, c.x, c.y + c.s * .25, c.s * 1.3, tt * 2, 1 - tt * 2, '150,140,255');
@@ -2060,9 +2068,8 @@
               for (let i = 0; i < 6; i++) { const ph = (sink + hash(i + c.x)) % 1; ctx.fillRect(c.x + (hash(i * 3 + c.y) - .5) * c.s, c.y - c.s * .4 - ph * 60, 4, 4); }
             }
           } else {
-            // falling streak
-            ctx.strokeStyle = `rgba(150,140,255,${.4 * u})`; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(c.x - c.s * .4, c.y - c.s * .4 - up - 60); ctx.lineTo(c.x - c.s * .4, c.y - c.s * .4 - up - 200); ctx.moveTo(c.x + c.s * .4, c.y - c.s * .4 - up - 60); ctx.lineTo(c.x + c.s * .4, c.y - c.s * .4 - up - 200); ctx.stroke();
+            // falling: inked vertical speed streaks above the cube
+            Kit().dashLines(ctx, c.x, c.y - c.s * .6 - up, Math.PI / 2, 260, c.s * 1.1, 9, (c.x * 7) | 0, { w: 5, color: `rgba(12,10,22,${.75 * clamp01(u * 3)})` });
           }
         }
       }

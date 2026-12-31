@@ -1346,6 +1346,7 @@
           star(ctx, x + Math.cos(an) * d, y + Math.sin(an) * d * .5 - 20 - hash(i * 3 + seed) * r * .5, (4 + hash(i + seed) * 8) * tw * fade, `rgba(255,250,200,${fade})`);
         }
         ctx.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 14; i++) { const an = hash(i * 2.3 + seed) * TAU, d = r * (.2 + .95 * easeOut(u * 1.2 + hash(i * 5) * .2)); scaleFlake(ctx, x + Math.cos(an) * d, y + Math.sin(an) * d * .5 - 24 - hash(i * 7 + seed) * r * .45 + u * 30, 5 + hash(i + seed) * 4, u * 9 + i, fade); }
         break;
       }
     }
@@ -1517,8 +1518,9 @@
               K.stamp(ctx, sp, s.x + Math.cos(an) * s.r * .6 * (.4 + ph), s.y + Math.sin(an) * s.r * .3 - 16 - ph * 50, s.r * (.45 + ph * .35), bell(ph) * .75 * a, .8);
             }
           } else if (fx.el === 'powder') {
-            // dense glittering fog: the blinding scale powder
+            // dense glittering fog: the blinding scale powder, with inked scales drifting in it
             const pp = puffImg('jc:powder');
+            for (let i = 0; i < 3; i++) { const ph = frac(time * .5 + hash(sd + i * 5.7)), an = hash(sd + i * 3.1) * TAU + time * .4; scaleFlake(ctx, s.x + Math.cos(an) * s.r * .55, s.y + Math.sin(an) * s.r * .28 - 20 - ph * 50, 4 + hash(sd + i) * 3, time * 3 + i, bell(ph) * a); }
             for (let i = 0; i < 3; i++) {
               const ph = frac(time * .35 + hash(sd + i * 2.1)), an = hash(sd + i * 4.3) * TAU + time * .3;
               K.stamp(ctx, pp, s.x + Math.cos(an) * s.r * .5, s.y + Math.sin(an) * s.r * .25 - 24 - ph * 30, s.r * (.55 + ph * .3), bell(ph) * .7 * a, .75);
@@ -1562,6 +1564,7 @@
           const r = 8 + 10 * hash(i + fx.seed);
           ctx.globalAlpha = fade; ctx.drawImage(bubbleImg(), fx.x + Math.cos(an) * d - r, fx.y + Math.sin(an) * d - 30 * (1 - ph) - 20 - r, r * 2, r * 2); ctx.globalAlpha = 1;
         } else if (el === 'powder') {
+          for (let i = 0; i < 12; i++) { const ph = frac(i / 12 + fx.age * .9), d = front * ph, an = fx.a + (hash(i * 3.9 + fx.seed) - .5) * 1.8 * fx.h; scaleFlake(ctx, fx.x + Math.cos(an) * d, fx.y + Math.sin(an) * d - 30 - Math.sin(ph * 9 + i) * 10, 4 + 4 * hash(i + 2), fx.age * 10 + i, bell(ph)); }
           ctx.globalCompositeOperation = 'lighter';
           for (let i = 0; i < 16; i++) { const ph = frac(i / 16 + fx.age), d = front * ph, an = fx.a + (hash(i * 7.3 + fx.seed) - .5) * 1.9 * fx.h; star(ctx, fx.x + Math.cos(an) * d, fx.y + Math.sin(an) * d - 30, (3 + 5 * Math.abs(Math.sin(time * 11 + i))) * fade, 'rgba(255,255,210,.95)'); }
           ctx.globalCompositeOperation = 'source-over';
@@ -2067,6 +2070,15 @@
   }
   // manga projectile: ink streaks behind, an ink rim round a coloured body, a white-hot core.
   // o: {trail (px, 0 = none), disc (false = streaks + rim ring only, for shuriken/blades), rimW}
+  // Chōmei's scale powder: inked moth-scale flakes (pale leaf shapes with a vein) fluttering.
+  function scaleFlake(ctx, x, y, r, rot, a) {
+    if (a <= .02 || r < 1) return;
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= a; ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, .55 + .45 * Math.abs(Math.sin(rot * 3)));
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(0, -r * .7, r, 0); ctx.quadraticCurveTo(0, r * .7, -r, 0); ctx.closePath();
+    ctx.fillStyle = '#fff8c8'; ctx.fill(); ctx.lineWidth = Math.max(1, r * .18); ctx.strokeStyle = '#2a2a0c'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * .7, 0); ctx.lineTo(r * .7, 0); ctx.lineWidth = Math.max(.8, r * .1); ctx.strokeStyle = 'rgba(150,170,40,.9)'; ctx.stroke();
+    ctx.restore();
+  }
   function mBolt(ctx, x, y, ang, r, fill, seed, o) {
     const K = Kit(); if (!K) return; o = o || {};
     const c = Math.cos(ang), s = Math.sin(ang), tl = o.trail == null ? r * 6 : o.trail;

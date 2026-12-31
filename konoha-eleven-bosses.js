@@ -382,7 +382,7 @@
     A.addSprite('choji', SPEC.choji, { scale: 1.42, box: [-48, -92, 48, 8] }, { hair: '#a2422a', fringe: 'spiky', accent: '#e05a3a' });
     A.addSprite('ino', SPEC.ino, { scale: 1.22, box: [-44, -90, 40, 8] }, { hair: '#f8dc7a', fringe: 'part', accent: '#c58cf0', long: true });
     A.addSprite('kiba', SPEC.kiba, { scale: 1.24, box: [-42, -88, 40, 8] }, { hair: '#4a2e1e', fringe: 'spiky', accent: '#d03a2a' });
-    A.addSprite('shino', SPEC.shino, { scale: 1.26, box: [-42, -90, 42, 8] }, { hair: '#26262c', fringe: 'hood', accent: '#7a9a6a' });
+    A.addSprite('shino', SPEC.shino, { scale: 1.26, box: [-42, -90, 42, 8] }, { hair: '#26262c', fringe: 'hood', accent: '#7a9a6a', glasses: { color: '#101014', shape: 'round', lens: '#121216' } });
     A.addSprite('tenten', SPEC.tenten, { scale: 1.2, box: [-42, -88, 40, 8] }, { hair: '#5a3422', fringe: 'part', accent: '#e8687e' });
   })();
 

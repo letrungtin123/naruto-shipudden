@@ -1672,7 +1672,7 @@
         ctx.save(); half(); ctx.clip();
         if (side > 0) { ctx.fillStyle = '#3e3a4c'; ctx.beginPath(); ctx.ellipse(14, -70, 16, 34, .1, 0, TAU); ctx.fill(); }
         K.tone(ctx, () => { ctx.beginPath(); ctx.rect(-44, -20, 88, 30); }, { size: 3, color: 'rgba(200,190,230,.35)' });
-        if (side < 0) K.hatch(ctx, () => { ctx.beginPath(); ctx.rect(-44, -110, 20, 110); }, { gap: 4, angle: -1.2, w: 1, color: 'rgba(200,190,230,.25)' });
+        if (side < 0) K.hatch(ctx, () => { ctx.beginPath(); ctx.rect(-44, -110, 20, 110); }, { gap: 4, angle: -1.2, w: 1, color: 'rgba(200,190,230,.25)', x: -34, y: -55, r: 130 });
         ctx.restore();
         K.inkOutline(ctx, half, 3.4, { color: O }); }
       // carapace plates and a cold rim light

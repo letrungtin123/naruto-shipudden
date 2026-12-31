@@ -1252,11 +1252,29 @@
       if (Math.sin(mid) <= 0) continue;
       ctx.beginPath(); ctx.moveTo(P[i * 2], P[i * 2 + 1]); ctx.lineTo(P[j * 2], P[j * 2 + 1]); ctx.lineTo(P[j * 2], P[j * 2 + 1] - h); ctx.lineTo(P[i * 2], P[i * 2 + 1] - h); ctx.closePath();
       ctx.fillStyle = face; ctx.fill();
+      const qi = i, qj = j, facePath = () => { ctx.beginPath(); ctx.moveTo(P[qi * 2], P[qi * 2 + 1]); ctx.lineTo(P[qj * 2], P[qj * 2 + 1]); ctx.lineTo(P[qj * 2], P[qj * 2 + 1] - h); ctx.lineTo(P[qi * 2], P[qi * 2 + 1] - h); ctx.closePath(); };
+      // manga shading: lit face gets a fine screentone, the shadow face diagonal hatching
+      if (s > 30) {
+        if (Math.cos(mid) < 0) Kit().hatch(ctx, facePath, { gap: Math.max(4, s * .05), angle: -.95, w: 1.3, color: 'rgba(170,160,210,.3)', x, y: y - h / 2, r: s * 2.2 + h });
+        else Kit().tone(ctx, facePath, { size: Math.max(3, s * .035), alpha: .5, color: '#55506a' });
+      }
+      facePath();
       if (Math.cos(mid) < 0) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fill(); }
-      ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = edge; ctx.lineWidth = 2.5; ctx.stroke();
     }
     ctx.beginPath(); for (let i = 0; i < 4; i++) ctx.lineTo(P[i * 2], P[i * 2 + 1] - h); ctx.closePath();
     ctx.fillStyle = top; ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+    // heavy ink silhouette round the whole block
+    if (s > 20) {
+      let lo = 0, hi = 0; for (let i = 1; i < 4; i++) { if (P[i * 2] < P[lo * 2]) lo = i; if (P[i * 2] > P[hi * 2]) hi = i; }
+      let bt = 0; for (let i = 1; i < 4; i++) if (P[i * 2 + 1] > P[bt * 2 + 1]) bt = i;
+      let tp = 0; for (let i = 1; i < 4; i++) if (P[i * 2 + 1] < P[tp * 2 + 1]) tp = i;
+      ctx.beginPath(); ctx.moveTo(P[lo * 2], P[lo * 2 + 1] - h); ctx.lineTo(P[lo * 2], P[lo * 2 + 1]);
+      if (bt !== lo && bt !== hi) ctx.lineTo(P[bt * 2], P[bt * 2 + 1]);
+      ctx.lineTo(P[hi * 2], P[hi * 2 + 1]); ctx.lineTo(P[hi * 2], P[hi * 2 + 1] - h);
+      if (tp !== lo && tp !== hi) ctx.lineTo(P[tp * 2], P[tp * 2 + 1] - h);
+      ctx.closePath(); ctx.strokeStyle = '#08060c'; ctx.lineWidth = Math.max(3, s * .045); ctx.stroke();
+    }
     ctx.globalAlpha = 1;
   }
   // Daikokuten cube: black faces, gold rim, gold seal rings on top and a Karma glyph on the faces.
@@ -1407,8 +1425,7 @@
       if (k < 1) {
         const drop = (1 - k) * 600;
         blackCube(ctx, it.x, it.y - drop, it.s, it.rot, 1, it.s * 1.6);
-        ctx.strokeStyle = 'rgba(255,230,180,.5)'; ctx.lineWidth = 3;
-        ctx.beginPath(); for (let i = 0; i < 4; i++) { const ox = (i - 1.5) * it.s * .5; ctx.moveTo(it.x + ox, it.y - drop - it.s * 1.8); ctx.lineTo(it.x + ox, it.y - drop - it.s * 1.8 - 150); } ctx.stroke();
+        K.dashLines(ctx, it.x, it.y - drop - it.s * 1.9, Math.PI / 2, 220, it.s * 2.2, 8, (it.rot * 97) | 0, { w: 4, color: 'rgba(8,6,12,.75)' });
       }
       if (u > 0 && u < .25) lighter(ctx, () => K.glow(ctx, it.x, it.y - 30, 170, '255,220,150', .7 * (1 - u / .25), true));
       if (u > 0 && u < .8) K.fx.shockRing(ctx, it.x, it.y, 210, u / .8, 1 - u / .8, '240,200,120');
@@ -1444,10 +1461,9 @@
       const k = Math.min(1, easeIn(fx.age / fx.fall)), drop = (1 - k) * 200;
       blackCube(ctx, fx.x, fx.y - drop + S * .3, S, .3, 1, S * 1.2);
       lighter(ctx, () => {
-        ctx.strokeStyle = 'rgba(255,220,150,.5)'; ctx.lineWidth = 4;
-        ctx.beginPath(); for (let i = 0; i < 8; i++) { const ox = (i - 3.5) * S * .28; ctx.moveTo(fx.x + ox, fx.y - drop - S * 1.7); ctx.lineTo(fx.x + ox, fx.y - drop - S * 1.7 - 200 - hash(i) * 120); } ctx.stroke();
         K.glow(ctx, fx.x, fx.y - drop - S * .5, S * 1.6, '255,190,90', .25);
       });
+      K.dashLines(ctx, fx.x, fx.y - drop - S * 1.8, Math.PI / 2, 320, S * 2.4, 12, fx.seed | 0, { w: 6, color: 'rgba(8,6,12,.75)' });
     } else {
       const u = fx.age - fx.fall;
       if (u < .3) lighter(ctx, () => K.glow(ctx, fx.x, fx.y - 60, fx.R * 1.9, '255,230,170', 1 - u / .3, true));
@@ -1632,6 +1648,7 @@
     if (u < 1) { K.fx.windDome(ctx, fx.x, fx.y, fx.R, u, 1 - u, time, false); K.fx.shockRing(ctx, fx.x, fx.y, fx.R * 1.4, u * 1.2, 1 - u, '140,200,255'); }
     if (fx.age < .25) { ctx.save(); ctx.translate(fx.x, fx.y - 50); K.fx.rasenganOrb(ctx, 70 * (1 + fx.age * 2), time, 1 - fx.age / .25); ctx.restore(); }
     dustBurst(ctx, fx.x, fx.y, fx.R, fx.age, fx.seed, 'dust', 12);
+    mBeamEnd(ctx, fx.x, fx.y - 50, fx.R * .5, fx.age, .4, fx.seed | 0, { fill: '#eef8ff', ink: '#0a1428', spiral: true, spikes: 16 });
   }
   function kblastG(ctx, fx) { craterG(ctx, fx.x, fx.y, fx.R * .75, 1 - win(fx.age, 1, 1.6), fx.seed); }
   function kneedlesO(ctx, fx, time) {
@@ -2012,6 +2029,7 @@
       });
       for (let k = 1; k <= 3; k++) { const dd = fx.len * k / 3.4, v = u - .06 * k; if (v > 0) dustBurst(ctx, fx.x + c * dd, fx.y + s * dd, 150, v, fx.seed + k * 5, 'dust', 9); }
       const te = u - fx.len / 4200;
+      mBeamEnd(ctx, fx.x + c * fx.len, fx.y + s * fx.len - L * .5, 120, te, .4, (fx.seed | 0) + 2, { fill: '#eaf6ff', ink: '#06101e', slash: fx.a + Math.PI / 2, spikes: 15 });
       if (te > 0 && te < 1.2) { K.fx.shockRing(ctx, fx.x + c * fx.len, fx.y + s * fx.len, 320, te / 1.2, 1 - te / 1.2, '120,200,255'); dustBurst(ctx, fx.x + c * fx.len, fx.y + s * fx.len, 240, te, fx.seed + 3, 'smoke', 12); }
       // blue sparks crackling in the split ground
       const a2 = 1 - win(fx.age, fx.dur - .8, fx.dur);
@@ -2115,6 +2133,25 @@
   }
 
   // Manga impact accent: a jagged white "BAM" star with focus lines, fading over dur.
+  // Beam-end impact: inked starburst + spiral ink arms (Rasengan) or a split slash (blade).
+  function mBeamEnd(ctx, x, y, r, u, dur, seed, o) {
+    if (!(u >= 0 && u < dur)) return;
+    const K = Kit(), e = 1 - u / dur; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    K.speedLines(ctx, x, y, r * .9, r * 2.8, 28, seed, { alpha: .6 * e, w: .02, color: o.lines || 'rgba(10,16,30,.9)' });
+    ctx.globalAlpha *= Math.min(1, e * 2);
+    K.burst(ctx, x, y, r * (.8 + .5 * (u / dur)), seed + 5, { fill: o.fill || '#ffffff', ink: o.ink || '#0a1020', lw: Math.max(2.5, r * .06), spikes: o.spikes || 14 });
+    if (o.spiral) for (let k = 0; k < 4; k++) {
+      const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, an = k * Math.PI / 2 + t * 3.2 + u * 9, rr = r * (.15 + .85 * t); pts.push([x + Math.cos(an) * rr, y + Math.sin(an) * rr * .7]); }
+      K.inkStroke(ctx, pts, Math.max(3, r * .09), { color: o.ink || '#0a1020', taper0: .2, taper1: 0 });
+    }
+    if (o.slash) {
+      const c = Math.cos(o.slash), s2 = Math.sin(o.slash), L = r * 1.9 * Math.min(1, u / (dur * .25) + .2);
+      K.inkStroke(ctx, [[x - c * L, y - s2 * L], [x, y], [x + c * L, y + s2 * L]], Math.max(4, r * .12), { color: o.ink || '#0a1020', taper0: 0, taper1: 0 });
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.5, r * .04); ctx.beginPath(); ctx.moveTo(x - c * L * .8, y - s2 * L * .8); ctx.lineTo(x + c * L * .8, y + s2 * L * .8); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function mPop(ctx, x, y, r, u, dur, seed, o) {
     if (!(u >= 0 && u < dur)) return;
     const K = Kit(), e = 1 - u / dur; o = o || {};

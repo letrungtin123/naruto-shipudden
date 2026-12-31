@@ -1683,6 +1683,13 @@
     const K = Kit(), rise = easeOut(fx.age / .32), fall = win(fx.age, fx.dur - .7, fx.dur), s = fx.s;
     const W = 300 * s, H = 280 * s * rise, sink = fall * H * .6;
     if (H < 3) return;
+    // the gate bursts out of the ground: an inked starburst behind it and upward speed dashes
+    if (fx.age < .42) {
+      const e = 1 - fx.age / .42, sd = (fx.x * 3 + fx.y) | 0;
+      K.speedLines(ctx, fx.x, fx.y - H * .45, W * .5, W * 1.4, 22, sd, { alpha: .32 * e, w: .016, color: '#1c0c24' });
+      ctx.save(); ctx.globalAlpha *= Math.min(1, e * 2); K.burst(ctx, fx.x, fx.y - H * .45, W * (.5 + .2 * (1 - e)), sd + 2, { fill: '#fbf0ff', ink: '#1c0c24', lw: 5, spikes: 16 }); ctx.restore();
+      if (fx.age < .3) K.dashLines(ctx, fx.x, fx.y - H - 20, -Math.PI / 2, 160, W * .9, 9, sd + 5, { w: 4, color: `rgba(28,12,36,${.75 * e})` });
+    }
     ctx.save();
     ctx.beginPath(); ctx.rect(fx.x - W, fx.y - 600, W * 2, 600 + 8); ctx.clip();
     ctx.globalAlpha = 1 - fall * .7;
@@ -2258,6 +2265,26 @@
     ctx.quadraticCurveTo(front ? x - R * 1.05 : x + R * 1.05, crownY + H * .1, x, crownY);
     ctx.quadraticCurveTo(front ? x + R * 1.05 : x - R * 1.05, crownY + H * .1, front ? x + R : x - R, y - 10);
     ctx.fill();
+    // manga stonework: screentone on the inner (back) wall, stone courses with staggered joints on both halves
+    const shell = () => { ctx.beginPath(); ctx.ellipse(x, y - 10, R, ry, 0, a0, a1, false); ctx.quadraticCurveTo(front ? x - R * 1.05 : x + R * 1.05, crownY + H * .1, x, crownY); ctx.quadraticCurveTo(front ? x + R * 1.05 : x - R * 1.05, crownY + H * .1, front ? x + R : x - R, y - 10); };
+    if (!front) K.tone(ctx, shell, { size: 4, alpha: .4, color: '#2a180c' });
+    ctx.lineCap = 'round';
+    if (front) { ctx.save(); shell(); ctx.clip(); }
+    if (front) for (let j = 1; j <= 4; j++) {
+      const v = j / 5, k = Math.sqrt(1 - v * v * .92), yy = y - 10 - H * (v * .9 + .05 * v * v), rx = R * k * (1 - v * .08), rry = ry * k;
+      ctx.strokeStyle = front ? 'rgba(42,26,14,.5)' : 'rgba(42,26,14,.6)'; ctx.lineWidth = front ? 2.4 : 2;
+      ctx.beginPath(); ctx.ellipse(x, yy, rx, rry, 0, a0, a1); ctx.stroke();
+      // joints between this course and the one below
+      const n = 10 - j, yb = y - 10 - H * ((j - 1) / 5 * .9), kb = Math.sqrt(1 - ((j - 1) / 5) ** 2 * .92);
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const an = a0 + (a1 - a0) * (i + (j % 2 ? .3 : .75)) / n, c = Math.cos(an), sn = Math.sin(an);
+        ctx.moveTo(x + c * rx, yy + sn * rry); ctx.lineTo(x + c * R * kb * (1 - (j - 1) / 5 * .08), yb + sn * ry * kb);
+      }
+      ctx.stroke();
+    }
+    if (front) ctx.restore();
+    if (front) { ctx.strokeStyle = 'rgba(30,18,10,.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x - R, y - 10); ctx.quadraticCurveTo(x - R * 1.05, crownY + H * .1, x, crownY); ctx.quadraticCurveTo(x + R * 1.05, crownY + H * .1, x + R, y - 10); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(40,24,14,.55)'; ctx.lineWidth = 3;
     for (let i = 0; i <= 8; i++) {
       const an = a0 + (a1 - a0) * i / 8, bx = x + Math.cos(an) * R, by = y - 10 + Math.sin(an) * ry;

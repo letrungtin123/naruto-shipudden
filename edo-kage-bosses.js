@@ -1618,16 +1618,24 @@
     if (close) cracks(ctx, fx.x, fx.y, PYR_R * 1.5 * easeOut((fx.age - PYR_CLOSE) * 4), 12, fx.seed, fade, 3);
     void time;
   }
-  function pyrFace(ctx, p0, p1, tip, col, alpha) {
+  function pyrFace(ctx, p0, p1, tip, col, alpha, shade) {
     ctx.globalAlpha = alpha;
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(tip[0], tip[1]); ctx.closePath(); ctx.fill();
+    const tri = () => { ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(tip[0], tip[1]); ctx.closePath(); };
+    tri(); ctx.fill();
+    // manga shading: shadow faces hatched, the lit face toned with a hard white glint along its edge
+    const K = Kit(), span = Math.hypot(p1[0] - tip[0], p1[1] - tip[1]) + Math.hypot(p0[0] - p1[0], p0[1] - p1[1]);
+    if (shade) K.hatch(ctx, tri, { gap: 6, angle: -1.05, w: 1.4, color: 'rgba(60,34,0,.45)', x: (p0[0] + p1[0] + tip[0]) / 3, y: (p0[1] + p1[1] + tip[1]) / 3, r: span * .7 });
+    else {
+      K.tone(ctx, tri, { size: 4, alpha: .35, color: '#8a5a10' });
+      ctx.strokeStyle = 'rgba(255,252,230,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(lerp(p1[0], tip[0], .08) + 4, lerp(p1[1], tip[1], .08)); ctx.lineTo(lerp(p1[0], tip[0], .9) + 3, lerp(p1[1], tip[1], .9)); ctx.stroke();
+    }
     ctx.strokeStyle = 'rgba(110,70,10,.45)'; ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let t = .2; t < 1; t += .2) { ctx.moveTo(lerp(p0[0], tip[0], t), lerp(p0[1], tip[1], t)); ctx.lineTo(lerp(p1[0], tip[0], t), lerp(p1[1], tip[1], t)); }
     ctx.stroke();
-    ctx.strokeStyle = '#4a3006'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(tip[0], tip[1]); ctx.closePath(); ctx.stroke();
+    ctx.strokeStyle = '#2a1802'; ctx.lineWidth = 4.5; ctx.lineJoin = 'round';
+    tri(); ctx.stroke();
     ctx.globalAlpha = 1;
   }
   function pyrO(ctx, fx, time) {
@@ -1642,8 +1650,8 @@
     const rise = easeOut(fx.age / .25);
     const sq = (p) => [p[0], lerp(g.cy, p[1], 1)];
     // back walls (only seen while open), then the front two
-    if (e < .98) { pyrFace(ctx, sq(g.L), sq(g.B), tipOf(g.L, g.B), '#8a6420', alpha * rise); pyrFace(ctx, sq(g.B), sq(g.Rt), tipOf(g.B, g.Rt), '#7a5618', alpha * rise); }
-    pyrFace(ctx, sq(g.Rt), sq(g.F), tipOf(g.Rt, g.F), '#b8862a', alpha * rise);
+    if (e < .98) { pyrFace(ctx, sq(g.L), sq(g.B), tipOf(g.L, g.B), '#8a6420', alpha * rise, 1); pyrFace(ctx, sq(g.B), sq(g.Rt), tipOf(g.B, g.Rt), '#7a5618', alpha * rise, 1); }
+    pyrFace(ctx, sq(g.Rt), sq(g.F), tipOf(g.Rt, g.F), '#b8862a', alpha * rise, 1);
     pyrFace(ctx, sq(g.F), sq(g.L), tipOf(g.F, g.L), '#eec254', alpha * rise);
     // gold dust trickling down the faces and glinting
     ctx.globalCompositeOperation = 'lighter';
@@ -1655,7 +1663,7 @@
     ctx.globalCompositeOperation = 'source-over';
     const v = fx.age - PYR_CLOSE;
     if (v > 0 && v < 1.1) {
-      K.fx.shockRing(ctx, fx.x, fx.y, PYR_R * 1.5, v / 1.1, 1 - v / 1.1, '255,214,100'); mPop(ctx, fx.x, (fx.y) - 46, 60, (v) / (1.1) * .9, .3, ((fx.x) + (fx.y) * 3) | 0);
+      K.fx.shockRing(ctx, fx.x, fx.y, PYR_R * 1.5, v / 1.1, 1 - v / 1.1, '255,214,100'); mPop(ctx, fx.x, g.A[1] + 30, 110, v, .34, ((fx.x) + (fx.y) * 3) | 0, { fill: '#fff8e0', ink: '#2a1802', spikes: 16, n: 30 });
       dustRing(ctx, fx.x, fx.y, PYR_R * (.9 + easeOut(v) * .5), 16, 30 + v * 30, .9 * (1 - win(v, .4, 1.1)), fx.seed, 6 + v * 20, gp);
       ctx.globalCompositeOperation = 'lighter';
       K.glow(ctx, g.A[0], g.A[1], 120, '255,236,160', .7 * (1 - v / 1.1), true);

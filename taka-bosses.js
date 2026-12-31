@@ -417,7 +417,7 @@
     const box = [-46, -90, 52, 16];
     A.addSprite('suigetsu', suigetsuSpec(), { scale: 1.32, box }, { hair: '#e2eaf4', fringe: 'spiky', accent: '#7ad0e8' });
     A.addSprite('jugo', jugoSpec(), { scale: 1.5, box: [-44, -90, 46, 10] }, { hair: '#f0862a', fringe: 'spiky', accent: '#ff9a3a' });
-    A.addSprite('karin', karinSpec(), { scale: 1.24, box: [-44, -90, 44, 10] }, { hair: '#d42c38', fringe: 'part', accent: '#e03a4a', long: true });
+    A.addSprite('karin', karinSpec(), { scale: 1.24, box: [-44, -90, 44, 10] }, { hair: '#d42c38', fringe: 'part', accent: '#e03a4a', long: true, glasses: { color: '#1a181e' } });
     A.addSprite('mifune', mifuneSpec(), { scale: 1.36, box: [-46, -90, 50, 10] }, { hair: '#cfd1d6', fringe: 'part', accent: '#c0c8d8', long: true, marks: ['wrinkles'] });
   })();
 
@@ -1546,18 +1546,23 @@
         // the water Kubikiribōchō
         const P = (along, side) => [hx + u[0] * along + n[0] * side, hy + u[1] * along + n[1] * side];
         const pts = [P(10, -W * .42), P(Lb - 120, -W * .46), P(Lb - 120, -W * .46)];
-        ctx.beginPath();
-        let q = P(10, -W * .42); ctx.moveTo(q[0], q[1]);
-        q = P(Lb - 150, -W * .48); ctx.lineTo(q[0], q[1]);
-        // spine notch
-        const nc = P(Lb - 110, -W * .48); ctx.arc(nc[0], nc[1], W * .2, th + Math.PI, th, f > 0 ? true : false);
-        q = P(Lb, -W * .48); ctx.lineTo(q[0], q[1]); q = P(Lb, W * .3); ctx.lineTo(q[0], q[1]); q = P(Lb - 30, W * .56); ctx.lineTo(q[0], q[1]);
-        q = P(10, W * .5); ctx.lineTo(q[0], q[1]); ctx.closePath();
-        const hc = P(Lb - 60, 0); ctx.moveTo(hc[0] + W * .17, hc[1]); ctx.arc(hc[0], hc[1], W * .17, 0, TAU, true);
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = `rgba(10,40,80,${.8 * a})`; ctx.lineWidth = 8; ctx.stroke();
-        ctx.fillStyle = `rgba(78,176,242,${.8 * a})`; ctx.fill('evenodd');
-        ctx.strokeStyle = `rgba(200,240,255,${.8 * a})`; ctx.lineWidth = 3; ctx.stroke();
+        const bladePath = () => {
+          ctx.beginPath();
+          let q = P(10, -W * .42); ctx.moveTo(q[0], q[1]);
+          q = P(Lb - 150, -W * .48); ctx.lineTo(q[0], q[1]);
+          // spine notch
+          const nc = P(Lb - 110, -W * .48); ctx.arc(nc[0], nc[1], W * .2, th + Math.PI, th, f > 0 ? true : false);
+          q = P(Lb, -W * .48); ctx.lineTo(q[0], q[1]); q = P(Lb, W * .3); ctx.lineTo(q[0], q[1]); q = P(Lb - 30, W * .56); ctx.lineTo(q[0], q[1]);
+          q = P(10, W * .5); ctx.lineTo(q[0], q[1]); ctx.closePath();
+          const hc = P(Lb - 60, 0); ctx.moveTo(hc[0] + W * .17, hc[1]); ctx.arc(hc[0], hc[1], W * .17, 0, TAU, true);
+        };
+        // swing: inked motion dashes sweeping behind the falling blade
+        if (s > .05 && s < 1) { const mid = P(Lb * .6, 0); K.dashLines(ctx, mid[0], mid[1], th + f * Math.PI / 2, 260, Lb * .7, 10, fx.seed | 0, { w: 5, color: `rgba(6,24,46,${.7 * a})` }); }
+        bladePath(); ctx.lineJoin = 'round';
+        ctx.strokeStyle = `rgba(6,24,46,${.95 * a})`; ctx.lineWidth = 11; ctx.stroke();
+        ctx.fillStyle = `rgba(78,176,242,${.85 * a})`; ctx.fill('evenodd');
+        ctx.save(); ctx.globalAlpha *= a; K.tone(ctx, () => { bladePath(); }, { size: 6, alpha: .3, color: '#0a3a6a' }); ctx.restore();
+        bladePath(); ctx.strokeStyle = `rgba(200,240,255,${.8 * a})`; ctx.lineWidth = 3; ctx.stroke();
         // edge gleam and inner streaks
         const e0 = P(20, W * .42), e1 = P(Lb - 40, W * .46);
         ctx.strokeStyle = `rgba(255,255,255,${.9 * a})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(e0[0], e0[1]); ctx.lineTo(e1[0], e1[1]); ctx.stroke();
@@ -1571,6 +1576,12 @@
         for (let i = 0; i < 8; i++) { const al = (hash(i + fx.seed) * .9 + .05) * Lb, p0 = P(al, W * .5), dl = 20 + ((time * 200 + i * 37) % 70); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p0[0], p0[1] + dl); }
         ctx.stroke();
         for (let i = 0; i < 6; i++) { const al = (i + .5) / 6 * Lb, p0 = P(al, -W * .48); K.stamp(ctx, wp, p0[0], p0[1], 16 + 8 * hash(i + fx.seed), .75 * a, .9); }
+        if (fx.age > .98 && fx.age < 1.36) {
+          // the cleave lands: inked starburst at the tip + focus lines
+          const ue = (fx.age - .98) / .38, tx = fx.x + ca * fx.L, ty = fx.y + sa * fx.L - 30;
+          K.speedLines(ctx, tx, ty, 120, 420, 30, (fx.seed | 0) + 4, { alpha: .5 * (1 - ue), w: .016, color: '#06182e' });
+          ctx.save(); ctx.globalAlpha *= Math.min(1, (1 - ue) * 2.2); K.burst(ctx, tx, ty, 120 + 70 * ue, (fx.seed | 0) + 7, { fill: '#effaff', ink: '#06182e', lw: 5, spikes: 15 }); ctx.restore();
+        }
         if (fx.age > .98 && fx.age < 1.3) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, fx.x + ca * fx.L * .5, fx.y + sa * fx.L * .5 - 20, 320, '150,220,255', (1 - win(fx.age, 1, 1.3)) * .7, true, .6); ctx.globalCompositeOperation = 'source-over'; }
       }
     ],
@@ -2009,6 +2020,16 @@
     if (ar.k === 'hammer') {
       const up = [sx - f * 30, sy - 110], dn = [ar.x, ar.y - 16], s = easeIn(win(t, .14, .24));
       ex = up[0] + (dn[0] - up[0]) * s; ey = up[1] + (dn[1] - up[1]) * s; size = 44 * grow;
+      // the swing: inked motion dashes trailing the fist; the smash: focus lines + starburst
+      if (t > .12 && t < .26) K.dashLines(ctx, ex, ey, Math.atan2(dn[1] - up[1], dn[0] - up[0]), 170, 90, 7, ((ar.x * 3 + ar.y) | 0) % 97, { w: 4, color: 'rgba(30,18,12,.8)' });
+      const it = t - .24;
+      if (it > 0 && it < .34) {
+        const e = 1 - it / .34, sd = (ar.x * 7 + ar.y) | 0;
+        K.speedLines(ctx, ar.x, ar.y - 30, 90, 300, 26, sd, { alpha: .5 * e, w: .018, color: '#1e120c' });
+        ctx.save(); ctx.globalAlpha *= Math.min(1, e * 2.2);
+        K.burst(ctx, ar.x, ar.y - 26, 80 + 50 * (1 - e), sd + 3, { fill: '#fff2e0', ink: '#1e120c', lw: 4.5, spikes: 13 });
+        ctx.restore();
+      }
     } else if (ar.k === 'ult') {
       const s = st.jump ? easeIn(win(st.jump.t, .82, 1)) : 1;
       ex = sx + ca * 40 * (1 - s) - f * 30 * (1 - s); ey = sy - 70 * (1 - s) + (z.y - 10 - sy) * s; size = 50 * grow;

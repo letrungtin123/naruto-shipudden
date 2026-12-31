@@ -1722,8 +1722,12 @@
       if (ia > .8) continue;
       if (ia < .1) {
         const k = ia / .1, x = ax + (h[0] - ax) * (.6 + .4 * k), y = ay + (h[1] - 40 - ay) * (.6 + .4 * k), a = Math.atan2(h[1] - ay, h[0] - ax);
-        ctx.strokeStyle = 'rgba(120,50,0,.4)'; ctx.lineWidth = 18; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax + (h[0] - ax) * .45, ay + (h[1] - ay) * .45); ctx.lineTo(x, y); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,210,120,.75)'; ctx.lineWidth = 8; ctx.stroke();
+        // inked chakra arm: dark outline, gold body, hot core, with motion dashes behind
+        ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax + (h[0] - ax) * .45, ay + (h[1] - ay) * .45); ctx.lineTo(x, y);
+        ctx.strokeStyle = '#3a1800'; ctx.lineWidth = 26; ctx.stroke();
+        ctx.strokeStyle = '#ffc860'; ctx.lineWidth = 19; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,250,220,.9)'; ctx.lineWidth = 6; ctx.stroke();
+        K.dashLines(ctx, x, y, a, 150, 70, 5, (h[3] * 13 + fx.seed) | 0, { w: 3, color: 'rgba(58,24,0,.7)' });
         spriteAt(ctx, img, x, y, 84, 84, a, 1);
         continue;
       }
@@ -1731,6 +1735,7 @@
       ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, h[0], h[1] - 20, 110 * (1 - e * .5), '255,190,90', 1 - e, true); ctx.globalCompositeOperation = 'source-over';
       if (e < .4) spriteAt(ctx, img, h[0], h[1] - 40, 84, 84, Math.atan2(h[1] - ay, h[0] - ax), 1 - e / .4);
       inkRing(ctx, h[0], h[1], 30 + 100 * easeOut(e), 1 - e, 4, '80,30,0', '255,200,110');
+      if (e < .35) { ctx.save(); ctx.globalAlpha *= 1 - e / .35; K.speedLines(ctx, h[0], h[1] - 30, 50, 130, 14, (h[3] * 7 + fx.seed) | 0, { alpha: .55, w: .02, color: '#3a1800' }); K.burst(ctx, h[0], h[1] - 30, 46 + 30 * e, (h[3] * 5 + fx.seed) | 0, { fill: '#fff6dc', ink: '#3a1800', lw: 3.5, spikes: 11 }); ctx.restore(); }
       dustRing(ctx, h[0], h[1], 60 + 40 * e, 5, 24, 1 - e, h[3] + fx.seed, 10);
     }
     const a = fx.age - fx.T - .12;
@@ -1744,6 +1749,7 @@
         ctx.globalCompositeOperation = 'lighter';
         K.glow(ctx, fx.x, fx.y - 60, 420 * (.5 + e), '255,214,140', f, true);
         ctx.globalCompositeOperation = 'source-over';
+        if (a < .45) { ctx.save(); ctx.globalAlpha *= Math.min(1, (1 - a / .45) * 2); K.speedLines(ctx, fx.x, fx.y - 60, 170, 480, 30, fx.seed | 0, { alpha: .36, w: .016, color: '#3a1800' }); K.burst(ctx, fx.x, fx.y - 50, 150 + 90 * a, (fx.seed | 0) + 9, { fill: '#fff6dc', ink: '#3a1800', lw: 6, spikes: 18 }); ctx.restore(); }
         if (a < .4) for (const sd of [-1, 1]) spriteAt(ctx, img, fx.x + sd * 28, fx.y - 60, 190, 190, Math.PI / 2 + sd * .3, 1 - a / .4);
         for (let i = 0; i < 3; i++) { const q = clamp01((a - i * .12) / .8); if (q > 0 && q < 1) K.fx.shockRing(ctx, fx.x, fx.y, ASU_R * (1 + i * .12), q, 1 - q, i === 1 ? '255,240,200' : '255,170,70'); }
         K.fx.debris(ctx, fx.x, fx.y, ASU_R * .8, a * .9, fx.seed, '#4a3a2c', 18);

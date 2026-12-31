@@ -495,7 +495,7 @@
           api.knockback(z, 260, 150, 0);
           api.world(z.x, z.y, 210, D * 3, 'crater');
           api.shake(18);
-          addFx(st, { kind: 'crater', x: R(z.x), y: R(z.y), r: 250, dur: 3.4 });
+          addFx(st, { kind: 'crater', x: R(z.x), y: R(z.y), r: 250, dur: 3.4, fist: 1 });
         });
         st.hold = .9;
         break;
@@ -578,7 +578,7 @@
           api.strike(x0, y0, 250, D * 3.4, null, 'crater', true);
           api.world(x0, y0, 260, D * 4, 'crater');
           api.shake(30);
-          addFx(st, { kind: 'crater', x: R(x0), y: R(y0), r: 560, dur: 5, big: 1 });
+          addFx(st, { kind: 'crater', x: R(x0), y: R(y0), r: 560, dur: 5, big: 1, fist: 1 });
           [[250, 400, .16], [400, 560, .36]].forEach(([r0, r1v, t], i) => later(st, t, api => {
             ringPts(x0, y0, (r0 + r1v) / 2, 14, (r1v - r0) * .62 + 30).forEach(q => api.strike(q.x, q.y, q.r, D * 1.6, null, null, true));
             for (let j = 0; j < 4; j++) { const an = j * TAU / 4 + i; api.world(x0 + Math.cos(an) * r1v * .8, y0 + Math.sin(an) * r1v * .8, 140, D * 2.6, 'earth', an); }
@@ -978,6 +978,19 @@
 
   // ================================================================== cached art
   const spr = (key, w, h, paint) => Kit().sprite('rk:' + key, w, h, paint);
+  // Sakura's chakra-charged fist slamming straight down (cached, drawn at impact).
+  function okaFist() {
+    return spr('okaFistM', 260, 260, g => {
+      const K = Kit();
+      K.hand(g, 130, 22, 150, Math.PI / 2, { pose: 'fist', fill: '#ffe0d0', ink: '#2a0c18', lite: 'rgba(255,255,255,.7)', shade: 'rgba(230,90,150,.35)', lw: 6 });
+      // pink chakra aura rim + motion streaks above the wrist
+      g.globalCompositeOperation = 'destination-over';
+      K.hand(g, 130, 22, 150, Math.PI / 2, { pose: 'fist', fill: 'rgba(255,120,180,.55)', ink: 'rgba(255,120,180,.55)', lite: 'rgba(0,0,0,0)', shade: 'rgba(0,0,0,0)', lw: 26 });
+      g.globalCompositeOperation = 'source-over';
+      g.strokeStyle = '#2a0c18'; g.lineCap = 'round';
+      for (let i = 0; i < 7; i++) { const x = 70 + i * 20, L = 30 + (i * 37 % 23); g.lineWidth = 3 - (i % 2); g.beginPath(); g.moveTo(x, 2); g.lineTo(x, 2 + L * .5); g.stroke(); }
+    });
+  }
   // The Hyūga trigram circle (Hakke): outer ring with the eight trigrams, the 64-palm grid and a yin-yang.
   const TRIGRAMS = ['111', '110', '101', '100', '011', '010', '001', '000'];
   function trigramImg(col) {
@@ -1403,6 +1416,20 @@
       ctx.globalCompositeOperation = 'source-over';
       // flying chunks and the big slabs tossed up
       if (t < 1.3) K.fx.debris(ctx, f.x, f.y, r * 1.1, t / 1.3, f.seed, '#4a3426', f.big ? 22 : 12);
+      // manga impact frame: focus lines, an inked starburst, and (Ōka / Byakugō) the giant chakra fist
+      if (t < .5) {
+        const e2 = 1 - t / .5, sd = (f.x * 3 + f.y) | 0, rr = Math.min(r, 300);
+        K.speedLines(ctx, f.x, f.y - rr * .2, rr * .75, rr * 1.9, f.big ? 30 : 22, sd, { alpha: .4 * e2, w: .014, color: '#2a0c18' });
+        ctx.save(); ctx.globalAlpha *= Math.min(1, e2 * 2.2);
+        K.burst(ctx, f.x, f.y - rr * .15, rr * (.42 + .25 * t / .5), sd + 3, { fill: '#fff4f8', ink: '#2a0c18', lw: Math.max(3, rr * .025), spikes: f.big ? 18 : 14 });
+        ctx.restore();
+      }
+      if (f.fist && t < .6) {
+        const k = easeOut(Math.min(1, t / .07)), fa = 1 - win(t, .3, .6), S = Math.min(r, 300) * (f.big ? 1.1 : .95);
+        ctx.save(); ctx.globalAlpha *= fa;
+        ctx.drawImage(okaFist(), f.x - S * .5, f.y - S * 1.02 - (1 - k) * 90 + Math.sin(t * 90) * 3 * (1 - t / .6), S, S);
+        ctx.restore();
+      }
       const n = f.big ? 10 : f.small ? 3 : 6;
       for (let i = 0; i < n; i++) {
         const tt = clamp01((t - hash(i + f.seed) * .1) / 1.1); if (tt <= 0 || tt >= 1) continue;

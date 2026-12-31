@@ -4,7 +4,10 @@
  *   - bloom: bright, hot pixels (jutsu cores, fire, lightning) bleed light the way anime
  *     compositing glows them (bright-pass + dual-Kawase blur pyramid),
  *   - shockwaves: rings that refract the frame outward from big impacts,
- *   - chromatic aberration on heavy hits, and a light anime grade (contrast, saturation, vignette).
+ *   - chromatic aberration on heavy hits, and a light anime grade (contrast, saturation, vignette),
+ *   - a manga grade folded into the same composite pass (no extra pass): Sobel ink lines on strong
+ *     edges, a cel-like S-curve, warm paper highlights / warm ink blacks, faint paper grain and a
+ *     low-strength halftone dot screen in deep shadows. Toggled with K (saved in localStorage).
  * If WebGL2 is unavailable the overlay is never created and the 2D canvas shows as before. */
 (() => {
   'use strict';
@@ -68,8 +71,11 @@ uniform sampler2D scene, bloom;
 uniform vec2 res;                  // CSS pixel size of the view
 uniform vec4 shock[${MAX_SHOCKS}];  // x, y (CSS px, y up), ring radius, strength
 uniform float shockW[${MAX_SHOCKS}];
-uniform float bloomK, ca, sat, con, vig, flash;
+uniform float bloomK, ca, sat, con, vig, flash, manga;
 uniform vec3 flashC;
+float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+float lumAt(vec2 q){ return lum(texture(scene, q).rgb); }
+float hash(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec2 p = uv * res, off = vec2(0.);
   float glint = 0.;
@@ -90,8 +96,43 @@ void main(){
   c.r = texture(scene, suv + dir * k).r;
   c.g = texture(scene, suv).g;
   c.b = texture(scene, suv - dir * k).b;
+  vec2 p0 = p;
+  if (manga > 0.) {
+    // Ink: Sobel on luminance one CSS pixel out. Lines land on the darker side of an edge and
+    // skip near-clipped VFX cores so glows stay clean.
+    vec2 e = 1. / res;
+    float tl = lumAt(suv + vec2(-e.x, e.y)), tc = lumAt(suv + vec2(0., e.y)), tr = lumAt(suv + vec2(e.x, e.y));
+    float ml = lumAt(suv + vec2(-e.x, 0.)), mr = lumAt(suv + vec2(e.x, 0.));
+    float bl = lumAt(suv + vec2(-e.x, -e.y)), bc = lumAt(suv + vec2(0., -e.y)), br = lumAt(suv + vec2(e.x, -e.y));
+    float gx = (tr + 2. * mr + br) - (tl + 2. * ml + bl);
+    float gy = (tl + 2. * tc + tr) - (bl + 2. * bc + br);
+    float g = sqrt(gx * gx + gy * gy);
+    float lc = lum(c), avg = (tl + tc + tr + ml + mr + bl + bc + br) * .125;
+    float darkSide = smoothstep(-.02, .06, avg - lc);
+    float hotC = smoothstep(.78, .97, max(c.r, max(c.g, c.b)));
+    float ink = smoothstep(.1, .42, g) * mix(.45, 1., darkSide) * (1. - hotC);
+    c = mix(c, c * vec3(.32, .28, .26), ink * .7 * manga);
+  }
   vec3 b = texture(bloom, suv).rgb;
   c += b * bloomK + glint;
+  if (manga > 0.) {
+    // cel-like S-curve: flatter mids, firmer shadows and highlights
+    vec3 cc = clamp(c, 0., 1.);
+    c = mix(c, cc * cc * (3. - 2. * cc), .4 * manga);
+    float lm = lum(c);
+    // warm paper highlights, warm ink blacks
+    c *= mix(vec3(1.), vec3(1.025, 1.0, .95), manga * smoothstep(.35, 1., lm));
+    c = mix(c, vec3(.078, .063, .055), (1. - smoothstep(0., .1, lm)) * .3 * manga);
+    // halftone dots (45 deg screen, ~5 px cells) only in deep shadow
+    vec2 q = mat2(.7071, -.7071, .7071, .7071) * p0 / 5.;
+    float d = length(fract(q) - .5);
+    float dark = 1. - smoothstep(.04, .26, lm);
+    float rad = .48 * sqrt(dark);
+    float dotM = 1. - smoothstep(rad - .07, rad + .07, d);
+    c *= 1. - dotM * dark * .28 * manga;
+    // paper grain, fixed to the screen like a printed page
+    c += (hash(floor(p0 * 1.5)) - .5) * .03 * manga;
+  }
   // anime grade: a touch more contrast and colour, shadows kept cool
   float l = dot(c, vec3(.299, .587, .114));
   c = mix(vec3(l), c, sat);
@@ -103,7 +144,7 @@ void main(){
   o = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
-  let gl = null, glc = null, src = null, enabled = true, available = false;
+  let gl = null, glc = null, src = null, enabled = true, available = false, manga = true;
   let progs = null, quad = null, sceneTex = null, levels = [], last = 0;
   const shocks = [];
   let caAmt = 0, caLife = 0, caMax = 1, flashAmt = 0, flashLife = 0, flashMax = 1, flashColor = [1, 1, 1];
@@ -145,6 +186,7 @@ void main(){
     try {
       const saved = localStorage.getItem('shinobi.postfx');
       if (saved === 'off') enabled = false;
+      if (localStorage.getItem('shinobi.manga') === 'off') manga = false;
     } catch (e) { /* storage blocked */ }
     glc = document.createElement('canvas');
     glc.id = 'gameFx';
@@ -268,6 +310,7 @@ void main(){
     gl.uniform1f(c.u.con, opts.contrast || 1.04);
     gl.uniform1f(c.u.vig, opts.vignette === undefined ? .16 : opts.vignette);
     gl.uniform1f(c.u.flash, flashNow);
+    gl.uniform1f(c.u.manga, manga ? (opts.manga === undefined ? 1 : opts.manga) : 0);
     gl.uniform3f(c.u.flashC, flashColor[0], flashColor[1], flashColor[2]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.activeTexture(gl.TEXTURE0);
@@ -280,8 +323,29 @@ void main(){
     apply();
   }
 
+  function setManga(on) {
+    manga = !!on;
+    try { localStorage.setItem('shinobi.manga', manga ? 'on' : 'off'); } catch (e) { /* storage blocked */ }
+  }
+  // K toggles the manga grade (ink lines, halftone, paper). Shown through the HUD toast.
+  let toastT = 0;
+  addEventListener('keydown', e => {
+    if (e.code !== 'KeyK' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (!available) return;
+    setManga(!manga);
+    const el = document.getElementById('toast');
+    if (!el) return;
+    const msg = manga ? 'NÉT MỰC MANGA: BẬT (VIỀN MỰC, CHẤM TRAM, GIẤY)' : 'NÉT MỰC MANGA: TẮT';
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { if (el.textContent === msg) el.classList.remove('show'); }, 2000);
+  });
+
   window.PostFX = {
-    init, resize, render, shock, aberrate, flash, setEnabled,
+    init, resize, render, shock, aberrate, flash, setEnabled, setManga,
+    get manga() { return manga; },
     get enabled() { return enabled && available; },
     get available() { return available; }
   };

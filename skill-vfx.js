@@ -513,9 +513,99 @@
       ctx.restore();
     }
 
+    // ---------------------------------------------------------------- manga ink kit
+    // Shared look for the whole game: brush ink that swells in the middle and tapers to a hair at
+    // both ends, screentone dots for mid shadows, hatching for deep shadows, speed lines and
+    // impact bursts. Every module should outline and shade with these so all art reads as one
+    // hand-inked manga page.
+    const MANGA = { ink: '#14100e', paper: '#fbf6ea', tone: 'rgba(20,16,14,.55)', hatch: 'rgba(20,16,14,.6)' };
+    // inkStroke(ctx, pts, w, o): pts [[x,y],...] (>=2). Filled tapered brush stroke, max width w.
+    // o: {color, taper0 (0..1, start thickness), taper1, swell (where widest 0..1)}
+    function inkStroke(ctx, pts, w, o = {}) {
+      if (!pts || pts.length < 2) return;
+      const n = pts.length, t0 = o.taper0 == null ? .05 : o.taper0, t1 = o.taper1 == null ? .05 : o.taper1, sw = o.swell == null ? .4 : o.swell;
+      const L = [], R = [];
+      for (let i = 0; i < n; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+        const u = i / (n - 1), k = u < sw ? t0 + (1 - t0) * Math.sin(u / sw * Math.PI / 2) : t1 + (1 - t1) * Math.sin((1 - u) / (1 - sw) * Math.PI / 2);
+        const h = w * .5 * k, nx = -dy / d * h, ny = dx / d * h;
+        L.push([pts[i][0] + nx, pts[i][1] + ny]); R.push([pts[i][0] - nx, pts[i][1] - ny]);
+      }
+      ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i < n; i++) ctx.lineTo(L[i][0], L[i][1]);
+      for (let i = n - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+      ctx.closePath(); ctx.fillStyle = o.color || MANGA.ink; ctx.fill();
+    }
+    // inkCurve(ctx, x0,y0, cx,cy, x1,y1, w, o): tapered quadratic brush stroke.
+    function inkCurve(ctx, x0, y0, cx, cy, x1, y1, w, o) {
+      const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14, m = 1 - t; pts.push([m * m * x0 + 2 * m * t * cx + t * t * x1, m * m * y0 + 2 * m * t * cy + t * t * y1]); }
+      inkStroke(ctx, pts, w, o);
+    }
+    // inkOutline(ctx, pathFn, w, o): outline the current shape with a slightly uneven brush line
+    // (thicker on the shadow side, bottom-right) — call after filling. pathFn builds the path.
+    function inkOutline(ctx, pathFn, w, o = {}) {
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = o.color || MANGA.ink;
+      pathFn(); ctx.lineWidth = w; ctx.stroke();
+      ctx.translate(w * .35, w * .45); pathFn(); ctx.lineWidth = w * .7; ctx.globalAlpha = .55; ctx.stroke();
+      ctx.restore();
+    }
+    // Screentone: dot pattern (cached) to fill a shadow region. Use inside clip or with a path:
+    // tone(ctx, pathFn, {size, color, alpha, angle})
+    const _tones = new Map();
+    function tonePattern(ctx, size = 5, color = MANGA.tone) {
+      const key = size + color; let c = _tones.get(key);
+      if (!c) {
+        c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d'); g.fillStyle = color;
+        const r = size * .32; for (const [x, y] of [[size * .5, size * .5], [size * 1.5, size * 1.5]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+        _tones.set(key, c);
+      }
+      return ctx.createPattern(c, 'repeat');
+    }
+    function tone(ctx, pathFn, o = {}) {
+      ctx.save(); pathFn(); ctx.globalAlpha *= o.alpha == null ? 1 : o.alpha;
+      ctx.fillStyle = tonePattern(ctx, o.size || 5, o.color || MANGA.tone); ctx.fill(); ctx.restore();
+    }
+    // hatch(ctx, pathFn, {gap, angle, w, color}) — parallel pen lines clipped to the path (deep shadow).
+    function hatch(ctx, pathFn, o = {}) {
+      ctx.save(); pathFn(); ctx.clip();
+      const gap = o.gap || 5, a = o.angle == null ? -.8 : o.angle, R = o.r || 3000, cx = o.x || 0, cy = o.y || 0;
+      ctx.strokeStyle = o.color || MANGA.hatch; ctx.lineWidth = o.w || 1; ctx.beginPath();
+      const ca = Math.cos(a), sa = Math.sin(a);
+      for (let d = -R; d <= R; d += gap) { ctx.moveTo(cx + ca * -R - sa * d, cy + sa * -R + ca * d); ctx.lineTo(cx + ca * R - sa * d, cy + sa * R + ca * d); }
+      ctx.stroke(); ctx.restore();
+    }
+    // speedLines(ctx, x, y, r0, r1, n, seed, o): radial focus lines (manga impact/charge), tapered
+    // wedges from r1 inward to r0. o: {color, w, alpha, rot}
+    function speedLines(ctx, x, y, r0, r1, n, seed = 1, o = {}) {
+      ctx.save(); ctx.fillStyle = o.color || MANGA.ink; ctx.globalAlpha *= o.alpha == null ? 1 : o.alpha;
+      for (let i = 0; i < n; i++) {
+        const a = (i + hash(seed + i) * .8) / n * TAU + (o.rot || 0), w = (o.w || .012) * (.4 + hash(seed * 7 + i)), ri = r0 + (r1 - r0) * hash(seed * 3 + i) * .5;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * ri, y + Math.sin(a) * ri);
+        ctx.lineTo(x + Math.cos(a - w) * r1, y + Math.sin(a - w) * r1); ctx.lineTo(x + Math.cos(a + w) * r1, y + Math.sin(a + w) * r1);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    // dashLines(ctx, x, y, ang, len, spread, n, seed, o): parallel motion streaks behind a moving body.
+    function dashLines(ctx, x, y, ang, len, spread, n, seed = 1, o = {}) {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      for (let i = 0; i < n; i++) {
+        const off = (hash(seed + i) - .5) * spread, l = len * (.45 + hash(seed * 5 + i) * .55), st = hash(seed * 9 + i) * len * .3;
+        const bx = x - sa * off - ca * st, by = y + ca * off - sa * st;
+        inkStroke(ctx, [[bx, by], [bx - ca * l * .5, by - sa * l * .5], [bx - ca * l, by - sa * l]], (o.w || 3) * (.5 + hash(seed * 11 + i)), { color: o.color, taper0: .3, taper1: 0, swell: .15 });
+      }
+    }
+    // burst(ctx, x, y, r, seed, o): jagged manga impact star (white fill, ink edge) — the "BAM" panel.
+    function burst(ctx, x, y, r, seed = 1, o = {}) {
+      const n = o.spikes || 14; ctx.save(); ctx.beginPath();
+      for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU + (o.rot || 0), rr = i % 2 ? r * (.5 + hash(seed + i) * .15) : r * (.85 + hash(seed * 3 + i) * .3); ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fillStyle = o.fill || MANGA.paper; ctx.fill(); ctx.lineJoin = 'miter'; ctx.strokeStyle = o.ink || MANGA.ink; ctx.lineWidth = o.lw || Math.max(2, r * .05); ctx.stroke(); ctx.restore();
+    }
+
     return { hash, wobble, ease, sprite, glow, glowSprite, puff, stamp, flame, flameAt, FLAME_LAYERS,
       swirl, spin, sphere, bolt, boltLayers, forkedBolt, strokePts, chidoriBall,
-      ribbonPath, ribbonStreaks, along, waterRibbon, hand, paw };
+      ribbonPath, ribbonStreaks, along, waterRibbon, hand, paw,
+      MANGA, inkStroke, inkCurve, inkOutline, tonePattern, tone, hatch, speedLines, dashLines, burst };
   })();
   window.VFXKit = Kit;
   const { hash, ease } = Kit;

@@ -98,6 +98,30 @@
   }
 
   // ------------------------------------------------------------------ vegetation
+  // ---- manga ink helpers: screentone cells and tapered brush strokes
+  const toneCells = new Map();
+  function tonePat(c, col, size = 6) {
+    const key = col + size; let cv = toneCells.get(key);
+    if (!cv) { cv = mk(size, size); const g = cv.getContext('2d'); g.fillStyle = col; for (const [x, y] of [[size * .25, size * .25], [size * .75, size * .75]]) { g.beginPath(); g.arc(x, y, size * .14, 0, TAU); g.fill(); } toneCells.set(key, cv); }
+    return c.createPattern(cv, 'repeat');
+  }
+  function brush(c, pts, w, col, t0 = .1, t1 = .1) {
+    const n = pts.length; if (n < 2) return;
+    const L = [], Rr = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+      const u = i / (n - 1), k = u < .45 ? t0 + (1 - t0) * Math.sin(u / .45 * Math.PI / 2) : t1 + (1 - t1) * Math.sin((1 - u) / .55 * Math.PI / 2);
+      const h = w * .5 * k, nx = -dy / d * h, ny = dx / d * h;
+      L.push([pts[i][0] + nx, pts[i][1] + ny]); Rr.push([pts[i][0] - nx, pts[i][1] - ny]);
+    }
+    c.beginPath(); c.moveTo(L[0][0], L[0][1]); for (let i = 1; i < n; i++) c.lineTo(L[i][0], L[i][1]); for (let i = n - 1; i >= 0; i--) c.lineTo(Rr[i][0], Rr[i][1]);
+    c.closePath(); c.fillStyle = col; c.fill();
+  }
+  const arcPts = (cx, cy, rx, ry, a0, a1, n = 10) => { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return p; };
+
+  // ------------------------------------------------------------------ vegetation
+  // Manga canopy: ink rim, shadow filled with screentone, lit clumps from the top-left,
+  // tapered ink creases between the clumps and a few hard leaf highlights.
   function canopy(c, cx, cy, r, R, pal = LEAF, n = 0) {
     const blobs = [[cx, cy, r * .6]];
     const k = n || (6 + Math.floor(R() * 3));
@@ -106,18 +130,23 @@
       blobs.push([cx + Math.cos(a) * d, cy + Math.sin(a) * d * .82, r * (.36 + R() * .15)]);
     }
     blobs.sort((a, b) => a[1] - b[1]);
-    for (const [x, y, br] of blobs) fell(c, x, y, br + 2.4, br + 2.4, pal.out);
-    for (const [x, y, br] of blobs) {
-      fell(c, x, y, br, br, pal.dark);
-      fell(c, x - br * .16, y - br * .2, br * .78, br * .75, pal.mid);
-      if (y < cy + r * .25 && x < cx + r * .35) fell(c, x - br * .3, y - br * .36, br * .42, br * .34, pal.light);
-    }
-    const nh = Math.max(2, Math.round(r * .3));
+    const path = new Path2D();
+    for (const [x, y, br] of blobs) { path.moveTo(x + br, y); path.arc(x, y, br, 0, TAU); }
+    c.fillStyle = pal.out;
+    for (const [x, y, br] of blobs) { c.beginPath(); c.arc(x + .5, y + .8, br + 2.4, 0, TAU); c.fill(); }
+    c.fillStyle = pal.dark; c.fill(path);
+    c.save(); c.clip(path);
+    c.fillStyle = tonePat(c, 'rgba(8,30,14,.5)', r > 40 ? 7 : 5); c.fill(path);
+    for (const [x, y, br] of blobs) fell(c, x - br * .18, y - br * .22, br * .8, br * .76, pal.mid);
+    for (const [x, y, br] of blobs) if (y < cy + r * .25 && x < cx + r * .35) fell(c, x - br * .34, y - br * .4, br * .44, br * .34, pal.light);
+    for (const [x, y, br] of blobs) brush(c, arcPts(x, y + br * .03, br * .9, br * .86, .25, 1.45, 8), Math.max(1.1, br * .085), pal.out, .05, .05);
+    const nh = Math.max(2, Math.round(r * .25));
     for (let i = 0; i < nh; i++) {
       const a = R() * TAU, d = R() * r * .7;
       const x = cx + Math.cos(a) * d - r * .15, y = cy + Math.sin(a) * d * .8 - r * .2;
-      if (y < cy && x < cx + r * .2) fell(c, x, y, 1.6 + R() * 1.5, 1.1 + R(), pal.hi);
+      if (y < cy && x < cx + r * .2) { const s = 2 + R() * 2; brush(c, [[x - s, y + 1], [x, y - s * .5], [x + s, y + 1]], 1.5, pal.hi, .2, .2); }
     }
+    c.restore();
   }
   function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
   function makeTree(r, seed, o = {}) {

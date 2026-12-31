@@ -121,15 +121,14 @@
       ctx.strokeStyle = `rgba(255,255,255,${.5 * fade})`; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x, y, r2, r2 * .5, 0, 0, TAU); ctx.stroke();
     }
-    // streaks of displaced air flung outward
-    ctx.strokeStyle = `rgba(235,225,255,${.7 * fade})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (let i = 0; i < 22; i++) {
-      const an = i * TAU / 22 + K.hash(i * 1.7 + seed) * .25, r1 = r * (.75 + K.hash(i * 3 + seed) * .2), r3 = r1 + R * (.12 + K.hash(i * 5 + seed) * .2);
-      ctx.moveTo(x + Math.cos(an) * r1, cy + Math.sin(an) * r1 * .78);
-      ctx.lineTo(x + Math.cos(an) * r3, cy + Math.sin(an) * r3 * .78);
-    }
-    ctx.stroke();
+    ctx.restore();
+    // manga: the instant of release is a white impact star, then ink speed lines flung outward
+    ctx.save();
+    if (age < .12) { ctx.globalAlpha = 1 - age / .12; K.burst(ctx, x, cy, R * (.22 + age * 2), seed + Math.floor(time * 30), { spikes: 14, fill: '#fbf6ff', ink: '#2a1050', lw: 4 }); }
+    ctx.globalAlpha = .85 * fade;
+    ctx.translate(x, cy); ctx.scale(1, .78);
+    K.speedLines(ctx, 0, 0, r * .8, r + R * .35, 30, seed + Math.floor(age * 12), { color: '#2a1050', w: .01 });
+    K.speedLines(ctx, 0, 0, r * .85, r + R * .25, 18, seed + 7 + Math.floor(age * 12), { color: '#f4ecff', w: .008 });
     ctx.restore();
     if (K.fx) K.fx.debris(ctx, x, y, R * .9, age, seed, '#4a3c48', 12);
   }
@@ -185,15 +184,17 @@
   // Rocks rise from the ground and pack round a black core into a growing sphere; at the end
   // the sphere crushes shut with a shock wave.
   const ROCKS = 46;
+  // A chunk of rock: flat cel fill, a lit facet top-left, an ink edge.
   function rock(ctx, x, y, s, seed, K, dark) {
-    ctx.fillStyle = dark ? '#3a2e2a' : '#6e5a48';
     ctx.beginPath();
     for (let i = 0; i < 6; i++) {
       const an = i * TAU / 6 + K.hash(seed + i) * .6, r = s * (.7 + K.hash(seed * 2 + i) * .5);
       if (i) ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); else ctx.moveTo(x + Math.cos(an) * r, y + Math.sin(an) * r);
     }
-    ctx.closePath(); ctx.fill();
-    if (!dark) { ctx.fillStyle = 'rgba(200,180,150,.55)'; ctx.beginPath(); ctx.arc(x - s * .25, y - s * .3, s * .38, 0, TAU); ctx.fill(); }
+    ctx.closePath();
+    ctx.fillStyle = dark ? '#3a2e2a' : '#7a6450'; ctx.fill();
+    ctx.strokeStyle = '#1a1210'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round'; ctx.stroke();
+    if (!dark) { ctx.fillStyle = '#b29a7a'; ctx.beginPath(); ctx.moveTo(x - s * .6, y - s * .1); ctx.lineTo(x - s * .1, y - s * .7); ctx.lineTo(x + s * .1, y - s * .2); ctx.closePath(); ctx.fill(); }
   }
 
   function chibakuGround(ctx, fx, time, K) {
@@ -257,11 +258,16 @@
     if (shellR > 16) {
       const sr = shellR * .92 * c01((age - .2) / .3);
       if (sr > 4) {
-        const g = ctx.createRadialGradient(x - sr * .35, coreY - sr * .4, sr * .1, x, coreY, sr);
-        g.addColorStop(0, '#8a7460'); g.addColorStop(.6, '#4e3e34'); g.addColorStop(1, '#221a1c');
-        ctx.fillStyle = g; ctx.globalAlpha = fade;
-        ctx.beginPath(); ctx.arc(x, coreY, sr, 0, TAU); ctx.fill();
-        ctx.strokeStyle = 'rgba(20,14,16,.55)'; ctx.lineWidth = 1.5;
+        // cel-shaded planetoid: base, hard shadow crescent with hatching, lit cap, ink rim
+        ctx.globalAlpha = fade;
+        ctx.save(); ctx.beginPath(); ctx.arc(x, coreY, sr, 0, TAU); ctx.clip();
+        ctx.fillStyle = '#3a2c26'; ctx.fill();
+        ctx.fillStyle = '#6a5442'; ctx.beginPath(); ctx.arc(x - sr * .22, coreY - sr * .26, sr * .9, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#9a8062'; ctx.beginPath(); ctx.arc(x - sr * .42, coreY - sr * .48, sr * .42, 0, TAU); ctx.fill();
+        K.hatch(ctx, () => { ctx.beginPath(); ctx.arc(x, coreY, sr, 0, TAU); ctx.arc(x - sr * .22, coreY - sr * .26, sr * .9, 0, TAU, true); }, { gap: 4, angle: -.8, w: 1, color: 'rgba(16,10,8,.7)', x, y: coreY, r: sr * 1.5 });
+        ctx.restore();
+        ctx.strokeStyle = '#140c0a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, coreY, sr, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,14,16,.75)'; ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let j = 0; j < 7; j++) {
           const an = K.hash(j * 3 + seed) * TAU, l = sr * (.4 + K.hash(j) * .5);

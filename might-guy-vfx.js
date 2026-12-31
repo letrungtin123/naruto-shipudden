@@ -462,6 +462,7 @@
 
   // Night Guy (Sekizō → Yagai): Guy blazes forward wrapped in blood-red steam that takes the shape
   // of a dragon, then the kick bends space at the impact point.
+  const DRX = new Float32Array(32), DRY = new Float32Array(32);
   function drawFinisher(ctx, fx, time, K) {
     if (!fx || fx.life <= 0 || !Number.isFinite(fx.x) || !Number.isFinite(fx.y)) return;
     const life = clamp(fx.life / (fx.maxLife || .8), 0, 1);
@@ -481,34 +482,27 @@
       const len = radius * 1.9, w = radius * .14;
       const headT = surge;                 // head runs from the tail end up to the impact point
       const N = 22;
-      // body: puffs from tail (k=0) to head (k=N), sinuous
-      ctx.globalCompositeOperation = 'lighter';
-      for (let k = 0; k <= N; k += 2) {
-        const t = k / N, along = -len + len * headT * (.25 + .75 * t) + radius * .12 * t;
-        const wave = Math.sin(t * 7 - time * 9 + seed) * w * 1.3 * (1 - t * .5);
-        const bx = x + ca * along + nx * wave, by = y - L + sa * along + ny * wave * .6;
-        K.glow(ctx, bx, by, w * (1.5 + t * 1.8), '255,40,30', .45 * dragonA);
-      }
-      ctx.globalCompositeOperation = 'source-over';
+      // body: the crimson steam dragon (DragonArt), tail (k=0) to head (k=N), sinuous; steam peeling off
+      const DX = DRX, DY = DRY;
       for (let k = 0; k <= N; k++) {
         const t = k / N, along = -len + len * headT * (.25 + .75 * t) + radius * .12 * t;
         const wave = Math.sin(t * 7 - time * 9 + seed) * w * 1.3 * (1 - t * .5);
-        const bx = x + ca * along + nx * wave, by = y - L + sa * along + ny * wave * .6;
-        const sz = w * (.75 + t * 1.35) * (1 + Math.sin(time * 13 + k) * .08);
-        K.stamp(ctx, steam, bx, by, sz, dragonA * (.55 + t * .45));
-        // steam peeling off the body
-        const ph = (time * 2.2 + K.hash(k + seed)) % 1;
-        K.stamp(ctx, steam, bx - ca * ph * w * 3 + nx * (K.hash(k * 3) - .5) * w * 2, by - ph * w * 2.2, sz * (.6 - ph * .3), dragonA * (1 - ph) * .6);
+        DX[k] = x + ca * along + nx * wave; DY[k] = y - L + sa * along + ny * wave * .6;
       }
-      // head at the leading end
-      const tH = 1, alongH = -len + len * headT + radius * .12;
-      const waveH = Math.sin(7 - time * 9 + seed) * w * .65;
-      const hx = x + ca * alongH + nx * waveH, hy = y - L + sa * alongH + ny * waveH * .6;
-      ctx.save(); ctx.globalAlpha *= dragonA;
-      ctx.translate(hx, hy); ctx.rotate(ang);
-      if (ca < 0) ctx.scale(1, -1);
-      dragonHead(ctx, w * 2.6 * (.7 + .3 * surge), .4 + .4 * Math.sin(time * 10), time);
-      ctx.restore();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k <= N; k += 4) K.glow(ctx, DX[k], DY[k], w * (1.5 + k / N * 1.8), '255,40,30', .3 * dragonA);
+      ctx.globalCompositeOperation = 'source-over';
+      for (let k = 0; k <= N; k += 2) {
+        const ph = (time * 2.2 + K.hash(k + seed)) % 1, sz = w * (.75 + k / N * 1.35);
+        K.stamp(ctx, steam, DX[k] - ca * ph * w * 3 + nx * (K.hash(k * 3) - .5) * w * 2, DY[k] - ph * w * 2.2, sz * (.6 - ph * .3), dragonA * (1 - ph) * .5);
+      }
+      if (dragonA > .2 && surge < 1) {
+        ctx.globalAlpha = dragonA;
+        K.dashLines(ctx, DX[N] - ca * w * 2, DY[N] - sa * w * 2, ang, len * .8, w * 7, 10, seed + Math.floor(time * 20), { w: 4, color: '#3a0204' });
+        ctx.globalAlpha = 1;
+      }
+      if (window.DragonArt) window.DragonArt.draw(ctx, DX, DY, N + 1, { width: w * .95 * (.7 + .3 * surge), style: 'crimson', time, seed, open: .45 + .35 * Math.sin(time * 10), alpha: dragonA });
+      const hx = DX[N], hy = DY[N], tH = 1;
       ctx.globalCompositeOperation = 'lighter';
       K.glow(ctx, hx, hy, w * 5, '255,70,40', .5 * dragonA * tH);
       // speed lines streaming past the dragon

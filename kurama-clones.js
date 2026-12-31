@@ -288,47 +288,47 @@
 
   // ------------------------------------------------------------------ cached art
   const ART = {};
-  // Rasengan frames: a 4-fold spiral turned a quarter turn over 8 frames, so the loop is seamless.
+  // Rasengan frames (manga cel look): a soft halo, an ink rim, three flat tones (deep rim, mid body,
+  // pale heart) with a hard white core, four tapered white wind arms and broken wind bands round it.
+  // The 4-fold spiral turns a quarter turn over 8 frames, so the loop is seamless.
   const RAS_PAL = {
-    0: { glow: '60,150,255', body: [[0, '#ffffff'], [.25, '#e6f8ff'], [.55, '#8fd2ff'], [.82, '#3f8fe8'], [1, 'rgba(40,110,230,.0)']], arms: ['rgba(255,255,255,.95)', 'rgba(170,228,255,.9)'], rim: 'rgba(30,70,160,.55)' },
-    2: { glow: '255,140,30', body: [[0, '#fffbe8'], [.22, '#ffe7a0'], [.5, '#ffad38'], [.8, '#e8581a'], [1, 'rgba(200,50,10,0)']], arms: ['rgba(255,250,220,.95)', 'rgba(255,190,90,.9)'], rim: 'rgba(110,30,0,.6)' }
+    0: { glow: '60,150,255', ink: '#0a2458', deep: '#1f62d0', mid: '#4fb0ff', lite: '#bfeaff', arm: '#ffffff' },
+    2: { glow: '255,140,30', ink: '#4a1400', deep: '#d4480e', mid: '#ff9a26', lite: '#ffe4a0', arm: '#fffbe8' }
   };
-  function rasFrames(kind) {
-    const key = 'ras' + kind;
+  function paintRas(g, S, P, rot) {
+    const k = K(), R = S * .34;
+    g.save(); g.translate(S / 2, S / 2);
+    const hg = g.createRadialGradient(0, 0, R * .8, 0, 0, S / 2);
+    hg.addColorStop(0, `rgba(${P.glow},.45)`); hg.addColorStop(.5, `rgba(${P.glow},.16)`); hg.addColorStop(1, `rgba(${P.glow},0)`);
+    g.fillStyle = hg; g.fillRect(-S / 2, -S / 2, S, S);
+    g.fillStyle = P.ink; g.beginPath(); g.arc(0, 0, R * 1.08, 0, TAU); g.fill();
+    g.fillStyle = P.deep; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+    g.fillStyle = P.mid; g.beginPath(); g.arc(-R * .1, -R * .12, R * .84, 0, TAU); g.fill();
+    g.fillStyle = P.lite; g.beginPath(); g.arc(-R * .16, -R * .18, R * .52, 0, TAU); g.fill();
+    // wind arms: tapered brush strokes spiralling into the core
+    for (let sI = 0; sI < 4; sI++) {
+      const pts = [];
+      for (let i = 0; i <= 14; i++) { const tt = i / 14, an = rot + sI * TAU / 4 + tt * 3.4, r = R * .98 * (1 - tt * .86); pts.push([Math.cos(an) * r, Math.sin(an) * r * .92]); }
+      k.inkStroke(g, pts, R * .2, { color: P.arm, taper0: .1, taper1: .5, swell: .35 });
+    }
+    // the hot core and a hard highlight
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, R * .24, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(-R * .45, -R * .5, R * .2, R * .09, -.7, 0, TAU); g.fill();
+    // broken wind bands skimming the surface, inked
+    g.lineCap = 'round';
+    for (const [a0, len, rr] of [[rot * 2, 1.9, 1.06], [rot * 2 + 3.1, 1.5, 1.1], [rot * 2 + 1.7, .9, 1.16]]) {
+      g.strokeStyle = P.ink; g.lineWidth = R * .14; g.beginPath(); g.arc(0, 0, R * rr, a0, a0 + len); g.stroke();
+      g.strokeStyle = P.arm; g.lineWidth = R * .07; g.beginPath(); g.arc(0, 0, R * rr, a0 + .05, a0 + len - .05); g.stroke();
+    }
+    g.restore();
+  }
+  function rasFrames(kind, hi) {
+    const key = 'ras' + kind + (hi ? 'H' : '');
     if (ART[key]) return ART[key];
-    const P = RAS_PAL[kind] || RAS_PAL[0], out = [];
+    const P = RAS_PAL[kind] || RAS_PAL[0], out = [], S = hi ? 288 : 96;
     for (let f = 0; f < 8; f++) {
-      const c = document.createElement('canvas'); c.width = c.height = 96;
-      const g = c.getContext('2d'); g.translate(48, 48);
-      // soft chakra halo baked in (normal blend: no additive pass per clone), then a dark rim so it reads on sand
-      const hg = g.createRadialGradient(0, 0, 26, 0, 0, 48);
-      hg.addColorStop(0, `rgba(${P.glow},.5)`); hg.addColorStop(.45, `rgba(${P.glow},.2)`); hg.addColorStop(1, `rgba(${P.glow},0)`);
-      g.fillStyle = hg; g.fillRect(-48, -48, 96, 96);
-      g.fillStyle = P.rim; g.beginPath(); g.arc(0, 0, 33, 0, TAU); g.fill();
-      const gr = g.createRadialGradient(-8, -9, 2, 0, 0, 32);
-      for (const [s, col] of P.body) gr.addColorStop(s, col);
-      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 31, 0, TAU); g.fill();
-      // swirl arms
-      g.lineCap = 'round';
-      const rot = f / 8 * TAU / 4;
-      for (let s = 0; s < 4; s++) {
-        for (let pass = 0; pass < 2; pass++) {
-          g.strokeStyle = P.arms[pass]; g.lineWidth = pass ? 1.4 : 3;
-          g.beginPath();
-          for (let i = 0; i <= 18; i++) {
-            const tt = i / 18, a = rot + s * TAU / 4 + tt * 3.6, r = 29 * (1 - tt * .85);
-            const x = Math.cos(a) * r, y = Math.sin(a) * r * .92;
-            if (i) g.lineTo(x, y); else g.moveTo(x, y);
-          }
-          g.stroke();
-        }
-      }
-      // outer wind band
-      g.strokeStyle = 'rgba(220,245,255,.75)'; g.lineWidth = 1.6;
-      g.beginPath(); g.arc(0, 0, 30, rot * 2, rot * 2 + 2.4); g.stroke();
-      g.beginPath(); g.arc(0, 0, 30, rot * 2 + 3.2, rot * 2 + 5.2); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(0, 0, 7, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2.4; g.beginPath(); g.arc(0, 0, 24, -2.6, -1.8); g.stroke();
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      paintRas(c.getContext('2d'), S, P, f / 8 * TAU / 4);
       out.push(c);
     }
     return (ART[key] = out);
@@ -752,11 +752,22 @@
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.8; ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
     }
+    if (o && o.r > 4 && t >= FIN.combine && t < FIN.fly) {
+      const ang = Math.atan2(F.ty - F.y, F.tx - F.x);
+      k.dashLines(ctx, o.x - Math.cos(ang) * o.r * .6, o.y - Math.sin(ang) * o.r * .6, ang, 360, o.r * 2, 12, 3 + Math.floor(time * 20), { w: 6, color: '#0a2458' });
+      k.dashLines(ctx, o.x - Math.cos(ang) * o.r * .7, o.y - Math.sin(ang) * o.r * .7, ang, 280, o.r * 1.6, 8, 11 + Math.floor(time * 20), { w: 4, color: '#ffffff' });
+    }
     if (o && o.r > 4) drawGiantRasengan(ctx, o.x, o.y, o.r, time, t);
     // Blast: a towering wind dome, shock rings, flying rubble, dust wall.
     if (t >= FIN.grind) {
       const g = t - FIN.grind, q = c01(g / (FIN.end - FIN.grind)), e = easeOut(g / .7), a = 1 - smooth(q);
       const D = 140 + e * 400;
+      if (g < .3) {
+        ctx.save(); ctx.globalAlpha = 1 - g / .3;
+        k.speedLines(ctx, F.tx, F.ty - 60, 160 + g * 300, 900, 40, 5 + Math.floor(time * 24), { color: '#0a2458', w: .012 });
+        if (g < .14) k.burst(ctx, F.tx, F.ty - 60, 150 + g * 900, 9 + Math.floor(time * 30), { spikes: 16, fill: '#ffffff', ink: '#0a2458', lw: 6 });
+        ctx.restore();
+      }
       ctx.fillStyle = `rgba(210,240,255,${.55 * a})`;
       ctx.beginPath(); ctx.ellipse(F.tx, F.ty - D * .3, D, D * .78, 0, 0, TAU); ctx.fill();
       ellRing(ctx, F.tx, F.ty, D * 1.05, 14 * a + 2, `rgba(30,60,120,${.4 * a})`);
@@ -798,23 +809,26 @@
     ctx.globalCompositeOperation = 'source-over';
     k.spin(ctx, kuramaSwirl(), x, y, r * 1.3, -time * 5, .9);
     // flame tongues licking off the cloak
-    ctx.fillStyle = 'rgba(255,150,30,.75)';
-    ctx.beginPath();
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * TAU + time * 1.5, l = r * (1.32 + .22 * Math.sin(time * 9 + i * 2.1));
-      const a0 = a - .16, a1 = a + .16;
-      ctx.moveTo(x + Math.cos(a0) * r * 1.1, y + Math.sin(a0) * r * 1.1);
-      ctx.quadraticCurveTo(x + Math.cos(a - .25) * l * .95, y + Math.sin(a - .25) * l * .95, x + Math.cos(a) * l, y + Math.sin(a) * l);
-      ctx.quadraticCurveTo(x + Math.cos(a + .2) * l * .9, y + Math.sin(a + .2) * l * .9, x + Math.cos(a1) * r * 1.1, y + Math.sin(a1) * r * 1.1);
+    // Kurama's cloak as flat inked flame tongues: ink, red-orange, gold
+    for (const [grow, col] of [[1.12, '#3a1000'], [1, '#e8580e'], [.86, '#ffb02a']]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU + time * 1.5, l = r * (1.1 + (.24 + .2 * Math.sin(time * 9 + i * 2.1)) * grow);
+        const a0 = a - .2 * grow, a1 = a + .2 * grow;
+        ctx.moveTo(x + Math.cos(a0) * r * 1.02, y + Math.sin(a0) * r * 1.02);
+        ctx.quadraticCurveTo(x + Math.cos(a - .25) * l * .95, y + Math.sin(a - .25) * l * .95, x + Math.cos(a + .08) * l, y + Math.sin(a + .08) * l);
+        ctx.quadraticCurveTo(x + Math.cos(a + .2) * l * .9, y + Math.sin(a + .2) * l * .9, x + Math.cos(a1) * r * 1.02, y + Math.sin(a1) * r * 1.02);
+      }
+      ctx.fill();
     }
-    ctx.fill();
     // the Rasengan itself
-    const fr = rasFrames(0)[Math.floor(time * 30) & 7];
-    ctx.drawImage(fr, x - r * 1.6, y - r * 1.6, r * 3.2, r * 3.2);
-    k.spin(ctx, windSwirl(), x, y, r * .98, time * 13, .8);
+    const fr = rasFrames(0, true)[Math.floor(time * 30) & 7];
+    ctx.drawImage(fr, x - r * 1.47, y - r * 1.47, r * 2.94, r * 2.94);
+    k.spin(ctx, windSwirl(), x, y, r * .98, time * 13, .4);
     ctx.globalCompositeOperation = 'lighter';
-    k.glow(ctx, x, y, r * 1.9, '70,160,255', .6);
-    k.glow(ctx, x, y, r * .7, '220,245,255', .85, true);
+    k.glow(ctx, x, y, r * 1.9, '70,160,255', .32);
+    k.glow(ctx, x, y, r * .5, '220,245,255', .45, true);
     // orbiting wind rings
     for (let i = 0; i < 3; i++) {
       ctx.strokeStyle = `rgba(200,240,255,${.55 - i * .12})`; ctx.lineWidth = 3 - i * .6;

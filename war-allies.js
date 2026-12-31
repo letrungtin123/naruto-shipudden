@@ -993,14 +993,18 @@
     ctx.fillStyle = `rgba(${lerp(200, 255, white)},${lerp(232, 255, white)},255,${.13 + white * .5})`;
     cubeFaces(ctx);
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(46,82,120,.8)'; ctx.lineWidth = Math.max(1.6, h * .035); cubeEdges(ctx);
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(.9, h * .016); cubeEdges(ctx);
-    // the white sphere of the jutsu inside
+    // inked manga edges: a heavy dark line with a white light line riding inside it
+    ctx.strokeStyle = '#10202e'; ctx.lineWidth = Math.max(2, h * .05); cubeEdges(ctx);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(.9, h * .018); cubeEdges(ctx);
+    // the white sphere of the jutsu inside, with focus lines bursting from it on the full cube
     const sr = h * .52, sy = cy - h * .95;
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    if (h > 30 && K.speedLines) K.speedLines(ctx, cx, sy, sr * 1.05, h * 1.9, 26, Math.floor(yaw * 7), { color: '#ffffff', w: .02, alpha: .8 });
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(cx, sy, sr, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,196,230,.9)'; ctx.lineWidth = Math.max(1, h * .02);
+    ctx.strokeStyle = '#10202e'; ctx.lineWidth = Math.max(1.2, h * .03);
     ctx.beginPath(); ctx.arc(cx, sy, sr, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(150,196,230,.55)';
+    ctx.beginPath(); ctx.arc(cx, sy, sr * .92, .2, 1.9); ctx.arc(cx - sr * .12, sy - sr * .12, sr * .86, 1.9, .2, true); ctx.closePath(); ctx.fill();
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, cx, sy, sr * 2.4, '190,228,255', .55 + white * .45, true);
     ctx.restore();

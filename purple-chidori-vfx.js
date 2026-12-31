@@ -66,6 +66,14 @@
     // The streak retracts into the arrival point as it fades.
     const s = K.ease.in(age) * .8;
     const x1 = trail.x1 + (trail.x2 - trail.x1) * s, y1 = trail.y1 + (trail.y2 - trail.y1) * s;
+    // manga motion streaks: inked dash lines racing along the path, thinning as it fades
+    if (age < .5 && K.dashLines) {
+      const ang = Math.atan2(trail.y2 - trail.y1, trail.x2 - trail.x1), lift0 = window.AnimeSprites ? window.AnimeSprites.LIFT : 24;
+      ctx.save(); ctx.globalAlpha = (1 - age / .5) * .9;
+      K.dashLines(ctx, trail.x2 - Math.cos(ang) * 30, trail.y2 - lift0 - Math.sin(ang) * 30, ang, Math.min(length, 380), 70 + charge * 50, 12, Math.floor(seed) + Math.floor(time * 20), { w: 4, color: '#1c0638' });
+      K.dashLines(ctx, trail.x2 - Math.cos(ang) * 40, trail.y2 - lift0 - Math.sin(ang) * 40, ang, Math.min(length, 300), 50 + charge * 40, 7, Math.floor(seed) + 5 + Math.floor(time * 20), { w: 2.6, color: '#f4e6ff' });
+      ctx.restore();
+    }
     const x2 = trail.x2, y2 = trail.y2;
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
     const ux = dx / len, uy = dy / len, nx = -uy, ny = ux, angle = Math.atan2(dy, dx);
@@ -165,6 +173,13 @@
     const ring = radius * (.18 + e * .86);
     const seed = burst.x * .013 + burst.y * .007;
     const lift = window.AnimeSprites ? window.AnimeSprites.LIFT : 24;
+    // the impact frame: violet-inked star and focus lines on arrival
+    if (progress < .14 && K.burst) {
+      ctx.save(); ctx.globalAlpha = 1 - progress / .14;
+      K.speedLines(ctx, burst.x, burst.y - lift, radius * .45, radius * 1.5, 28, Math.floor(seed) + Math.floor(time * 24), { color: '#1c0638', w: .012 });
+      K.burst(ctx, burst.x, burst.y - lift, radius * (.25 + progress * 1.6), Math.floor(seed) + Math.floor(time * 30), { spikes: 13, fill: '#fbf4ff', ink: '#3a0c78', lw: 4 });
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(burst.x, burst.y);

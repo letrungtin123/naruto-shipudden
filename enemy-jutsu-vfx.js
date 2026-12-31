@@ -317,6 +317,7 @@
           const t0 = (fx.stagger || 0) * i / 2 / fx.dur, q = (k - t0) / .3;
           if (q <= 0 || q >= 1) continue;
           const x = fx.x + pts[i], y = fx.y + pts[i + 1], f = 1 - q;
+          if (q < .25) { ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - q / .25; K.burst(ctx, x, y - 10, fx.r * (.5 + q * 1.5), seed + i, { spikes: 10, fill: '#fffbe0', ink: '#3a2a00', lw: 3 }); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; }
           boltLayers(ctx, x + (K.hash(seed + i) - .5) * 60, y - 520, x, y, seed + i * 9, time, 26, f, K);
           K.glow(ctx, x, y - 10, fx.r * 1.4, '255,240,150', f, true);
           ctx.strokeStyle = `rgba(255,245,180,${f})`; ctx.lineWidth = 4 * f + 1;
@@ -333,6 +334,7 @@
         } else {
           const q = (k - land) / (1 - land);
           if (q < .15) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, fx.x, fx.y - 20, fx.r * 1.6, '255,235,200', 1 - q / .15, true); ctx.restore(); }
+          if (q < .2) { ctx.save(); ctx.globalAlpha = 1 - q / .2; K.speedLines(ctx, fx.x, fx.y - 20, fx.r * .6, fx.r * 1.6, 22, seed, { color: '#2a1a10', w: .014 }); ctx.restore(); }
           ctx.globalAlpha = 1 - c01((q - .5) / .5);
           const s = fx.r * 1.3 * (1 - q * .15);
           ctx.drawImage(rockSprite(K), fx.x - s / 2, fx.y - s * .55, s, s * .83);
@@ -353,16 +355,32 @@
           K.glow(ctx, fx.x, fx.y - 20, fx.r * 1.3, '255,170,130', .55 * fade);
           ctx.restore();
         } else {
-          ctx.save(); ctx.globalCompositeOperation = 'lighter';
-          const w = fx.r * .9, top = fx.y - 520;
-          const g = ctx.createLinearGradient(fx.x, top, fx.x, fx.y);
-          g.addColorStop(0, 'rgba(120,200,255,0)'); g.addColorStop(.4, `rgba(140,210,255,${.55 * fade})`); g.addColorStop(1, `rgba(235,250,255,${.9 * fade})`);
-          ctx.fillStyle = g; ctx.fillRect(fx.x - w / 2, top, w, 520 * grow);
-          ctx.strokeStyle = `rgba(255,255,255,${.7 * fade})`; ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let i = 0; i < 7; i++) { const x = fx.x - w / 2 + (i + .5) * w / 7, off = ((time * 900 + i * 97) % 200); ctx.moveTo(x, top + off); ctx.lineTo(x, Math.min(fx.y, top + off + 300)); }
-          ctx.stroke();
+          // manga waterfall: an inked column with wavy edges, flat blue tones, white falling streaks
+          // and a foam crown where it hits the ground
+          const w = fx.r * .9, top = fx.y - 520, bot = top + 520 * grow, tick = Math.floor(time * 14);
+          const edge = (side, sc) => {
+            for (let i = 0; i <= 10; i++) {
+              const y = top + (bot - top) * i / 10, x = fx.x + side * (w / 2 * sc + Math.sin(i * 1.7 + tick * .9 + side) * 5 * sc);
+              if (i === 0 && side < 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+          };
+          const col = sc => { ctx.beginPath(); edge(-1, sc); for (let i = 10; i >= 0; i--) { const y = top + (bot - top) * i / 10, x = fx.x + (w / 2 * sc + Math.sin(i * 1.7 + tick * .9 + 1) * 5 * sc); ctx.lineTo(x, y); } ctx.closePath(); };
+          ctx.save(); ctx.globalAlpha = fade;
+          ctx.beginPath(); ctx.rect(fx.x - w, top, w * 2, bot - top); ctx.clip();
+          col(1); ctx.fillStyle = '#2f8fe0'; ctx.fill(); ctx.strokeStyle = '#0a2c58'; ctx.lineWidth = 3.5; ctx.stroke();
+          col(.7); ctx.fillStyle = '#6cc4ff'; ctx.fill();
+          col(.32); ctx.fillStyle = '#d8f4ff'; ctx.fill();
+          for (let i = 0; i < 6; i++) {
+            const x = fx.x - w * .4 + (i + .5) * w * .8 / 6, off = (time * 900 + i * 97) % 220, y0 = top + off;
+            if (y0 > bot) continue;
+            K.inkStroke(ctx, [[x, y0], [x, Math.min(bot, y0 + 90)], [x, Math.min(bot, y0 + 180)]], 4, { color: i % 2 ? '#ffffff' : '#0a2c58', taper0: .1, taper1: .1 });
+          }
           ctx.restore();
+          if (grow >= 1 && fade > .05) {
+            ctx.save(); ctx.globalAlpha = fade;
+            K.burst(ctx, fx.x, fx.y - 12, w * .6, seed + tick, { spikes: 12, fill: '#f2fbff', ink: '#0a2c58', lw: 3 });
+            ctx.restore();
+          }
           const water = K.puff('water');
           for (let i = 0; i < 10; i++) {
             const an = i * TAU / 10 + time * 2, d = fx.r * (.6 + ((time * 1.4 + K.hash(seed + i)) % 1) * .6);

@@ -40,6 +40,13 @@
       mouth: '#14002e', tongue: '#c8a0ff', tooth: '#ffffff', scale: 'rgba(245,235,255,.5)', glow: '170,110,255',
       alpha: .92, translucent: true, streak: ['rgba(255,250,255,.75)', 'rgba(210,170,255,.5)'], drop: 'rgba(255,250,255,.95)'
     },
+    // Night Guy's Sekiryū: the dragon of blood-red steam from the Eighth Gate.
+    crimson: {
+      ink: '#3a0204', base: '#c0140e', mid: '#f0402a', light: '#ff9a80', belly: '#ffc0a8', bellyInk: 'rgba(120,10,8,.6)',
+      mane: '#ff6a4a', maneInk: '#7a0606', hornFar: '#e06050', horn: '#ffd8c8', hornInk: '#5a0404', eye: '#fff6e0', iris: '#ffd020',
+      mouth: '#2a0002', tongue: '#ff5a3a', tooth: '#fff2ea', scale: 'rgba(255,200,180,.45)', glow: '255,60,40',
+      alpha: .94, translucent: true, streak: ['rgba(255,190,170,.6)', 'rgba(255,90,60,.45)'], drop: 'rgba(255,170,150,.9)'
+    },
     wood: {
       ink: '#24140a', base: '#8a5a32', mid: '#a5723f', light: '#d5a066', belly: '#c79a63', bellyInk: 'rgba(60,34,14,.6)',
       mane: '#6b4424', maneInk: '#24140a', hornFar: '#8f6236', horn: '#b98450', hornInk: '#24140a', eye: '#ffe066', iris: '#ff9a1e',

@@ -18,6 +18,21 @@
     return g;
   }
 
+  // Manga cel palette for Kurama's chakra (flat tones, ink rim) used by the hands and tails.
+  const KC = { ink: '#2c0604', deep: '#a8160e', shade: '#e0401a', body: '#ff7a26', lite: '#ffc45a', hot: '#fff2c8' };
+  const HAND = { fill: KC.body, ink: KC.ink, lite: 'rgba(255,214,120,.85)', shade: 'rgba(150,20,10,.5)', claw: true, clawColor: KC.hot, lw: 3 };
+  // A tapered capsule with a hard cel shadow and an ink rim.
+  function celCap(ctx, ax, ay, bx, by, wa, wb, d) {
+    const path = (ox, oy) => {
+      const an = Math.atan2(by - ay, bx - ax), nx = -Math.sin(an), ny = Math.cos(an);
+      ctx.beginPath(); ctx.moveTo(ax + ox + nx * wa, ay + oy + ny * wa); ctx.lineTo(bx + ox + nx * wb, by + oy + ny * wb);
+      ctx.arc(bx + ox, by + oy, wb, an + Math.PI / 2, an - Math.PI / 2, true);
+      ctx.lineTo(ax + ox - nx * wa, ay + oy - ny * wa); ctx.arc(ax + ox, ay + oy, wa, an - Math.PI / 2, an + Math.PI / 2, true); ctx.closePath();
+    };
+    ctx.save(); path(0, 0); ctx.clip(); ctx.fillStyle = KC.shade; ctx.fill();
+    path(-d * .7, -d); ctx.fillStyle = KC.body; ctx.fill(); ctx.restore();
+    path(0, 0); ctx.strokeStyle = KC.ink; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.stroke();
+  }
   // An upright tongue of flame standing on (x, y), h tall.
   const FB = 114 / 128;
   function flame(ctx, K, x, y, h, alpha, i) {
@@ -105,6 +120,13 @@
     const seed = (fx.x * .013 + fx.y * .029) % 31, thrust = K.ease.out(c01(age / .35));
     const fade = 1 - K.ease.smooth((age - .3) / .7);
     const ca = Math.cos(a), sa = Math.sin(a);
+    // manga motion lines behind the punch
+    if (age < .45) {
+      ctx.save(); ctx.globalAlpha = 1 - age / .45;
+      const d = 30 + thrust * R * .6, px = fx.x + ca * d, py = fx.y - L + sa * d * .6, sa2 = Math.atan2(sa * .6, ca);
+      K.dashLines(ctx, px - Math.cos(sa2) * 50, py - Math.sin(sa2) * 50, sa2, 150, 70, 8, seed + Math.floor(time * 20), { w: 4, color: KC.ink });
+      ctx.restore();
+    }
     // flame streaks blasting ahead of the fist
     ctx.save();
     ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
@@ -124,21 +146,22 @@
     if (fade > 0) {
       const d = 30 + thrust * R * .6, s = 32 + thrust * 42;
       const px = fx.x + ca * d, py = fx.y - L + sa * d * .6;
-      ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(sa * .6, ca));
+      const ang = Math.atan2(sa * .6, ca), ux = Math.cos(ang), uy = Math.sin(ang);
+      ctx.save();
       ctx.globalAlpha = fade;
-      ctx.lineJoin = 'round';
-      fistPath(ctx, s);
-      ctx.fillStyle = chakraFill(ctx, -s * 2, 0, s * .6, 0, 1); ctx.fill();
-      ctx.strokeStyle = '#5a0a0a'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(255,230,160,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
-      K.glow(ctx, s * .2, 0, s * 1.3, '255,120,40', .35);
+      K.glow(ctx, px, py, s * 1.6, '255,120,40', .35);
+      ctx.globalCompositeOperation = 'source-over';
+      // chakra forearm, then Kurama's clawed fist (jointed, inked)
+      celCap(ctx, px - ux * s * 1.9, py - uy * s * 1.9, px - ux * s * .3, py - uy * s * .3, s * .3, s * .42, s * .12);
+      K.hand(ctx, px - ux * s * .45, py - uy * s * .45, s * 1.05, ang, Object.assign({ pose: 'fist', flip: ux < 0 }, HAND));
       ctx.restore();
     }
     // the hit: a flare and a ring of fire where the fist lands
     const hit = c01((age - .25) / .5);
     if (hit > 0 && hit < 1) {
       const hx = fx.x + ca * R * .72, hy = fx.y + sa * R * .72;
+      if (hit < .18) { ctx.save(); ctx.globalAlpha = 1 - hit / .18; K.burst(ctx, hx, hy - L * .6, 40 + hit * 160, seed + Math.floor(time * 30), { spikes: 11, fill: KC.hot, ink: KC.ink, lw: 3 }); ctx.restore(); }
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       if (hit < .35) K.glow(ctx, hx, hy - L * .6, 70 + hit * 90, '255,200,120', 1 - hit / .35, true);
       ctx.strokeStyle = `rgba(255,140,60,${1 - hit})`; ctx.lineWidth = 4 * (1 - hit) + 1;
@@ -159,7 +182,7 @@
     const bx = fx.x - Math.cos(a) * 10, by = fx.y - L * .7 - Math.sin(a) * 6;
     ctx.save(); ctx.lineCap = 'round';
     // nine tapered chakra tails whip out from behind Naruto and fan across the front
-    const layers = [[1, 'rgba(140,12,16,', .85, 'source-over'], [.68, 'rgba(250,90,32,', .9, 'source-over'], [.28, 'rgba(255,214,130,', .8, 'lighter']];
+    const layers = [[1.18, 'rgba(44,6,4,', .95, 'source-over'], [1, 'rgba(206,34,18,', 1, 'source-over'], [.7, 'rgba(255,122,38,', 1, 'source-over'], [.32, 'rgba(255,228,150,', 1, 'source-over']];
     for (const [wk, col, al, op] of layers) {
       ctx.globalCompositeOperation = op;
       ctx.fillStyle = col + al * fade + ')';
@@ -235,22 +258,20 @@
       ctx.moveTo(x - s * .5, hy - s * .3); ctx.quadraticCurveTo(ax - s * .7, (hy + ay) / 2, ax - s * .9, ay);
       ctx.lineTo(ax + s * .9, ay); ctx.quadraticCurveTo(ax + s * .7, (hy + ay) / 2, x + s * .5, hy - s * .3);
       ctx.closePath();
-      ctx.fillStyle = chakraFill(ctx, x, ay, x, hy, .85); ctx.fill();
-      ctx.strokeStyle = 'rgba(80,10,10,.85)'; ctx.lineWidth = 3; ctx.stroke();
-      // claw
+      ctx.save(); ctx.clip(); ctx.fillStyle = KC.shade; ctx.fill();
+      ctx.translate(-s * .22, 0); ctx.fillStyle = KC.body; ctx.fill();
+      ctx.translate(-s * .3, 0); ctx.fillStyle = KC.lite; ctx.globalAlpha = .55 * handA; ctx.fill(); ctx.restore();
+      ctx.strokeStyle = KC.ink; ctx.lineWidth = 4; ctx.stroke();
+      // chakra stripes wrapping the arm (inked brush strokes)
+      for (let i = 1; i < 4; i++) {
+        const t = i / 4, yy = hy - s * .3 + (ay - hy + s * .3) * t, xx = x + (ax - x) * t, w = s * (.5 + .4 * t);
+        K.inkCurve(ctx, xx - w, yy, xx, yy + s * .12, xx + w * .6, yy - s * .04, 4, { color: KC.ink });
+      }
+      // Kurama's claw coming down palm-first, fingers toward the viewer (VFXKit.hand, talons)
       ctx.translate(x, hy); ctx.scale(1, sq);
-      // outline stroked first and filled over, so only the silhouette's edge shows
-      claws(ctx, s);
-      handPath(ctx, s);
-      ctx.strokeStyle = '#4a0808'; ctx.lineWidth = 7; ctx.stroke();
-      ctx.fillStyle = chakraFill(ctx, 0, -s * .6, 0, s * 1.1, 1); ctx.fill();
-      // knuckle creases and a hot core in the palm
-      ctx.strokeStyle = 'rgba(120,16,14,.7)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (const [k] of FINGERS) { ctx.moveTo(k * s * .3 - s * .08, s * .36); ctx.lineTo(k * s * .3 + s * .08, s * .36); }
-      ctx.stroke();
+      K.hand(ctx, 0, -s * .55, s * 1.15, Math.PI / 2, Object.assign({ pose: age < ARM_HIT ? 'open' : 'grab', curl: .25 }, HAND, { lw: 4 }));
       ctx.globalCompositeOperation = 'lighter';
-      K.glow(ctx, 0, -s * .05, s * .9, '255,150,60', .3);
+      K.glow(ctx, 0, -s * .05, s * .9, '255,150,60', .25);
       ctx.restore();
       // flames licking off the arm as it falls
       for (let i = 0; i < 7; i++) {
@@ -263,6 +284,12 @@
       const k = (age - ARM_HIT) / (1 - ARM_HIT), e = K.ease.out(c01(k * 1.4)), fade = 1 - K.ease.smooth((k - .3) / .7);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       if (k < .15) K.glow(ctx, x, y - 30, R * (1 + k * 4), '255,230,170', 1 - k / .15, true, .7);
+      if (k < .2) {
+        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - k / .2;
+        K.speedLines(ctx, x, y - 30, R * .7, R * 2.2, 30, seed + Math.floor(time * 24), { color: KC.ink, w: .012 });
+        K.burst(ctx, x, y - 30, R * (.45 + k * 1.5), seed + Math.floor(time * 30), { spikes: 14, fill: KC.hot, ink: KC.ink, lw: 5 });
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+      }
       for (let r = 0; r < 3; r++) {
         const q = c01(e - r * .15);
         if (q <= 0) continue;

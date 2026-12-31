@@ -63,11 +63,54 @@
   function tsbSprite() {
     return Kit().sphere('sp:tsb', [[0, '#9a90a8'], [.12, '#3a3546'], [.45, '#100e16'], [.85, '#050407'], [1, '#000']]);
   }
-  // A truth-seeking ball: a glossy black sphere with a thin golden chakra rim (reads on sand and grass).
+  // Manga palette for Hagoromo's chakra: ink, burnt orange, gold, pale gold, white heart.
+  const SPC = { ink: '#1c0f04', deep: '#a8460a', shade: '#e8860e', body: '#ffc22a', lite: '#ffe98a', hot: '#fffbe6' };
+  // A truth-seeking ball (cached, 64 px): pitch-black with a gold chakra rim, an ink edge, a white
+  // crescent of reflected light top-left and a hard specular dot — the flat manga sphere.
+  function ballSprite() {
+    return Kit().sprite('sp2:tsb', 64, 64, g => {
+      g.translate(32, 32);
+      g.fillStyle = SPC.body; g.beginPath(); g.arc(0, 0, 31, 0, TAU); g.fill();
+      g.fillStyle = SPC.ink; g.beginPath(); g.arc(0, 0, 28.5, 0, TAU); g.fill();
+      g.fillStyle = '#07050a'; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.fill();
+      g.fillStyle = '#2a2436'; g.beginPath(); g.arc(0, 0, 26, 0, TAU); g.arc(3, 3, 24, 0, TAU, true); g.fill();
+      g.fillStyle = 'rgba(255,214,120,.55)'; g.beginPath(); g.arc(0, 0, 26, .2, 1.4); g.arc(-2, -2, 24, 1.4, .2, true); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(-10, -11, 7, 3.6, -.75, 0, TAU); g.fill();
+      g.beginPath(); g.arc(-2, -17, 1.8, 0, TAU); g.fill();
+    });
+  }
   function drawBall(ctx, x, y, r) {
-    ctx.fillStyle = 'rgba(255,196,90,.55)';
-    ctx.beginPath(); ctx.arc(x, y, r + 1.4, 0, TAU); ctx.fill();
-    ctx.drawImage(tsbSprite(), x - r, y - r, r * 2, r * 2);
+    ctx.drawImage(ballSprite(), x - r * 1.19, y - r * 1.19, r * 2.38, r * 2.38);
+  }
+  // Gold chakra flame: flat manga tongues (ink rim → orange → gold → pale → white). Base y = 114/128.
+  function goldFlame(v) {
+    v = ((v % 6) + 6) % 6;
+    return Kit().sprite('sp2-gf:' + v, 64, 128, g => {
+      const tongue = (cx, hw, h, lean, seed, grow) => {
+        const N = 16, L = [], Rr = [];
+        for (let i = 0; i <= N; i++) {
+          const t = i / N, w = (hw + grow) * Math.pow(1 - t, .85) * (1 + .3 * Math.sin(t * 10 + seed) * t);
+          const xc = cx + Math.sin(t * 4 + seed) * hw * .45 * t + lean * t * t * hw * 1.4, y = 114 - t * (h + grow * 1.5);
+          L.push([xc - w, y]); Rr.push([xc + w, y]);
+        }
+        g.beginPath(); g.moveTo(L[0][0], L[0][1]);
+        for (const p of L) g.lineTo(p[0], p[1]);
+        for (let i = Rr.length - 1; i >= 0; i--) g.lineTo(Rr[i][0], Rr[i][1]);
+        g.quadraticCurveTo(cx, 114 + hw * .5, L[0][0], L[0][1]); g.closePath(); g.fill();
+      };
+      const sd = v * 1.7 + 5.3, lean = (hash(v + 4) - .5) * 1.2;
+      const set = (grow, sc) => {
+        tongue(32, 17 * sc, 104 * sc, lean, sd, grow);
+        tongue(17, 10 * sc, (62 + hash(v) * 18) * sc, -.6, sd + 2, grow);
+        tongue(48, 10 * sc, (70 + hash(v + 3) * 18) * sc, .7, sd + 4, grow);
+        tongue(26, 7 * sc, 84 * sc, lean - .5, sd + 6, grow);
+      };
+      g.fillStyle = SPC.ink; set(2.6, 1);
+      g.fillStyle = SPC.shade; set(0, 1);
+      g.fillStyle = SPC.body; set(0, .78);
+      g.fillStyle = SPC.lite; set(0, .55);
+      g.fillStyle = SPC.hot; set(0, .3);
+    });
   }
   // A black Gudōdama rod (pointed both ends) centred at x,y along angle ang.
   function drawRod(ctx, x, y, ang, len, w) {
@@ -569,6 +612,7 @@
     if (sr > 1) drawBall(ctx, x, cy, sr);
     ctx.globalAlpha = 1;
     K.fx.shockRing(ctx, x, y, 160, k, 1 - k, '255,190,80');
+    if (k < .2) { ctx.globalAlpha = 1 - k / .2; K.speedLines(ctx, x, cy, 50, 150, 18, seed + Math.floor(time * 24), { color: SPC.ink, w: .014 }); ctx.globalAlpha = 1; }
     ctx.globalCompositeOperation = 'lighter';
     if (k < .25) K.glow(ctx, x, cy, 90 * (1 + k * 2), '255,220,150', (1 - k / .25) * .8, true);
     K.glow(ctx, x, cy, sr * 1.7 + 10, '255,160,50', (1 - k) * .45);
@@ -602,9 +646,8 @@
         ctx.lineCap = 'round';
         ctx.strokeStyle = 'rgba(12,8,16,.55)'; ctx.lineWidth = 9;
         ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(x, y); ctx.stroke();
+        K.dashLines(ctx, x, y, Math.atan2(y - qy, x - qx), Math.hypot(x - qx, y - qy) + 10, 22, 4, fx.seed + i + Math.floor(time * 20), { w: 2.6, color: SPC.body });
         ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = 'rgba(255,190,90,.55)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(qx, qy); ctx.lineTo(x, y); ctx.stroke();
         K.glow(ctx, x, y, 22, '255,170,60', .5);
         ctx.globalCompositeOperation = 'source-over';
         drawBall(ctx, x, y, 8 + k * 4);
@@ -632,17 +675,28 @@
       const lo = fx.s > 0 ? Math.max(th0, th - 2.6) : th, hi = fx.s > 0 ? th : Math.min(th0, th + 2.6);
       const ecy = cy + 6;
       if (hi - lo > .02) {
+        // manga swing trail: hair-thin at the tail, fat at the staff head; black outer band (the
+        // truth-seeking ball matter) with a gold → white-hot cutting edge, inked, with speed arcs.
         ctx.globalAlpha = fade;
-        ctx.fillStyle = 'rgba(16,10,22,.55)';
-        ctx.beginPath(); ctx.ellipse(fx.x, ecy, 330, 165, 0, lo, hi); ctx.ellipse(fx.x, ecy, 60, 30, 0, hi, lo, true); ctx.closePath(); ctx.fill();
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255,170,60,.28)';
-        ctx.beginPath(); ctx.ellipse(fx.x, ecy, 330, 165, 0, lo, hi); ctx.ellipse(fx.x, ecy, 200, 100, 0, hi, lo, true); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,236,190,.95)'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(fx.x, ecy, 326, 163, 0, lo, hi); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,200,110,.6)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(fx.x, ecy, 270, 135, 0, lo, hi); ctx.stroke();
-        ctx.globalCompositeOperation = 'source-over';
+        const a0 = fx.s > 0 ? lo : hi, a1 = fx.s > 0 ? hi : lo, N = 28, RO = 330;
+        const thick = u => 4 + 150 * Math.pow(u, 1.5);
+        const P = (a, r) => [fx.x + Math.cos(a) * r, ecy + Math.sin(a) * r * .5];
+        const band = (f0, f1) => {
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) { const u = i / N, [px, py] = P(lerp(a0, a1, u), RO - thick(u) * f0); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+          for (let i = N; i >= 0; i--) { const u = i / N, [px, py] = P(lerp(a0, a1, u), RO - thick(u) * f1); ctx.lineTo(px, py); }
+          ctx.closePath();
+        };
+        ctx.lineJoin = 'round';
+        band(0, 1); ctx.fillStyle = '#0c0810'; ctx.fill(); ctx.strokeStyle = SPC.ink; ctx.lineWidth = 3; ctx.stroke();
+        band(0, .5); ctx.fillStyle = SPC.shade; ctx.fill();
+        band(0, .3); ctx.fillStyle = SPC.body; ctx.fill();
+        band(0, .12); ctx.fillStyle = SPC.hot; ctx.fill();
+        for (let i = 0; i < 4; i++) {
+          const r = RO - 40 - i * 30, pts = [];
+          for (let j = 0; j <= 10; j++) { const u = lerp(.3 + hash(i + fx.s) * .3, 1, j / 10); if (RO - thick(u) > r) continue; pts.push(P(lerp(a0, a1, u), r)); }
+          if (pts.length > 2) K.inkStroke(ctx, pts, 2.6, { color: i % 2 ? SPC.lite : '#4a4058', taper0: 0, taper1: .2, swell: .7 });
+        }
         ctx.globalAlpha = 1;
       }
       if (sw < .3) {
@@ -667,6 +721,12 @@
       K.glow(ctx, ex, ey, 70, '255,200,110', .7 * fade, true);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
+      if (th < .3) {
+        ctx.globalAlpha = 1 - th / .3;
+        K.dashLines(ctx, ex - ca * 40, ey - sa * 40, fx.a, Math.min(L, 320), 70, 8, 31 + Math.floor(time * 20), { w: 4, color: SPC.ink });
+        if (th < .12) K.burst(ctx, ex, ey, 34 + 50 * th / .12, 7 + Math.floor(time * 30), { spikes: 11, fill: SPC.hot, ink: SPC.ink, lw: 3 });
+        ctx.globalAlpha = 1;
+      }
       if (th < .4) drawStaff(ctx, hx - ca * 30, cy - sa * 30, fx.a, Math.max(40, L - 10), 1 - win(th, .25, .4));
       if (th > .05) K.fx.shockRing(ctx, fx.x + Math.cos(fx.a) * 580, fx.y + Math.sin(fx.a) * 580, 190, (th - .05) / .5, (1 - win(th, .05, .55)), '255,190,90');
     }
@@ -1101,7 +1161,7 @@
       for (let i = 0; i < 5; i++) {
         const ox = [-12, 12, -6, 7, 0][i] * facing, oy = [-40, -40, -58, -56, -66][i];
         const h = (16 + hash(i * 3.1) * 10) * (.8 + .25 * Math.sin(time * 9 + i * 1.7));
-        K.flameAt(ctx, m, K.flame((i + Math.floor(time * 12)) % 6, GOLD_FLAME, 'spg'), x + ox, feetY + oy + 6, h * .55, h, Math.sin(time * 3 + i) * .2 - facing * .15);
+        K.flameAt(ctx, m, goldFlame(i + Math.floor(time * 12)), x + ox, feetY + oy + 6, h * .55, h, Math.sin(time * 3 + i) * .2 - facing * .15);
       }
       ctx.setTransform(m);
       // the halo of nine truth-seeking balls behind his back

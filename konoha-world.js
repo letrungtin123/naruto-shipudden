@@ -1840,6 +1840,8 @@
     A.rockPat = tmp.createPattern(makeRockTile(), 'repeat');
     A.waterPat = tmp.createPattern(makeWaterTile(), 'repeat');
     A.statues = { hashirama: makeStatue('hashirama'), madara: makeStatue('madara') };
+    inkPass(A.cliff, { wrapX: true, th: 34 }); inkPass(A.faces, { th: 26, toneMax: 120 }); inkPass(A.wall, { wrapX: true }); inkPass(A.gate);
+    for (const k in A.statues) inkPass(A.statues[k].cv);
     crestDecal = mk(150, 150);
     const dc = crestDecal.getContext('2d');
     fell(dc, 75, 75, 66, 62, 'rgba(160,120,70,.22)');
@@ -1847,6 +1849,33 @@
     leafCrest(dc, 77, 73, 34, 'rgba(150,100,55,.55)', .2);
     leafCrest(dc, 75, 71, 34, 'rgba(255,245,220,.5)', .1);
     ready = true;
+  }
+  // Manga ink pass, run once on each cached canvas: a warm ink line on the darker side of every strong
+  // colour edge, a heavier one round the silhouette, and screentone dots in the mid-dark shadows.
+  function inkPass(cv, o = {}) {
+    const w = cv.width, h = cv.height, c = cv.getContext('2d');
+    let img; try { img = c.getImageData(0, 0, w, h); } catch (e) { return cv; }
+    const d = img.data, n = w * h, L = new Float32Array(n), K = new Float32Array(n);
+    for (let i = 0; i < n; i++) L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+    const th = o.th || 30, wx = !!o.wrapX, tone = o.tone !== false;
+    const mark = (i, k) => { if (k > K[i]) K[i] = k; };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, ai = d[i * 4 + 3];
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        let nx = x + dx; const ny = y + dy;
+        if (nx >= w) { if (!wx) continue; nx = 0; }
+        if (ny >= h) continue;
+        const j = ny * w + nx, aj = d[j * 4 + 3];
+        if ((ai > 110) !== (aj > 110)) { mark(ai > 110 ? i : j, .82); continue; }
+        if (ai < 110) continue;
+        const e = Math.abs(L[i] - L[j]);
+        if (e > th) mark(L[i] < L[j] ? i : j, Math.min(.78, .32 + (e - th) / 45));
+      }
+      if (tone && ai > 110 && !K[i] && L[i] > 38 && L[i] < (o.toneMax || 112) && ((x & 3) === 0 && (y & 3) === 0 || (x & 3) === 2 && (y & 3) === 2)) K[i] = .4;
+    }
+    for (let i = 0; i < n; i++) { const k = K[i]; if (!k) continue; const p = i * 4; d[p] += (43 - d[p]) * k; d[p + 1] += (30 - d[p + 1]) * k; d[p + 2] += (23 - d[p + 2]) * k; }
+    c.putImageData(img, 0, 0);
+    return cv;
   }
   function buildingCanvas(key) {
     if (bcache.has(key)) return bcache.get(key);
@@ -1859,6 +1888,7 @@
       Object.assign(P, { R: ROOFS[pal[0]], W: WALLS[pal[1]], R2: ROOFS[pal[2]], W2: WALLS[(pal[1] + 1) % 4], idx: p, tank: TANKS[(v + p) % 3] });
       VARIANTS[v](c, P);
     }
+    inkPass(cv);
     const entry = { cv, lamps: P.lamps, flags: P.flags };
     bcache.set(key, entry);
     return entry;

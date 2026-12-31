@@ -68,7 +68,8 @@
       [[BF.x + 2850, 25000], [5600, 25000], [5600, 26960]],       // 13 west to Mount Myōboku
       [[24400, P([0, 16120])[1]], [24400, 27800], [33300, 27800]], // 14 south over the sea to Uzushio
       [[13300, ROW3], [13300, 13580]],                            // 15 into the bamboo grove shrine
-      [[36200, 9400], [39300, 9400], [39300, 8980]]               // 16 to the eastern samurai outpost
+      [[36200, 9400], [39300, 9400], [39300, 8980]],              // 16 to the eastern samurai outpost
+      [P([3640, 7875]), [3900, ROW3], [3900, 12900]]              // 17 west into the forest, to the ruined Uchiha hideout
     ],
     signs: [
       { x: KONOHA.x - 230, y: ROW3 - 115, lines: ['岩 LÀNG ĐÁ ←'] },
@@ -87,7 +88,8 @@
       { x: BF.x + 3080, y: 24880, lines: ['← NÚI DIỆU MỘC 妙木山', '↓ ĐẠI HỒ 大湖'] },
       { x: 24630, y: 19100, lines: ['↓ TÀN TÍCH XOÁY NƯỚC 渦潮'] },
       { x: 13530, y: 11330, lines: ['↓ RỪNG TRÚC 竹林'] },
-      { x: 5830, y: 24880, lines: ['↓ NÚI DIỆU MỘC 妙木山'] }
+      { x: 5830, y: 24880, lines: ['↓ NÚI DIỆU MỘC 妙木山'] },
+      { x: 8610, y: 11330, lines: ['← TÀN TÍCH UCHIHA うちは'] }
     ]
   };
 
@@ -100,7 +102,21 @@
     { id: 'myoboku', name: 'NÚI DIỆU MỘC · 妙木山', x: 5400, y: 28800, r: 4100, seed: 19, pat: 'moss', mini: '#5fae7a' },
     { id: 'bamboo', name: 'RỪNG TRÚC · 竹林', x: 13300, y: 14400, r: 2000, seed: 23, pat: 'bamboo', mini: '#6f9a3c' },
     { id: 'bamboo', name: 'RỪNG TRÚC · 竹林', x: 12500, y: 26900, r: 1800, seed: 41, pat: 'bamboo', mini: '#6f9a3c' },
-    { id: 'sakura', name: 'RỪNG ANH ĐÀO · 桜の森', x: 27900, y: 30200, r: 2300, seed: 43, pat: 'petal', mini: '#e6a9bf' }
+    { id: 'sakura', name: 'RỪNG ANH ĐÀO · 桜の森', x: 27900, y: 30200, r: 2300, seed: 43, pat: 'petal', mini: '#e6a9bf', soft: true },
+    // round 2: forests, farms, hills, a canyon and flower meadows fill the open Land of Fire
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 3600, y: 14600, r: 3000, seed: 51, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 14600, y: 31100, r: 2700, sy: .6, seed: 53, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 23900, y: 31200, r: 2400, sy: .6, seed: 57, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 24600, y: 1500, r: 2300, sy: .6, seed: 59, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 39600, y: 15600, r: 2500, seed: 81, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'forest', name: 'RỪNG RẬM · 森', x: 16500, y: 1200, r: 1800, sy: .6, seed: 83, pat: 'floor', mini: '#4f8a3a' },
+    { id: 'farm', name: 'RUỘNG LÚA · 田んぼ', x: 12800, y: 9700, r: 1300, seed: 61, pat: 'paddy', mini: '#9cc46a' },
+    { id: 'farm', name: 'RUỘNG LÚA · 田んぼ', x: 24700, y: 13900, r: 1500, seed: 63, pat: 'paddy', mini: '#9cc46a' },
+    { id: 'hills', name: 'ĐỒI ĐÁ · 丘', x: 31300, y: 12300, r: 1700, seed: 67, pat: 'grass', mini: '#86b04e', soft: true },
+    { id: 'hills', name: 'ĐỒI ĐÁ · 丘', x: 17000, y: 24350, r: 1100, sy: .55, seed: 69, pat: 'grass', mini: '#86b04e', soft: true },
+    { id: 'canyon', name: 'HẺM NÚI ĐỎ · 赤い峡谷', x: 30400, y: 2000, r: 2300, seed: 71, pat: 'canyon', mini: '#c28a5c' },
+    { id: 'flowers', name: 'ĐỒNG HOA · 花畑', x: 15100, y: 23300, r: 1200, seed: 73, pat: 'flower', mini: '#c8d070', soft: true },
+    { id: 'flowers', name: 'ĐỒNG HOA · 花畑', x: 19800, y: 1600, r: 2000, sy: .6, seed: 79, pat: 'flower', mini: '#c8d070', soft: true }
   ];
   // Open water (walkable — shinobi run on water). Sea and ocean overlap into one coast.
   const WATER = [
@@ -128,7 +144,14 @@
     { name: 'Rừng Trúc (Phía Nam)', x: 10700, y: 25100, w: 3600, h: 3600 },
     { name: 'Rừng Anh Đào', x: 25600, y: 27900, w: 4600, h: 4340 },
     { name: 'Suối Băng', x: 33000, y: 0, w: 2200, h: 15600 },
-    { name: 'Chiến trường Đại chiến', x: BF.x, y: BF.y, w: BF.w, h: BF.h }
+    { name: 'Chiến trường Đại chiến', x: BF.x, y: BF.y, w: BF.w, h: BF.h },
+    { name: 'Tàn tích hang ổ Uchiha (Rừng Tây)', x: 600, y: 11600, w: 6000, h: 6000 },
+    { name: 'Ruộng lúa (Tây Bắc Làng Lá)', x: 11500, y: 8400, w: 2600, h: 2600 },
+    { name: 'Ruộng lúa (Đông Làng Lá)', x: 23200, y: 12400, w: 3000, h: 3000 },
+    { name: 'Đồi đá', x: 29600, y: 10600, w: 3400, h: 3400 },
+    { name: 'Hẻm núi đỏ', x: 28100, y: 0, w: 4600, h: 4300 },
+    { name: 'Đồng hoa', x: 13900, y: 22100, w: 2400, h: 2400 },
+    { name: 'Rừng rậm phía Nam', x: 11900, y: 29400, w: 14400, h: 2840 }
   ];
   // Names on the big map (M) for the lands and landmarks that are not villages.
   const labels = [
@@ -136,7 +159,7 @@
     ['NÚI DIỆU MỘC · 妙木山', 5400, 31300], ['ĐẠI HỒ · 大湖', 19500, 30900],
     ['TÀN TÍCH XOÁY NƯỚC · 渦潮', 35900, 30700], ['BIỂN XOÁY NƯỚC', 31500, 24400],
     ['RỪNG TRÚC · 竹林', 13300, 16700], ['RỪNG ANH ĐÀO · 桜', 27900, 32000],
-    ['SÔNG NAKA', 23900, 22200], ['ĐẤT NƯỚC GIÓ · 風', 4000, 21200], ['ĐẤT NƯỚC ĐÁ · 土', 5600, 1500], ['ĐẤT NƯỚC SẤM · 雷', 30200, 1300]
+    ['SÔNG NAKA', 23900, 22200], ['TÀN TÍCH UCHIHA', 3900, 12100], ['RUỘNG LÚA', 12800, 8700], ['RUỘNG LÚA', 24700, 12700], ['HẺM NÚI ĐỎ', 30400, 600], ['ĐỒI ĐÁ', 31300, 13700], ['ĐỒNG HOA', 15100, 22300], ['RỪNG RẬM', 3600, 17400], ['RỪNG RẬM', 14600, 32000], ['ĐẤT NƯỚC GIÓ · 風', 4000, 21200], ['ĐẤT NƯỚC ĐÁ · 土', 5600, 1500], ['ĐẤT NƯỚC SẤM · 雷', 26200, 4200]
   ];
 
   // ------------------------------------------------------------------ helpers
@@ -356,6 +379,46 @@
       for (let i = 0; i < 26; i++) { const x = R() * S, y = R() * S, r = 1.6 + R() * 2.2; wrapTile(S, x, y, 6, (px, py) => { fell(c, px + .8, py + .8, r, r * .7, 'rgba(90,64,36,.55)'); fell(c, px, py, r * .85, r * .6, '#efe0bd'); }); }
       for (let i = 0; i < 6; i++) { const x = R() * S, y = R() * S, a = R() * TAU; wrapTile(S, x, y, 20, (px, py) => brush(c, [[px, py], [px + Math.cos(a) * 9, py + Math.sin(a) * 6], [px + Math.cos(a + .5) * 16, py + Math.sin(a + .5) * 10]], 1.4, 'rgba(110,80,46,.45)', .3, .05)); }
     }, 384, 15);
+    const floor = tile('#5f9140', (c, R, S) => {
+      celPatches(c, R, S, 14, ['#567f38', '#6a9c48'], 'rgba(10,34,14,.3)', 6);
+      for (let i = 0; i < 40; i++) { const x = R() * S, y = R() * S, a = R() * TAU, col = ['rgba(170,120,60,.7)', 'rgba(120,150,60,.7)', 'rgba(200,150,70,.6)'][i % 3]; wrapTile(S, x, y, 10, (px, py) => { c.save(); c.translate(px, py); c.rotate(a); fell(c, 0, 0, 4, 2, col); c.restore(); }); }
+      tufts(c, R, S, 26, 'rgba(24,56,20,.6)', 'rgba(170,220,120,.4)');
+    }, 384, 16);
+    const paddy = tile('#93b656', (c, R, S) => {
+      // irregular rice paddies between grassy dikes: flooded, young, mature and ripe-gold plots, inked rims
+      const kinds = [['#8fc6c4', '#4f9a3a', 1], ['#9fd060', '#6a9c34', 0], ['#6fae45', '#3f7a2a', 0], ['#e2c45e', '#a8842c', 0], ['#86bfc2', '#5a9e3e', 1]];
+      const cols = [0, 150, 270, 448, 576], dike = 7;
+      for (let ci = 0; ci < cols.length - 1; ci++) {
+        const x0 = cols[ci], x1 = cols[ci + 1]; let y = 0;
+        const rows = []; while (y < S) { let h = 90 + Math.floor(R() * 4) * 30; if (S - (y + h) < 80) h = S - y; rows.push([y, h]); y += h; }
+        for (const [y0, h0] of rows) {
+          const k = kinds[Math.floor(R() * kinds.length)], x = x0 + dike, yy = y0 + dike, w = x1 - x0 - dike * 2, h = h0 - dike * 2;
+          c.fillStyle = k[0]; c.fillRect(x, yy, w, h);
+          if (k[2]) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x + 5, yy + 4, w * .45, 3); c.fillRect(x + 5, yy + 10, w * .2, 2); c.fillStyle = tonePat(c, 'rgba(20,60,70,.22)', 6); c.fillRect(x + w - 16, yy, 16, h); }
+          else { c.fillStyle = tonePat(c, 'rgba(40,50,10,.16)', 6); c.fillRect(x, yy + h - 14, w, 14); }
+          const horiz = R() < .5, step = k[2] ? 11 : 8;
+          if (horiz) for (let ry = yy + 9; ry < yy + h - 4; ry += step) for (let rx = x + 6 + (ry % 2) * 3; rx < x + w - 4; rx += 7) brush(c, [[rx, ry + 3], [rx, ry - 2], [rx + 1, ry - 5]], 1.8, k[1], .8, .05);
+          else for (let rx = x + 7; rx < x + w - 4; rx += step) for (let ry = yy + 8 + (rx % 2) * 3; ry < yy + h - 3; ry += 7) brush(c, [[rx, ry + 3], [rx, ry - 2], [rx + 1, ry - 5]], 1.8, k[1], .8, .05);
+          c.strokeStyle = 'rgba(43,30,23,.6)'; c.lineWidth = 1.8; c.strokeRect(x, yy, w, h);
+        }
+      }
+      // grass tufts on the dikes
+      for (let i = 0; i < 60; i++) { const x = cols[1 + Math.floor(R() * 3)] + (R() - .5) * 6, y = R() * S; brush(c, [[x - 3, y + 2], [x, y - 4], [x + 2, y + 2]], 1.5, '#4f8a2e', .8, .2); }
+    }, 576, 17);
+    const flower = tile('#86bb4e', (c, R, S) => {
+      celPatches(c, R, S, 10, ['#7db146', '#91c45a'], 'rgba(40,74,24,.18)', 2);
+      tufts(c, R, S, 20, 'rgba(50,88,30,.5)', null);
+      const cols = ['#ffe14d', '#fffaf0', '#f59ac0', '#b98ae0', '#ff8a4a'];
+      for (let i = 0; i < 26; i++) {
+        const cx = R() * S, cy = R() * S, col = cols[i % cols.length];
+        for (let k = 0; k < 9; k++) { const x = cx + (R() - .5) * 46, y = cy + (R() - .5) * 26; wrapTile(S, x, y, 6, (px, py) => { fell(c, px, py, 3.2, 2.6, 'rgba(43,30,23,.6)'); fell(c, px - .4, py - .5, 2.6, 2, col); fell(c, px - .4, py - .5, .9, .8, '#fff6c0'); }); }
+      }
+    }, 384, 18);
+    const canyon = tile('#c48d5e', (c, R, S) => {
+      celPatches(c, R, S, 12, ['#b97e50', '#d29c6c'], 'rgba(80,36,14,.25)', 5);
+      for (let y = 18; y < S; y += 34) { const pts = []; for (let x = -10; x <= S + 10; x += 24) pts.push([x, y + Math.sin(x / S * TAU + y) * 6]); brush(c, pts, 2, 'rgba(110,56,26,.45)', .5, .5); }
+      for (let i = 0; i < 14; i++) { const x = R() * S, y = R() * S; wrapTile(S, x, y, 5, (px, py) => { fell(c, px + 1, py + 1, 3, 2, 'rgba(80,36,14,.5)'); fell(c, px, py, 2.6, 1.7, '#e2b080'); }); }
+    }, 384, 19);
     // A big, transparent overlay of hard-edged light and shade patches (plus a little screentone) laid over
     // every ground so the small tiles never read as a repeating grid.
     const macro = (() => {
@@ -368,7 +431,7 @@
       for (let i = 0; i < 6; i++) { const x = R() * S, y = R() * S, rx = 70 + R() * 70; wrapTile(S, x, y, rx, (px, py) => { c.beginPath(); c.ellipse(px, py, rx, rx * .4, 0, 0, TAU); c.fillStyle = tonePat(c, 'rgba(20,30,10,.09)'); c.fill(); }); }
       return cv;
     })();
-    return { grass, sand, rock, mount, snow, moss, bamboo, petal, ruin, sea: seaT, lake, river, dirt, macro };
+    return { grass, sand, rock, mount, snow, moss, bamboo, petal, ruin, sea: seaT, lake, river, dirt, macro, floor, paddy, flower, canyon };
   }
 
   // ------------------------------------------------------------------ sprites
@@ -921,6 +984,125 @@
       }
     });
   }
+  // ---- round 2: hills, cliffs, farmhouses, teahouses, the Uchiha hideout ruin
+  function makeHill(w, seed) {
+    const h = w * .42;
+    return sprite(w + 30, h + 30, (w + 30) / 2, h + 14, (c, ax, ay) => {
+      const R = rng(seed);
+      fell(c, ax + w * .08, ay, w * .5, h * .18, 'rgba(26,48,22,.25)');
+      const hill = () => { c.beginPath(); c.moveTo(ax - w / 2, ay); c.bezierCurveTo(ax - w * .38, ay - h * 1.1, ax + w * .2, ay - h * 1.15, ax + w / 2, ay); c.closePath(); };
+      hill(); c.fillStyle = '#8cc055'; c.fill();
+      c.save(); hill(); c.clip();
+      c.beginPath(); c.ellipse(ax + w * .32, ay - h * .1, w * .36, h * .95, -.3, 0, TAU); c.fillStyle = '#6c9e42'; c.fill(); c.fillStyle = tonePat(c, 'rgba(20,50,16,.4)', 6); c.fill();
+      fell(c, ax - w * .18, ay - h * .7, w * .2, h * .16, '#b4dc78');
+      for (let i = 0; i < 14; i++) { const x = ax + (R() - .5) * w * .8, y = ay - R() * h * .8; brush(c, [[x - 3, y], [x - 1, y - 6], [x + 1, y - 8]], 1.4, 'rgba(40,80,26,.6)', .8, .05); }
+      c.restore();
+      hill(); ink(c, 2.2);
+      brush(c, qPts(ax - w * .44, ay - h * .1, ax - w * .3, ay - h * .95, ax - w * .02, ay - h * .86, 12), 3, 'rgba(255,255,220,.6)', .1, .1);
+    });
+  }
+  function makeCliff(w, cols, seed) {
+    const h = w * .5;
+    return sprite(w + 30, h + 30, (w + 30) / 2, h + 14, (c, ax, ay) => {
+      const R = rng(seed), top = [];
+      fell(c, ax + w * .1, ay, w * .55, h * .14, 'rgba(30,20,10,.3)');
+      for (let i = 0; i <= 8; i++) top.push([ax - w / 2 + i * w / 8, ay - h * (.55 + R() * .4) * (i === 0 || i === 8 ? .3 : 1)]);
+      const face = () => { c.beginPath(); c.moveTo(ax - w / 2, ay); top.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(ax + w / 2, ay); c.closePath(); };
+      face(); c.fillStyle = cols[0]; c.fill();
+      c.save(); face(); c.clip();
+      c.fillStyle = cols[1]; c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); top.slice().reverse().forEach(([x, y]) => c.lineTo(x + 6, y + h * .22)); c.closePath(); c.fill();
+      c.fillStyle = cols[2]; c.fillRect(ax + w * .12, ay - h * 1.2, w, h * 1.3);
+      hatchIn(c, () => { c.beginPath(); c.rect(ax + w * .2, ay - h * 1.2, w, h * 1.3); }, ax + w * .3, ay - h * .5, w, 5, 'rgba(30,16,8,.45)', 1);
+      for (let i = 0; i < 6; i++) { const x = ax - w * .4 + R() * w * .8; brush(c, [[x, ay - h * .2 - R() * h * .3], [x + 4, ay - h * .1], [x + 2, ay]], 1.6, 'rgba(43,30,23,.6)', .3, .05); }
+      c.restore();
+      face(); ink(c, 2.4);
+      fell(c, top[3][0], top[3][1] + 4, 16, 6, 'rgba(110,160,70,.85)'); fell(c, top[6][0], top[6][1] + 4, 12, 5, 'rgba(110,160,70,.85)');
+    });
+  }
+  function hipRoof(c, x, y, w, h, col, colD, thatch) {
+    const path = () => { c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + w * .22, y - h); c.lineTo(x + w * .78, y - h); c.lineTo(x + w + 14, y); c.closePath(); };
+    path(); c.fillStyle = col; c.fill();
+    c.save(); path(); c.clip();
+    fpoly(c, [[x + w * .78, y - h], [x + w + 14, y], [x + w * .6, y]], colD);
+    c.fillStyle = tonePat(c, 'rgba(30,20,10,.4)', 6); fpoly(c, [[x + w * .78, y - h], [x + w + 14, y], [x + w * .66, y]], c.fillStyle);
+    c.strokeStyle = thatch ? 'rgba(110,80,40,.6)' : 'rgba(20,20,30,.5)'; c.lineWidth = 1.2; c.beginPath();
+    if (thatch) for (let yy = y - h + 6; yy < y; yy += 7) { c.moveTo(x - 10, yy); c.lineTo(x + w + 10, yy); }
+    else for (let xx = x - 10; xx < x + w + 14; xx += 8) { c.moveTo(xx, y); c.lineTo(x + w / 2 + (xx - x - w / 2) * .6, y - h); }
+    c.stroke(); c.restore();
+    path(); ink(c, 2.2);
+    brush(c, [[x + w * .22, y - h], [x + w * .5, y - h - 1], [x + w * .78, y - h]], 4, INK, .3, .3);
+  }
+  function makeFarmhouse(seed) {
+    return sprite(240, 210, 120, 196, (c, ax, ay) => {
+      const R = rng(seed);
+      fell(c, ax + 20, ay - 2, 110, 16, 'rgba(26,48,22,.3)');
+      c.fillStyle = '#e8d6b0'; c.fillRect(ax - 90, ay - 74, 180, 74); c.fillStyle = '#c8b088'; c.fillRect(ax + 30, ay - 74, 60, 74);
+      c.strokeStyle = '#6a4428'; c.lineWidth = 3; c.beginPath(); for (const x of [-90, -30, 30, 90]) { c.moveTo(ax + x, ay - 74); c.lineTo(ax + x, ay); } c.moveTo(ax - 90, ay - 40); c.lineTo(ax + 90, ay - 40); c.stroke();
+      c.beginPath(); c.rect(ax - 90, ay - 74, 180, 74); ink(c, 2);
+      c.fillStyle = '#3a2618'; c.fillRect(ax - 22, ay - 50, 44, 50); c.fillStyle = '#f2e8d0'; c.fillRect(ax - 60, ay - 34, 26, 20); c.fillRect(ax + 40, ay - 34, 26, 20);
+      c.strokeStyle = INK; c.lineWidth = 1.2; c.strokeRect(ax - 60, ay - 34, 26, 20); c.strokeRect(ax + 40, ay - 34, 26, 20);
+      hipRoof(c, ax - 100, ay - 70, 200, 96, '#c9a25e', '#9c7840', true);
+      // straw ridge cap and a smoke hole
+      c.fillStyle = '#5a4a30'; c.fillRect(ax - 40, ay - 172, 80, 10); c.beginPath(); c.rect(ax - 40, ay - 172, 80, 10); ink(c, 1.6);
+      // firewood, a straw stack and a sack
+      for (let i = 0; i < 5; i++) fell(c, ax + 100 + (i % 3) * 8, ay - 6 - Math.floor(i / 3) * 7, 5, 4, '#8a5c36');
+      fell(c, ax - 106, ay - 14, 16, 18, '#d8b868'); c.beginPath(); c.ellipse(ax - 106, ay - 14, 16, 18, 0, 0, TAU); ink(c, 1.4);
+      void R;
+    });
+  }
+  function makeTeahouse(seed) {
+    return sprite(380, 230, 180, 214, (c, ax, ay) => {
+      fell(c, ax + 20, ay - 2, 140, 16, 'rgba(26,48,22,.3)');
+      c.fillStyle = '#f0e2c0'; c.fillRect(ax - 100, ay - 80, 200, 80); c.fillStyle = '#d0bc94'; c.fillRect(ax + 40, ay - 80, 60, 80);
+      c.beginPath(); c.rect(ax - 100, ay - 80, 200, 80); ink(c, 2);
+      // shoji front and a red noren with 茶 (tea)
+      c.fillStyle = '#fbf6e6'; c.fillRect(ax - 90, ay - 66, 120, 56); c.strokeStyle = '#6a4428'; c.lineWidth = 1.4; c.beginPath(); for (let x = ax - 90; x <= ax + 30; x += 15) { c.moveTo(x, ay - 66); c.lineTo(x, ay - 10); } for (let y = ay - 66; y <= ay - 10; y += 14) { c.moveTo(ax - 90, y); c.lineTo(ax + 30, y); } c.stroke();
+      c.fillStyle = '#c8382a'; c.fillRect(ax - 70, ay - 80, 80, 30); c.beginPath(); c.rect(ax - 70, ay - 80, 80, 30); ink(c, 1.6);
+      c.strokeStyle = '#f6e6c8'; c.lineWidth = 1; c.beginPath(); c.moveTo(ax - 30, ay - 80); c.lineTo(ax - 30, ay - 50); c.stroke();
+      c.fillStyle = '#fff4e0'; c.font = '900 18px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('茶', ax - 50, ay - 64); c.fillText('屋', ax - 10, ay - 64);
+      hipRoof(c, ax - 110, ay - 76, 220, 70, '#4c5a6a', '#323e4a', false);
+      // a red bench, a big red parasol and a lantern
+      c.fillStyle = '#c8382a'; c.fillRect(ax + 60, ay - 4, 70, 10); c.beginPath(); c.rect(ax + 60, ay - 4, 70, 10); ink(c, 1.4);
+      c.fillStyle = '#4a3424'; c.fillRect(ax + 64, ay + 6, 4, 8); c.fillRect(ax + 122, ay + 6, 4, 8);
+      c.fillStyle = '#4a3424'; c.fillRect(ax + 120, ay - 96, 4, 96);
+      c.beginPath(); c.moveTo(ax + 62, ay - 88); c.quadraticCurveTo(ax + 122, ay - 134, ax + 182, ay - 88); c.closePath(); c.fillStyle = '#d8402e'; c.fill(); ink(c, 2);
+      c.strokeStyle = 'rgba(255,230,210,.7)'; c.lineWidth = 1.2; c.beginPath(); for (let k = 0; k < 6; k++) { c.moveTo(ax + 122, ay - 110); c.lineTo(ax + 68 + k * 22, ay - 89); } c.stroke();
+      fell(c, ax - 116, ay - 50, 10, 13, '#f2d070'); c.beginPath(); c.ellipse(ax - 116, ay - 50, 10, 13, 0, 0, TAU); ink(c, 1.4); c.fillStyle = INK; c.fillRect(ax - 117, ay - 66, 2, 4);
+      c.fillStyle = '#5c3d26'; c.fillRect(ax - 140, ay - 40, 34, 18); c.beginPath(); c.rect(ax - 140, ay - 40, 34, 18); ink(c, 1.2);
+      c.fillStyle = '#ffe6b0'; c.font = '900 11px serif'; c.fillText('団子', ax - 123, ay - 31);
+      void seed;
+    });
+  }
+  function uchiwa(c, x, y, s) {
+    fell(c, x, y, s, s * 1.05, INK); fell(c, x, y, s * .9, s * .95, '#f6f2ea');
+    c.save(); c.beginPath(); c.ellipse(x, y, s * .9, s * .95, 0, 0, TAU); c.clip(); c.fillStyle = '#c8302a'; c.fillRect(x - s, y - s, s * 2, s * .95); c.restore();
+    c.fillStyle = INK; c.fillRect(x - s * .1, y + s * .9, s * .2, s * .7);
+  }
+  function makeUchihaRuin() {
+    return sprite(620, 440, 310, 420, (c, ax, ay) => {
+      const R = rng(808);
+      fell(c, ax + 30, ay - 6, 290, 36, 'rgba(20,30,16,.35)');
+      // the stone base and the dark mouth of the underground hideout
+      const base = () => poly(c, [[ax - 250, ay], [ax - 230, ay - 120], [ax + 230, ay - 120], [ax + 250, ay]]);
+      base(); c.fillStyle = '#8e8a7e'; c.fill();
+      c.save(); base(); c.clip(); c.fillStyle = '#6c695f'; c.fillRect(ax + 90, ay - 130, 200, 140); hatchIn(c, () => { c.beginPath(); c.rect(ax + 120, ay - 130, 170, 140); }, ax + 200, ay - 60, 200, 5, 'rgba(20,20,16,.45)', 1);
+      c.strokeStyle = 'rgba(40,36,30,.5)'; c.lineWidth = 1.5; for (let y = ay - 100, j = 0; y < ay; y += 24, j++) { c.beginPath(); c.moveTo(ax - 260, y); c.lineTo(ax + 260, y); c.stroke(); for (let x = ax - 240 + (j % 2) * 30; x < ax + 240; x += 60) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 24); c.stroke(); } }
+      c.restore(); base(); ink(c, 2.6);
+      c.beginPath(); c.moveTo(ax - 60, ay); c.lineTo(ax - 60, ay - 70); c.quadraticCurveTo(ax, ay - 110, ax + 60, ay - 70); c.lineTo(ax + 60, ay); c.closePath(); c.fillStyle = '#16120e'; c.fill(); ink(c, 2.4);
+      for (let i = 0; i < 4; i++) { c.fillStyle = '#7a7468'; c.fillRect(ax - 52 + i * 6, ay - 8 - i * 10, 104 - i * 12, 8); }
+      // broken upper walls and a cracked keep with the Uchiha fan
+      const wall = () => poly(c, [[ax - 220, ay - 120], [ax - 220, ay - 250], [ax - 170, ay - 290], [ax - 130, ay - 240], [ax - 60, ay - 330], [ax + 10, ay - 270], [ax + 80, ay - 340], [ax + 140, ay - 250], [ax + 220, ay - 280], [ax + 220, ay - 120]]);
+      wall(); c.fillStyle = '#b9b4a4'; c.fill();
+      c.save(); wall(); c.clip(); c.fillStyle = '#948f80'; c.fillRect(ax + 100, ay - 360, 140, 260); c.fillStyle = tonePat(c, 'rgba(20,20,16,.4)', 6); c.fillRect(ax + 120, ay - 360, 120, 260);
+      for (let i = 0; i < 10; i++) { const x = ax - 200 + R() * 400, y = ay - 140 - R() * 160; brush(c, [[x, y], [x + 10, y + 14], [x + 4, y + 30], [x + 14, y + 44]], 2, 'rgba(43,30,23,.7)', .5, .05); }
+      for (let i = 0; i < 9; i++) fell(c, ax - 210 + R() * 420, ay - 130 - R() * 30, 20, 8, 'rgba(90,140,60,.75)');
+      c.restore(); wall(); ink(c, 2.6);
+      uchiwa(c, ax - 10, ay - 210, 36);
+      // vines and rubble
+      for (let i = 0; i < 6; i++) { const x = ax - 200 + i * 80 + R() * 20; brush(c, qPts(x, ay - 260 + R() * 40, x + 8, ay - 200, x - 4, ay - 140, 8), 3, '#4f8a3a', .3, .05); }
+      for (let i = 0; i < 10; i++) { const x = ax - 280 + R() * 560, y = ay - R() * 10, r = 8 + R() * 14; fpoly(c, [[x - r, y], [x - r * .5, y - r], [x + r * .6, y - r * .8], [x + r, y]], '#a8a394'); poly(c, [[x - r, y], [x - r * .5, y - r], [x + r * .6, y - r * .8], [x + r, y]]); ink(c, 1.4); }
+    });
+  }
   function makeSnowDrift(w, seed) {
     return sprite(w + 20, w * .4, (w + 20) / 2, w * .34, (c, ax, ay) => {
       const R = rng(seed), h = w * .2;
@@ -1149,6 +1331,9 @@
     A.lotus = [makeLotus(141), makeLotus(142)];
     A.reeds = [makeReeds(151), makeReeds(152)];
     A.signs = layout.signs.map(s => makeSign(s.lines));
+    A.hills = [makeHill(300, 201), makeHill(420, 202), makeHill(240, 203)];
+    A.cliffs = [makeCliff(260, ['#a8a090', '#c8c0ae', '#7c766a'], 211), makeCliff(340, ['#a09888', '#c4bca8', '#746e62'], 212)];
+    A.redCliffs = [makeCliff(280, ['#b86e40', '#dc9a66', '#84482a'], 213), makeCliff(380, ['#ae6438', '#d48e5a', '#7a4024'], 214)];
     initBattlefield();
     for (const b of [...LAND, ...WATER, ...ISLANDS]) b.path = blobPath(b);
     // rivers, smoothed, with a coarse grid of their segments for fast "is this water" checks
@@ -1188,6 +1373,12 @@
     lm(makeTorii(230, 250, false, true), 19500, 28700, [200, 300]);
     // the bamboo grove's little shrine at the end of the path
     lm(makeShrine(), 13300, 13840, [150, 240, 300]);
+    // round 2: the ruined Uchiha hideout in the western forest, farmhouses among the paddies, roadside teahouses
+    lm(makeUchihaRuin(), 3900, 13360, [330, 440, 160]);
+    const fh = [makeFarmhouse(221), makeFarmhouse(222)];
+    for (const [x, y, k] of [[12250, 9350, 0], [13250, 10300, 1], [24100, 13300, 1], [25300, 14700, 0], [24600, 15100, 0]]) lm(k ? flip(fh[k]) : fh[k], x, y, [130, 210]);
+    const tea = makeTeahouse(231);
+    for (const [x, y] of [[12000, ROW3 - 100], [26900, ROW3 - 100], [32000, ROW3 - 100], [16600, 20180], [21300, 19140], [10300, 24900]]) lm(tea, x, y, [170, 230, 100]);
     lm(makeTorii(110, 130, false, false), 13300, 13640, [80, 160]);
     // Uzushio: the spiral plaza and ruins around it
     decals.push([makeSpiralPlaza(), 35900, 27900]);
@@ -1348,7 +1539,7 @@
       if (cover === 'all') { ctx.fillRect(x, y, w, h); continue; }
       ctx.fill(b.path);
       ctx.strokeStyle = 'rgba(60,40,20,.12)'; ctx.lineWidth = 30; ctx.stroke(b.path);
-      if (b.id === 'sakura') continue;
+      if (b.soft) continue;
       ctx.strokeStyle = b.id === 'snow' ? 'rgba(90,110,140,.45)' : 'rgba(43,30,23,.32)'; ctx.lineWidth = 3; ctx.stroke(b.path);
     }
     ctx.fillStyle = A.macro; ctx.fillRect(x, y, w, h);
@@ -1417,7 +1608,21 @@
       if (px < 0 || py < 0 || px > layout.world.w || py > layout.world.h || inHole(px, py) || nearRoad(px, py, 130)) continue;
       const biome = biomeAt(px, py), k = hash2(gx, gy, 5), pick = arr => arr[Math.floor(k * arr.length)];
       let s = null;
-      if (biome === 'grass') s = roll < .56 ? pick(A.trees) : roll < .64 ? pick(A.bushes) : null;
+      // tree clumps: some 1200px patches of open land grow dense groves
+      const clump = biome === 'grass' && hash2(gx >> 2, gy >> 2, 77) < .34;
+      if (biome === 'forest' || clump) {
+        // four sub-cells of 150px each, so canopies overlap into a real wood
+        for (let q = 0; q < 4; q++) {
+          const qx = gx * G + (q & 1) * 150 + hash2(gx, gy, 12 + q) * 150, qy = gy * G + (q >> 1) * 150 + hash2(gx, gy, 20 + q) * 150, k2 = hash2(gx, gy, 30 + q);
+          if (hash2(gx, gy, 40 + q) > (clump ? .78 : .9) || inHole(qx, qy) || nearRoad(qx, qy, 120) || (q && biomeAt(qx, qy) !== biome)) continue;
+          items.push([k2 < .12 ? pick(A.bushes) : biome === 'forest' && k2 > .8 ? A.pines[Math.floor(k2 * 7) % 3] : A.trees[Math.floor(k2 * A.trees.length)], qx, qy]);
+        }
+      }
+      else if (biome === 'grass') s = roll < .56 ? pick(A.trees) : roll < .64 ? pick(A.bushes) : null;
+      else if (biome === 'farm') s = roll < .04 ? A.bushes[0] : null;
+      else if (biome === 'hills') s = roll < .24 ? pick(A.hills) : roll < .34 ? pick(A.cliffs) : roll < .5 ? pick(A.trees) : roll < .56 ? pick(A.greyRocks) : null;
+      else if (biome === 'canyon') s = roll < .16 ? pick(A.mesa) : roll < .36 ? pick(A.redCliffs) : roll < .55 ? pick(A.redRocks) : null;
+      else if (biome === 'flowers') s = roll < .08 ? pick(A.trees) : roll < .18 ? pick(A.bushes) : null;
       else if (biome === 'mount') s = roll < .45 ? pick(A.pines) : roll < .6 ? pick(A.greyRocks) : null;
       else if (biome === 'snow') s = roll < .42 ? pick(A.snowPines) : roll < .52 ? pick(A.iceRocks) : roll < .64 ? pick(A.drifts) : null;
       else if (biome === 'rock') s = roll < .1 ? pick(A.mesa) : roll < .38 ? pick(A.redRocks) : null;
@@ -1444,6 +1649,15 @@
   // Konoha's border forest is painted over the road ends; repaint the road through the gaps.
   function drawRoadStubs(ctx, bounds) {
     if (!ready) return;
+    const ey = KONOHA.y - 560;
+    if (bounds.y < ey + 60 && bounds.y + bounds.h > ey - 160) {
+      // two staggered rows of trees hide the straight top edge of Konoha's forest band
+      for (let row = 0; row < 2; row++) for (let x = KONOHA.x - 160 + row * 29, i = 0; x < KONOHA.x + KONOHA.size + 160; x += 58, i++) {
+        if (x < bounds.x - 120 || x > bounds.x + bounds.w + 120) continue;
+        const t = A.trees[Math.floor(hash2(i, 5 + row * 9, 91) * 4)], px = x + (hash2(i, 6 + row * 9, 91) - .5) * 30, py = ey + 8 + row * 34 + hash2(i, 7 + row * 9, 91) * 14;
+        ctx.drawImage(t.cv, Math.round(px - t.ax), Math.round(py - t.ay));
+      }
+    }
     for (const sx of [KONOHA.x - 200, KONOHA.x + KONOHA.size - 60]) {
       if (sx + 260 < bounds.x || sx > bounds.x + bounds.w) continue;
       ctx.save(); ctx.beginPath(); ctx.rect(sx, ROW3 - 90, 260, 180); ctx.clip();

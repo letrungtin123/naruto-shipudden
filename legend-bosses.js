@@ -588,16 +588,30 @@
   function chakraSwirl() { return Kit().swirl('lg:tbbswirl', ['rgba(255,255,255,.9)', 'rgba(190,150,255,.85)', 'rgba(120,70,220,.85)'], 7, 1.1, .12, 128, 3); }
   // Crescent wind blade (white edge, cyan core), 128x64, tips pointing left/right.
   function bladeSprite() {
-    return Kit().sprite('lg:windblade', 128, 64, g => {
+    return Kit().sprite('lg:windblade2', 128, 64, g => {
+      const K = Kit();
       g.translate(64, 52);
-      const path = (k) => {
-        g.beginPath(); g.arc(0, 0, 56 * k, Math.PI + .25, -.25);
-        g.arc(0, 22 * k, 66 * k, -.604, -2.537, true); g.closePath();
+      const A0 = Math.PI + .3, A1 = TAU - .3, N = 24;
+      const cres = (r, th, dy) => {
+        g.beginPath();
+        for (let i = 0; i <= N; i++) { const an = A0 + (A1 - A0) * i / N; g.lineTo(Math.cos(an) * r, Math.sin(an) * r + dy); }
+        for (let i = N; i >= 0; i--) { const an = A0 + (A1 - A0) * i / N, rr = r - th * Math.sin(Math.PI * i / N); g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr + dy); }
+        g.closePath();
       };
-      path(1); g.fillStyle = 'rgba(40,90,100,.85)'; g.fill();
-      g.save(); g.translate(0, 2); path(.92); g.fillStyle = '#e8fbff'; g.fill(); g.restore();
-      g.save(); g.translate(0, 4); path(.84); g.fillStyle = '#ffffff'; g.fill(); g.restore();
-      g.strokeStyle = 'rgba(120,220,240,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(0, 10, 44, Math.PI + .4, -.4); g.stroke();
+      cres(57, 30, 0); g.fillStyle = '#10202c'; g.fill();
+      cres(54, 25, 1); g.fillStyle = '#f4fdff'; g.fill();
+      K.tone(g, () => cres(50, 10, 8), { size: 3, alpha: .35, color: '#2a6e78' });
+      cres(46, 12, 3); g.fillStyle = 'rgba(120,225,236,.85)'; g.fill();
+      cres(42, 5, 5); g.fillStyle = '#ffffff'; g.fill();
+      // curled tips
+      for (const sd of [-1, 1]) {
+        const an = sd < 0 ? A0 : A1, x = Math.cos(an) * 50, y = Math.sin(an) * 50;
+        K.inkCurve(g, x, y, x + sd * 10, y + 10, x + sd * 2, y + 14, 3.2, { color: '#10202c', taper0: .7 });
+      }
+      // speed hatching along the back
+      g.strokeStyle = 'rgba(16,32,44,.8)'; g.lineWidth = 1.2; g.beginPath();
+      for (let i = 0; i < 7; i++) { const an = A0 + .25 + i * .32; g.moveTo(Math.cos(an) * 30, Math.sin(an) * 30); g.lineTo(Math.cos(an) * 22, Math.sin(an) * 22); }
+      g.stroke();
     });
   }
   function tsbSprite() {
@@ -871,16 +885,35 @@
     ctx.strokeStyle = `rgba(235,250,248,${.16 * fade})`; ctx.lineWidth = 22; ctx.stroke();
     ctx.strokeStyle = `rgba(48,80,88,${.45 * fade})`; ctx.lineWidth = 5; ctx.stroke();
     ctx.strokeStyle = `rgba(255,255,255,${.92 * fade})`; ctx.lineWidth = 2.2; ctx.stroke();
-    // pressure fronts: stacked crescents riding the leading edge
-    for (let i = 0; i < 4; i++) {
-      const rr = front - i * 34;
-      if (rr < 40 || rr > fx.r + 50) continue;
-      const w = fx.h * (1 - i * .08);
-      ctx.strokeStyle = `rgba(48,80,88,${fade * (.5 - i * .08)})`; ctx.lineWidth = 15 - i * 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, rr, -w, w); ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${fade * (.95 - i * .18)})`; ctx.lineWidth = 7 - i * 1.3;
-      ctx.beginPath(); ctx.arc(0, 0, rr, -w, w); ctx.stroke();
+    // dark inked streaks racing with the gust
+    for (let i = 0; i < 12; i++) {
+      const an = (hash(i * 6.1 + fx.seed) - .5) * 2 * fx.h * .9, d = front - 30 - hash(i * 2.2 + fx.seed) * 160, len = 60 + hash(i * 4.4) * 70;
+      if (d - len < 30 || d > fx.r + 40) continue;
+      ctx.globalAlpha = fade * .8;
+      K.inkStroke(ctx, [[Math.cos(an) * (d - len), Math.sin(an) * (d - len)], [Math.cos(an) * (d - len / 2), Math.sin(an) * (d - len / 2)], [Math.cos(an) * d, Math.sin(an) * d]], 6, { color: 'rgba(14,30,40,.8)', taper0: .1, taper1: .1, swell: .5 });
     }
+    ctx.globalAlpha = 1;
+    // pressure fronts: inked crescent blades riding the leading edge (thick middle, curled tips)
+    const cres = (r, th, w) => {
+      ctx.beginPath();
+      for (let j = 0; j <= 24; j++) { const an = -w + 2 * w * j / 24; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+      for (let j = 24; j >= 0; j--) { const an = -w + 2 * w * j / 24, rr = r - th * Math.sin(Math.PI * j / 24); ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+      ctx.closePath();
+    };
+    for (let i = 0; i < 3; i++) {
+      const rr = front - i * 46;
+      if (rr < 60 || rr > fx.r + 50) continue;
+      const w = fx.h * (1 - i * .1), th = 50 - i * 11;
+      ctx.globalAlpha = fade * (1 - i * .22);
+      cres(rr + 3, th + 6, w); ctx.fillStyle = 'rgba(14,30,40,.9)'; ctx.fill();
+      cres(rr, th, w); ctx.fillStyle = 'rgba(250,255,254,.96)'; ctx.fill();
+      cres(rr - th * .3, th * .42, w * .92); ctx.fillStyle = 'rgba(130,225,220,.8)'; ctx.fill();
+      for (const sd of [-1, 1]) {
+        const an = sd * w, x = Math.cos(an) * (rr - th * .2), y = Math.sin(an) * (rr - th * .2);
+        K.inkCurve(ctx, x, y, Math.cos(an + sd * .08) * (rr + 16), Math.sin(an + sd * .08) * (rr + 16), x - Math.cos(an) * 12 + sd * Math.sin(an) * 2, y + sd * 16, 5, { color: 'rgba(14,30,40,.9)', taper0: .8 });
+      }
+    }
+    ctx.globalAlpha = 1;
     // curling hooks of air tumbling inside the gust
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -1024,10 +1057,13 @@
         const v = u - b.fl;
         if (v < .3) {
           const q = v / .3;
+          if (q < .4) K.burst(ctx, b.x, b.y - 10, 46 * (1 - q), b.t0 * 13, { spikes: 12, fill: 'rgba(255,255,255,.9)', ink: 'rgba(14,30,40,.9)', lw: 2 });
           ctx.save(); ctx.translate(b.x, b.y - 8); ctx.rotate(b.ang);
-          ctx.strokeStyle = `rgba(40,80,88,${.6 * (1 - q)})`; ctx.lineWidth = 9 * (1 - q) + 2; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(-90 * easeOut(q * 2), 0); ctx.lineTo(90 * easeOut(q * 2), 0); ctx.stroke();
-          ctx.strokeStyle = `rgba(255,255,255,${1 - q})`; ctx.lineWidth = 4 * (1 - q) + 1; ctx.stroke();
+          const ext = 90 * easeOut(Math.min(1, q * 2));
+          ctx.globalAlpha = 1 - q;
+          K.inkStroke(ctx, [[-ext, 0], [0, -3], [ext, 0]], 12 * (1 - q) + 3, { color: 'rgba(14,30,40,.92)', taper0: .05, taper1: .05, swell: .6 });
+          K.inkStroke(ctx, [[-ext * .9, -1], [0, -3], [ext * .9, -1]], 5 * (1 - q) + 1.5, { color: '#ffffff', taper0: .05, taper1: .05, swell: .6 });
+          ctx.globalAlpha = 1;
           ctx.restore();
         }
         if (v < .8) K.stamp(ctx, K.puff('dust'), b.x, b.y - 10, 20 + v * 30, (1 - v / .8) * .6, .7);

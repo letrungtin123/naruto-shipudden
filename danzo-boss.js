@@ -455,13 +455,27 @@
   }
   // Crescent vacuum wave, convex edge along +x (centre of the sprite = centre of the wave).
   function bladeSpr() {
-    return Kit().sprite('dz:blade', 120, 100, g => {
-      const path = (k, dx) => { g.beginPath(); g.arc(44 + dx, 50, 58 * k, -.98, .98); g.arc(26 + dx, 50, 56 * k, .82, -.82, true); g.closePath(); };
-      path(1, -2); g.fillStyle = 'rgba(18,56,66,.82)'; g.fill();
-      path(.97, 1); g.fillStyle = '#d6f6ff'; g.fill();
-      path(.9, 4); g.fillStyle = '#ffffff'; g.fill();
-      g.strokeStyle = 'rgba(110,210,235,.95)'; g.lineWidth = 2.4; g.beginPath(); g.arc(36, 50, 52, -.7, .7); g.stroke();
-      g.strokeStyle = 'rgba(18,56,66,.6)'; g.lineWidth = 1.2; g.beginPath(); g.arc(30, 50, 50, -.5, .5); g.stroke();
+    return Kit().sprite('dz:blade2', 120, 100, g => {
+      // inked crescent: thick middle, tapered curled tips, convex edge toward +x
+      const K = Kit(), A = 1.0, N = 24;
+      const cres = (r, th, dx) => {
+        g.beginPath();
+        for (let i = 0; i <= N; i++) { const an = -A + 2 * A * i / N; g.lineTo(26 + dx + Math.cos(an) * r, 50 + Math.sin(an) * r); }
+        for (let i = N; i >= 0; i--) { const an = -A + 2 * A * i / N, rr = r - th * Math.sin(Math.PI * i / N); g.lineTo(26 + dx + Math.cos(an) * rr, 50 + Math.sin(an) * rr); }
+        g.closePath();
+      };
+      cres(78, 34, 0); g.fillStyle = '#0e2630'; g.fill();
+      cres(75, 28, -1); g.fillStyle = '#f2fcff'; g.fill();
+      K.tone(g, () => cres(66, 12, -2), { size: 3, alpha: .35, color: '#2a6a80' });
+      cres(70, 14, -2); g.fillStyle = 'rgba(130,220,245,.85)'; g.fill();
+      cres(66, 6, -2); g.fillStyle = '#ffffff'; g.fill();
+      for (const sd of [-1, 1]) {
+        const an = sd * A, x = 26 + Math.cos(an) * 74, y = 50 + Math.sin(an) * 74;
+        K.inkCurve(g, x, y, x - 4, y + sd * 10, x - 14, y + sd * 8, 3, { color: '#0e2630', taper0: .7 });
+      }
+      g.strokeStyle = 'rgba(14,38,48,.75)'; g.lineWidth = 1.2; g.beginPath();
+      for (let i = 0; i < 6; i++) { const an = -.7 + i * .28; g.moveTo(26 + Math.cos(an) * 52, 50 + Math.sin(an) * 52); g.lineTo(26 + Math.cos(an) * 42, 50 + Math.sin(an) * 42); }
+      g.stroke();
     });
   }
   function ballSpr() {
@@ -833,14 +847,16 @@
       }
       const hx = b.x0 + c * d, hy = b.y0 + s * d - H, grow = Math.min(1, u / .1), sc = (.6 + .65 * grow) * (.92 + .08 * Math.sin(time * 40 + b.seed));
       // pressure streaks trailing the wave
-      for (const [style, w] of [['rgba(18,56,66,.42)', 4.2], ['rgba(255,255,255,.88)', 1.6]]) {
-        ctx.strokeStyle = style; ctx.lineWidth = w; ctx.beginPath();
-        for (let j = -2; j <= 2; j++) {
-          const o = j * 18 * sc, l = 70 + (2 - Math.abs(j)) * 40;
-          ctx.moveTo(hx - s * o - c * 20, hy + c * o * .6 - s * 20); ctx.lineTo(hx - s * o - c * (20 + l), hy + c * o * .6 - s * (20 + l));
-        }
-        ctx.stroke();
+      for (let j = -2; j <= 2; j++) {
+        const o = j * 18 * sc, l = 70 + (2 - Math.abs(j)) * 40, x0 = hx - s * o - c * 20, y0 = hy + c * o * .6 - s * 20, x1 = hx - s * o - c * (20 + l), y1 = hy + c * o * .6 - s * (20 + l);
+        K.inkStroke(ctx, [[x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2], [x0, y0]], 5, { color: 'rgba(12,32,42,.82)', taper0: .05, taper1: .3, swell: .55 });
       }
+      ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = 1.4; ctx.beginPath();
+      for (let j = -2; j <= 2; j++) {
+        const o = j * 18 * sc + 3, l = 50 + (2 - Math.abs(j)) * 34;
+        ctx.moveTo(hx - s * o - c * 20, hy + c * o * .6 - s * 20); ctx.lineTo(hx - s * o - c * (20 + l), hy + c * o * .6 - s * (20 + l));
+      }
+      ctx.stroke();
       ctx.save(); ctx.translate(hx, hy); ctx.rotate(b.a);
       // two fainter echoes of the wave rippling behind it
       if (d > 90) { ctx.globalAlpha = .45; ctx.drawImage(img, -60 * sc * .8 - 54, -50 * sc * .8, 96 * sc, 80 * sc); }
@@ -896,7 +912,12 @@
       }
       K.fx.debris(ctx, gx - c * 20, gy, r * 1.4, frac(time * 2.6), fx.seed, '#4a3a2c', 9);
       // wind streaks trailing behind
-      for (const [style, w] of [['rgba(18,56,66,.42)', 5], ['rgba(255,255,255,.9)', 1.8]]) {
+      for (let j = 0; j < 7; j++) {
+        const an = j / 7 * TAU + time * 4 * spinDir, ox = Math.cos(an) * r * .85, oy = Math.sin(an) * r * .85, l = 60 + hash(j + fx.seed) * 90;
+        const x0 = cx + ox - c * r * .3, y0 = cy + oy - s * r * .3, x1 = cx + ox - c * (r * .3 + l), y1 = cy + oy - s * (r * .3 + l) * .6;
+        K.inkStroke(ctx, [[x1, y1], [(x0 + x1) / 2, (y0 + y1) / 2], [x0, y0]], 6, { color: 'rgba(12,32,42,.8)', taper0: .05, taper1: .35, swell: .55 });
+      }
+      for (const [style, w] of [['rgba(255,255,255,.9)', 1.8]]) {
         ctx.strokeStyle = style; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
         for (let j = 0; j < 7; j++) {
           const an = j / 7 * TAU + time * 4 * spinDir, ox = Math.cos(an) * r * .85, oy = Math.sin(an) * r * .85, l = 60 + hash(j + fx.seed) * 90;
@@ -994,7 +1015,7 @@
       ctx.lineTo(fx.x0 + c * L * .75 + s * w, fx.y0 + s * L * .75 - c * w * .6 - H);
       ctx.closePath();
     };
-    wedge(16); ctx.fillStyle = `rgba(18,56,66,${.5 * a})`; ctx.fill();
+    wedge(18); ctx.fillStyle = `rgba(10,28,36,${.88 * a})`; ctx.fill();
     wedge(9); ctx.fillStyle = `rgba(235,252,255,${.95 * a})`; ctx.fill();
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, fx.x1, fx.y1 - H, 70, '170,235,255', .7 * a, true);
@@ -1002,6 +1023,7 @@
     // crescent sweep where the blade finishes
     const img = bladeSpr(), sc = .7 + .5 * (1 - a);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(fx.x1 + c * 30, fx.y1 + s * 30 - H); ctx.rotate(fx.a); ctx.drawImage(img, -60 * sc, -50 * sc, 120 * sc, 100 * sc); ctx.restore();
+    if (t < .14) K.burst(ctx, fx.x1 + c * 30, fx.y1 + s * 30 - H, 60 * (1 - t / .14) + 20, fx.seed, { spikes: 12, fill: 'rgba(255,255,255,.9)', ink: 'rgba(10,28,36,.9)', lw: 2 });
     K.fx.debris(ctx, fx.x1, fx.y1, 90, t / .45, fx.seed, '#3a2c22', 6);
   }
   function xcutG(ctx, fx, time) {

@@ -779,11 +779,22 @@
     const H = u => (110 + 40 * Math.sin(u * 5 + time * 4 + fx.seed)) * grow * (1 - Math.abs(u) * .35);
     if (grow > .02) {
       // sloped body of the wave rising from the sand behind it up to the crest
-      ctx.fillStyle = 'rgba(196,158,94,.85)';
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, d = Math.max(0, f - 170); ctx.lineTo(fx.x + ca * d - sa * u * fx.w, fx.y + sa * d + ca * u * fx.w); }
-      for (let i = n - 1; i >= 0; i--) { const u = i / (n - 1) * 2 - 1; ctx.lineTo(fx.x + ca * f - sa * u * fx.w, fx.y + sa * f + ca * u * fx.w - H(u)); }
-      ctx.closePath(); ctx.fill();
+      const body = () => {
+        ctx.beginPath();
+        for (let i = 0; i < n; i++) { const u = i / (n - 1) * 2 - 1, d = Math.max(0, f - 170); ctx.lineTo(fx.x + ca * d - sa * u * fx.w, fx.y + sa * d + ca * u * fx.w); }
+        for (let i = n - 1; i >= 0; i--) { const u = i / (n - 1) * 2 - 1; ctx.lineTo(fx.x + ca * f - sa * u * fx.w, fx.y + sa * f + ca * u * fx.w - H(u)); }
+        ctx.closePath();
+      };
+      body(); ctx.fillStyle = 'rgba(196,158,94,.88)'; ctx.fill();
+      // manga shading: screentone on the slope, dry-brush flow lines and an inked rim
+      K.tone(ctx, body, { size: 4, alpha: .4, color: 'rgba(92,60,24,.9)' });
+      ctx.save(); body(); ctx.clip();
+      for (let i = 0; i < 9; i++) {
+        const u = (i + .5) / 9 * 2 - 1, d0 = Math.max(0, f - 170), x0 = fx.x + ca * d0 - sa * u * fx.w, y0 = fx.y + sa * d0 + ca * u * fx.w, x1 = fx.x + ca * f - sa * u * fx.w, y1 = fx.y + sa * f + ca * u * fx.w - H(u);
+        K.inkStroke(ctx, [[x0, y0], [(x0 + x1) / 2 + ca * 6, (y0 + y1) / 2], [x1, y1 + 12]], 3, { color: 'rgba(84,52,20,.6)', taper0: .2, taper1: .1 });
+      }
+      ctx.restore();
+      K.inkOutline(ctx, body, 3, { color: 'rgba(60,36,12,.85)' });
       for (let i = 0; i < n; i++) {
         const u = i / (n - 1) * 2 - 1;
         CUR[i * 3] = fx.x + ca * f - sa * u * fx.w; CUR[i * 3 + 1] = fx.y + sa * f + ca * u * fx.w; CUR[i * 3 + 2] = H(u);

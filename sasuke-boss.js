@@ -1110,18 +1110,48 @@
   function bowRig(ctx, x, fy, ang, s, lvl, drawK) {
     const R = rigPts(x, fy, ang, s, drawK), dx = R.dx, dy = R.dy, gx = R.gx, gy = R.gy, nx = R.nx, ny = R.ny;
     const px = -dy, py = dx, side = dx >= 0 ? 1 : -1;
+    // armoured bony arm: tapered inked segments, lamellar bands, spiked elbow, bracer and a clawed fist
+    const K = Kit(), INK = `rgba(22,2,50,${.92 * lvl})`;
+    const seg = (x0, y0, x1, y1, w0, w1) => {
+      const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a), ny = Math.cos(a), mx = (x0 + x1) / 2, my = (y0 + y1) / 2, wm = (w0 + w1) * .62;
+      return () => { ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.quadraticCurveTo(mx + nx * wm, my + ny * wm, x1 + nx * w1, y1 + ny * w1); ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.quadraticCurveTo(mx - nx * wm, my - ny * wm, x0 - nx * w0, y0 - ny * w0); ctx.closePath(); };
+    };
     const arm = (sx, sy, hx, hy, bend) => {
-      const ex = (sx + hx) / 2 + bend, ey = (sy + hy) / 2 + 46 * s;
-      for (const [x0, y0, x1, y1, w] of [[sx, sy, ex, ey, 40], [ex, ey, hx, hy, 32]]) {
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
-        ctx.strokeStyle = `rgba(22,2,50,${.7 * lvl})`; ctx.lineWidth = (w + 6) * s; ctx.stroke();
-        ctx.strokeStyle = `rgba(122,60,226,${.55 * lvl})`; ctx.lineWidth = w * s; ctx.stroke();
-        ctx.strokeStyle = `rgba(214,180,255,${.35 * lvl})`; ctx.lineWidth = w * .3 * s; ctx.stroke();
+      const ex = (sx + hx) / 2 + bend, ey = (sy + hy) / 2 + 46 * s, fa = Math.atan2(hy - ey, hx - ex);
+      const parts = [[sx, sy, ex, ey, 21 * s, 12 * s], [ex, ey, hx - Math.cos(fa) * 30 * s, hy - Math.sin(fa) * 30 * s, 14 * s, 9 * s]];
+      for (const [x0, y0, x1, y1, w0, w1] of parts) {
+        const p = seg(x0, y0, x1, y1, w0, w1);
+        p(); ctx.fillStyle = `rgba(118,56,224,${.68 * lvl})`; ctx.fill();
+        ctx.save(); p(); ctx.clip();
+        const a = Math.atan2(y1 - y0, x1 - x0), nx = -Math.sin(a), ny = Math.cos(a);
+        K.tone(ctx, () => { ctx.beginPath(); ctx.moveTo(x0 + nx * w0 * .1, y0 + ny * w0 * .1); ctx.lineTo(x1 + nx * w1 * .1, y1 + ny * w1 * .1); ctx.lineTo(x1 + nx * w1 * 1.2, y1 + ny * w1 * 1.2); ctx.lineTo(x0 + nx * w0 * 1.2, y0 + ny * w0 * 1.2); ctx.closePath(); }, { size: 3.5, alpha: .5 * lvl, color: 'rgba(20,0,50,.9)' });
+        // lamellar bands across the segment
+        ctx.strokeStyle = `rgba(22,2,50,${.75 * lvl})`; ctx.lineWidth = 1.8;
+        for (let k = 1; k <= 3; k++) { const u = k / 4, cx = x0 + (x1 - x0) * u, cy = y0 + (y1 - y0) * u, w = (w0 + (w1 - w0) * u) * 1.3; ctx.beginPath(); ctx.moveTo(cx + nx * w, cy + ny * w); ctx.quadraticCurveTo(cx + Math.cos(a) * w * .35, cy + Math.sin(a) * w * .35, cx - nx * w, cy - ny * w); ctx.stroke(); }
+        ctx.strokeStyle = `rgba(232,214,255,${.55 * lvl})`; ctx.lineWidth = Math.max(1.2, w1 * .28);
+        ctx.beginPath(); ctx.moveTo(x0 - nx * w0 * .55, y0 - ny * w0 * .55); ctx.lineTo(x1 - nx * w1 * .55, y1 - ny * w1 * .55); ctx.stroke();
+        ctx.restore();
+        K.inkOutline(ctx, p, 3, { color: INK }); p(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(240,226,255,${.9 * lvl})`; ctx.lineWidth = 1.6;
-      ctx.fillStyle = `rgba(150,96,250,${.85 * lvl})`;
-      ctx.beginPath(); ctx.arc(ex, ey, 14 * s, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(hx, hy, 20 * s, 15 * s, Math.atan2(hy - ey, hx - ex), 0, TAU); ctx.fill(); ctx.stroke();
+      // spiked elbow guard
+      const ba = Math.atan2(ey - sy, ex - sx) - fa;
+      ctx.beginPath(); ctx.arc(ex, ey, 15 * s, 0, TAU); ctx.fillStyle = `rgba(150,96,250,${.9 * lvl})`; ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+      const sa = fa + Math.PI + (ba > 0 ? -1 : 1) * 0;
+      const spx = ex + Math.cos(sa - side * .9) * 34 * s, spy = ey + Math.sin(sa - side * .9) * 34 * s;
+      ctx.beginPath(); ctx.moveTo(ex + Math.cos(sa - side * .9 + 1.2) * 12 * s, ey + Math.sin(sa - side * .9 + 1.2) * 12 * s); ctx.lineTo(spx, spy); ctx.lineTo(ex + Math.cos(sa - side * .9 - 1.2) * 12 * s, ey + Math.sin(sa - side * .9 - 1.2) * 12 * s); ctx.closePath();
+      ctx.fillStyle = `rgba(200,170,255,${.9 * lvl})`; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+      // bracer at the wrist
+      const bx = hx - Math.cos(fa) * 52 * s, by = hy - Math.sin(fa) * 52 * s;
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(fa);
+      ctx.beginPath(); ctx.moveTo(-14 * s, -15 * s); ctx.lineTo(14 * s, -13 * s); ctx.lineTo(14 * s, 13 * s); ctx.lineTo(-14 * s, 15 * s); ctx.closePath();
+      ctx.fillStyle = `rgba(166,116,255,${.9 * lvl})`; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.strokeStyle = `rgba(245,232,255,${.8 * lvl})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-10 * s, -10 * s); ctx.lineTo(10 * s, -9 * s); ctx.stroke();
+      ctx.restore();
+      // clawed, bony fist gripping
+      ctx.globalAlpha = lvl;
+      K.hand(ctx, hx - Math.cos(fa) * 40 * s, hy - Math.sin(fa) * 40 * s, 78 * s, fa, { pose: 'fist', bony: true, claw: true, fill: 'rgba(150,96,250,.95)', ink: 'rgba(22,2,50,.95)', lite: 'rgba(240,226,255,.6)', shade: 'rgba(30,0,70,.45)', clawColor: '#efe4ff', flip: side < 0, lw: 2.4 });
+      ctx.globalAlpha = 1;
     };
     arm(x + side * 108 * s, fy - 300 * s, gx, gy, side * 50 * s);
     arm(x - side * 108 * s, fy - 300 * s, nx, ny, -side * 26 * s);

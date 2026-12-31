@@ -1162,21 +1162,29 @@
       if (al > 0) {
         // the returned gale: bright crescent fronts racing out through the cone
         ctx.save(); ctx.lineCap = 'round';
-        for (let i = 0; i < 3; i++) {
-          const d = (60 + easeOut((u - i * .07) / .45) * GAESHI_LEN) * (u > i * .07 ? 1 : 0);
-          if (d <= 0) continue;
-          ctx.strokeStyle = `rgba(110,20,20,${.45 * al})`; ctx.lineWidth = 16 - i * 4;
-          ctx.beginPath(); ctx.ellipse(x, y - 30, d, d * .55, 0, a - GAESHI_HALF, a + GAESHI_HALF); ctx.stroke();
-          ctx.globalCompositeOperation = 'lighter';
-          ctx.strokeStyle = `rgba(255,${200 - i * 40},${180 - i * 50},${.85 * al})`; ctx.lineWidth = 6 - i * 1.5; ctx.stroke();
-          ctx.globalCompositeOperation = 'source-over';
-        }
-        ctx.strokeStyle = `rgba(255,240,230,${.8 * al})`; ctx.lineWidth = 2; ctx.beginPath();
+        // manga gale: inked crescent wind blades (thick middle, tapered tips) and dark wind streaks
+        const A0 = a - GAESHI_HALF, A1 = a + GAESHI_HALF, P = (an, r) => [x + Math.cos(an) * r, y - 30 + Math.sin(an) * r * .55];
+        const cres = (r, th) => {
+          ctx.beginPath();
+          for (let j = 0; j <= 28; j++) { const [px, py] = P(A0 + (A1 - A0) * j / 28, r); ctx.lineTo(px, py); }
+          for (let j = 28; j >= 0; j--) { const [px, py] = P(A0 + (A1 - A0) * j / 28, r - th * Math.sin(Math.PI * j / 28)); ctx.lineTo(px, py); }
+          ctx.closePath();
+        };
+        ctx.globalAlpha = al * .8;
         for (let i = 0; i < 22; i++) {
           const an = a + (hash(i * 5.1 + fx.seed) * 2 - 1) * GAESHI_HALF, d0 = 40 + easeOut(u / .4) * (GAESHI_LEN * .9) * hash(i * 2.9 + 1), L = 60 + hash(i) * 70;
-          ctx.moveTo(x + Math.cos(an) * d0, y + Math.sin(an) * d0 * .6 - 36); ctx.lineTo(x + Math.cos(an) * (d0 + L), y + Math.sin(an) * (d0 + L) * .6 - 36);
+          K.inkStroke(ctx, [P(an, d0), P(an, d0 + L / 2), P(an, d0 + L)], 4.5, { color: 'rgba(60,8,8,.8)', taper0: .1, taper1: .1, swell: .5 });
         }
-        ctx.stroke();
+        for (let i = 0; i < 3; i++) {
+          const d = (60 + easeOut((u - i * .07) / .45) * GAESHI_LEN) * (u > i * .07 ? 1 : 0);
+          if (d <= 70) continue;
+          const th = 34 - i * 8;
+          ctx.globalAlpha = al * (1 - i * .2);
+          cres(d + 3, th + 6); ctx.fillStyle = 'rgba(60,8,8,.92)'; ctx.fill();
+          cres(d, th); ctx.fillStyle = 'rgba(255,248,242,.96)'; ctx.fill();
+          cres(d - th * .28, th * .45); ctx.fillStyle = 'rgba(255,140,120,.85)'; ctx.fill();
+        }
+        ctx.globalAlpha = 1;
         ctx.restore();
       }
       if (u < 1.1) K.fx.debris(ctx, x + Math.cos(a) * 200, y + Math.sin(a) * 200, 260, u / 1.1, fx.seed, '#3a2c22', 14);

@@ -687,28 +687,38 @@
     ctx.restore();
   }
 
+  // Uchiha Gaeshi: the gunbai throws back a gale. Manga style: inked crescent wind blades (thick in
+  // the middle, tapering to curled tips), white with a pale-blue core, and dark wind streaks.
   function drawGaeshi(ctx, fx, time) {
-    const K = Kit(), k = fx.age / fx.dur, fade = 1 - easeIn(k), cy = fx.y - 34;
+    const K = Kit(), k = fx.age / fx.dur, fade = 1 - easeIn(k), cy = fx.y - 34, A0 = fx.a - 1.0, A1 = fx.a + 1.0;
+    const P = (an, r) => [fx.x + Math.cos(an) * r, cy + Math.sin(an) * r * .55];
+    const cres = (r, th) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const [x, y] = P(A0 + (A1 - A0) * i / 28, r); ctx.lineTo(x, y); }
+      for (let i = 28; i >= 0; i--) { const [x, y] = P(A0 + (A1 - A0) * i / 28, r - th * Math.sin(Math.PI * i / 28)); ctx.lineTo(x, y); }
+      ctx.closePath();
+    };
     ctx.save();
+    ctx.globalAlpha = fade * .75;
+    for (let i = 0; i < 16; i++) {
+      const an = fx.a + (hash(i * 3.3) - .5) * 2, d0 = 40 + easeOut(k) * 170 + hash(i) * 40, d1 = d0 + 50 + hash(i * 2) * 60;
+      K.inkStroke(ctx, [P(an, d0), P(an, (d0 + d1) / 2), P(an, d1)], 4, { color: 'rgba(20,30,60,.75)', taper0: .1, taper1: .1, swell: .5 });
+    }
     for (let i = 0; i < 3; i++) {
       const r = 50 + easeOut(k * 1.2 - i * .12) * 270;
-      if (r < 52) continue;
-      ctx.globalAlpha = fade * (1 - i * .25);
-      ctx.fillStyle = 'rgba(105,160,250,.45)';
-      sector(ctx, fx.x, cy, Math.max(0, r - 34), r, fx.a - 1.05, fx.a + 1.05, .55); ctx.fill();
-      ctx.fillStyle = 'rgba(236,246,255,.55)';
-      sector(ctx, fx.x, cy, Math.max(0, r - 12), r, fx.a - 1.0, fx.a + 1.0, .55); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(225,240,255,.9)'; ctx.lineWidth = 3.5 - i;
-      ctx.beginPath(); ctx.ellipse(fx.x, cy, r, r * .55, 0, fx.a - 1.05, fx.a + 1.05); ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
+      if (r < 56) continue;
+      const th = 30 - i * 7;
+      ctx.globalAlpha = fade * (1 - i * .22);
+      cres(r + 3, th + 6); ctx.fillStyle = 'rgba(16,24,56,.9)'; ctx.fill();
+      cres(r, th); ctx.fillStyle = 'rgba(250,252,255,.95)'; ctx.fill();
+      cres(r - th * .28, th * .45); ctx.fillStyle = 'rgba(140,190,255,.8)'; ctx.fill();
+      // curled wind hooks at both tips
+      for (const [an, sd] of [[A0, -1], [A1, 1]]) {
+        const [x, y] = P(an, r - th * .2), [cx, cyy] = P(an + sd * .12, r + 18);
+        K.inkCurve(ctx, x, y, cx, cyy, x + Math.cos(an) * 14, y + Math.sin(an) * 22 - 10, 5, { color: 'rgba(16,24,56,.9)', taper0: .8 });
+      }
     }
     ctx.globalAlpha = fade;
-    ctx.strokeStyle = 'rgba(240,248,255,.8)'; ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const a = fx.a + (hash(i * 3.3) - .5) * 2, d0 = 40 + easeOut(k) * 160 + hash(i) * 40, d1 = d0 + 50 + hash(i * 2) * 50;
-      ctx.beginPath(); ctx.moveTo(fx.x + Math.cos(a) * d0, cy + Math.sin(a) * d0 * .55); ctx.lineTo(fx.x + Math.cos(a) * d1, cy + Math.sin(a) * d1 * .55); ctx.stroke();
-    }
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, fx.x + Math.cos(fx.a) * 40, cy + Math.sin(fx.a) * 20, 90, '170,210,255', fade * .6);
     ctx.restore();
@@ -1098,37 +1108,84 @@
     ctx.fillStyle = PS_DARK;
     ctx.beginPath(); ctx.moveTo(-22, -282); ctx.quadraticCurveTo(-56, -230, -40, -150); ctx.quadraticCurveTo(-10, -128, 0, -112);
     ctx.quadraticCurveTo(10, -128, 40, -150); ctx.quadraticCurveTo(56, -230, 22, -282); ctx.closePath(); ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
-    // armoured torso, belt and plated skirt
-    ctx.fillStyle = PS_BODY; ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-18, -240); ctx.quadraticCurveTo(-60, -238, -84, -214); ctx.lineTo(-66, -176); ctx.quadraticCurveTo(-64, -138, -44, -112);
-    ctx.lineTo(-60, -80); ctx.lineTo(-74, -36); ctx.quadraticCurveTo(0, -18, 74, -36); ctx.lineTo(60, -80); ctx.lineTo(44, -112);
-    ctx.quadraticCurveTo(64, -138, 66, -176); ctx.lineTo(84, -214); ctx.quadraticCurveTo(60, -238, 18, -240); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(0, -236); ctx.lineTo(0, -116); ctx.stroke();
-    for (const side of [-1, 1]) { ctx.beginPath(); ctx.moveTo(side * 4, -214); ctx.quadraticCurveTo(side * 50, -212, side * 54, -172); ctx.quadraticCurveTo(side * 30, -160, side * 4, -166); ctx.stroke(); }
-    for (let i = 0; i < 3; i++) { const y = -150 + i * 13, w = 46 - i * 2; ctx.beginPath(); ctx.moveTo(-w, y); ctx.quadraticCurveTo(0, y + 7, w, y); ctx.stroke(); }
-    ctx.fillStyle = PS_DARK; ctx.fillRect(-48, -114, 96, 10); ctx.strokeRect(-48, -114, 96, 10);
-    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 26, -104); ctx.lineTo(i * 30, -34); ctx.stroke(); }
-    // pauldrons
+    // armoured ribcage torso tapering to the waist, then dissolving into chakra wisps (no hard bottom)
+    const torso = () => {
+      ctx.beginPath(); ctx.moveTo(0, -242); ctx.quadraticCurveTo(-58, -242, -84, -216); ctx.bezierCurveTo(-74, -180, -70, -140, -46, -116);
+      ctx.quadraticCurveTo(-34, -100, -32, -80); ctx.quadraticCurveTo(0, -70, 32, -80); ctx.quadraticCurveTo(34, -100, 46, -116);
+      ctx.bezierCurveTo(70, -140, 74, -180, 84, -216); ctx.quadraticCurveTo(58, -242, 0, -242); ctx.closePath();
+    };
+    const sides = () => {
+      ctx.beginPath(); ctx.moveTo(-32, -84); ctx.quadraticCurveTo(-34, -100, -46, -116); ctx.bezierCurveTo(-70, -140, -74, -180, -84, -216); ctx.quadraticCurveTo(-58, -242, 0, -242);
+      ctx.quadraticCurveTo(58, -242, 84, -216); ctx.bezierCurveTo(74, -180, 70, -140, 46, -116); ctx.quadraticCurveTo(34, -100, 32, -84);
+    };
+    const bg = ctx.createLinearGradient(0, -240, 0, -74);
+    bg.addColorStop(0, 'rgba(60,74,215,.62)'); bg.addColorStop(.7, 'rgba(52,64,205,.5)'); bg.addColorStop(1, 'rgba(52,64,205,0)');
+    torso(); ctx.fillStyle = bg; ctx.fill();
+    ctx.save(); torso(); ctx.clip();
+    const sg = ctx.createLinearGradient(0, -240, 0, -90);
+    sg.addColorStop(0, 'rgba(20,24,110,.5)'); sg.addColorStop(1, 'rgba(20,24,110,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(-f * 62, -160, 40, 96, 0, 0, TAU); ctx.fill();
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(-f * 64, -176, 30, 60, 0, 0, TAU); }, { size: 5, alpha: .4, color: 'rgba(10,12,70,.8)' });
+    ctx.fillStyle = 'rgba(200,210,255,.22)'; ctx.beginPath(); ctx.ellipse(f * 30, -214, 34, 10, -.2 * f, 0, TAU); ctx.fill();
+    // pectoral plates and ribbed abdomen
     for (const side of [-1, 1]) {
-      for (let p = 0; p < 3; p++) {
-        ctx.fillStyle = p ? PS_BODY : 'rgba(70,86,228,.6)';
-        ctx.beginPath(); ctx.ellipse(side * (86 + p * 4), -212 + p * 13, 34 - p * 4, 16, side * .35, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(side * 4, -226); ctx.quadraticCurveTo(side * 52, -228, side * 64, -194); ctx.quadraticCurveTo(side * 34, -178, side * 4, -184); ctx.closePath();
+      ctx.fillStyle = side === f ? 'rgba(96,112,240,.5)' : 'rgba(30,38,150,.5)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(16,20,90,.9)'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.strokeStyle = PS_LINE; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(side * 10, -220); ctx.quadraticCurveTo(side * 40, -222, side * 54, -200); ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      const y = -166 + i * 18, w = 50 - i * 6;
+      for (const side of [-1, 1]) {
+        K.inkCurve(ctx, side * 6, y - 3, side * w * .7, y - 12, side * w, y + 6, 5.5, { color: `rgba(16,20,90,${.8 - i * .15})`, taper0: .5 });
+        K.inkCurve(ctx, side * 6, y - 5, side * w * .7, y - 14, side * w * .95, y + 3, 2.4, { color: `rgba(196,206,255,${.8 - i * .15})`, taper0: .5 });
       }
     }
-    // head: helmet with crescent crest, tengu nose, glowing eyes
-    ctx.fillStyle = 'rgba(62,76,218,.66)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(0, -264, 25, 29, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(f * 8, -262); ctx.quadraticCurveTo(f * 34, -262, f * 52, -250); ctx.lineTo(f * 10, -246); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(90,108,240,.7)';
-    ctx.beginPath(); ctx.moveTo(-6, -290); ctx.quadraticCurveTo(-40, -300, -54, -334); ctx.quadraticCurveTo(-30, -312, 0, -306);
-    ctx.quadraticCurveTo(30, -312, 54, -334); ctx.quadraticCurveTo(40, -300, 6, -290); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(10,12,50,.85)';
-    ctx.beginPath(); ctx.ellipse(-9, -268, 7, 3.5, -.2 * f, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(9, -268, 7, 3.5, .2 * f, 0, TAU); ctx.fill();
+    K.inkStroke(ctx, [[0, -238], [0, -170], [0, -96]], 5, { color: 'rgba(196,206,255,.6)', taper1: .3 });
+    ctx.restore();
+    K.inkOutline(ctx, sides, 3, { color: 'rgba(16,20,90,.95)' });
+    sides(); ctx.strokeStyle = PS_LINE; ctx.lineWidth = 1.3; ctx.stroke();
+    // chakra wisps trailing down from the waist round Madara
     ctx.globalCompositeOperation = 'lighter';
-    K.glow(ctx, -9, -268, 11, '205,220,255', a, true); K.glow(ctx, 9, -268, 11, '205,220,255', a, true);
+    for (let i = -3; i <= 3; i++) {
+      const x0 = i * 10, sway = Math.sin(time * 4 + i * 1.3) * 9, xt = i * 22 + sway, yt = -8 - Math.abs(i) * 7 - 6 * (1 + Math.sin(time * 6 + i));
+      ctx.beginPath(); ctx.moveTo(x0 * 1.4 - 12, -106); ctx.bezierCurveTo(x0 * 1.6 - 20, -70, x0 + sway * 1.3 + 5, -44, xt, yt); ctx.bezierCurveTo(x0 + sway - 2, -48, x0 * 1.6 + 16, -70, x0 * 1.4 + 12, -106); ctx.closePath();
+      const wg = ctx.createLinearGradient(0, -106, 0, yt);
+      wg.addColorStop(0, 'rgba(90,110,255,.35)'); wg.addColorStop(1, 'rgba(90,110,255,0)');
+      ctx.fillStyle = wg; ctx.fill();
+      ctx.strokeStyle = 'rgba(200,210,255,.3)'; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // layered pauldrons: curved lames instead of flat ellipses
+    for (const side of [-1, 1]) {
+      for (let p = 2; p >= 0; p--) {
+        const px = side * (82 + p * 6), py = -218 + p * 14, w = 38 - p * 5;
+        const pl = () => { ctx.beginPath(); ctx.moveTo(px - side * w * .6, py - 12); ctx.quadraticCurveTo(px + side * w * .3, py - 26, px + side * w, py + 2); ctx.quadraticCurveTo(px + side * w * .2, py + 14, px - side * w * .7, py + 8); ctx.closePath(); };
+        pl(); ctx.fillStyle = p ? 'rgba(40,50,180,.6)' : 'rgba(80,96,236,.66)'; ctx.fill();
+        K.inkOutline(ctx, pl, 2.2, { color: 'rgba(16,20,90,.95)' });
+        ctx.strokeStyle = PS_LINE; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(px - side * w * .4, py - 10); ctx.quadraticCurveTo(px + side * w * .2, py - 19, px + side * w * .8, py - 1); ctx.stroke();
+      }
+    }
+    // head: crescent crest, hood, tengu mask with a long hooked nose, V brow and glowing eye slits
+    const hy = -266;
+    const crest = () => { ctx.beginPath(); ctx.moveTo(-6, hy - 24); ctx.quadraticCurveTo(-40, hy - 34, -56, hy - 70); ctx.quadraticCurveTo(-30, hy - 48, 0, hy - 42); ctx.quadraticCurveTo(30, hy - 48, 56, hy - 70); ctx.quadraticCurveTo(40, hy - 34, 6, hy - 24); ctx.closePath(); };
+    crest(); ctx.fillStyle = 'rgba(100,118,245,.75)'; ctx.fill(); K.inkOutline(ctx, crest, 2.2, { color: 'rgba(16,20,90,.95)' });
+    const hood = () => { ctx.beginPath(); ctx.moveTo(-24, hy + 22); ctx.bezierCurveTo(-34, hy - 4, -24, hy - 32, 0, hy - 34); ctx.bezierCurveTo(24, hy - 32, 34, hy - 4, 24, hy + 22); ctx.quadraticCurveTo(0, hy + 32, -24, hy + 22); ctx.closePath(); };
+    hood(); ctx.fillStyle = 'rgba(62,76,218,.72)'; ctx.fill();
+    ctx.save(); hood(); ctx.clip();
+    ctx.fillStyle = 'rgba(20,24,110,.45)'; ctx.beginPath(); ctx.ellipse(-f * 22, hy + 4, 14, 36, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(160,176,255,.4)'; ctx.beginPath(); ctx.ellipse(f * 4, hy - 4, 16, 22, 0, 0, TAU); ctx.fill();
+    ctx.restore();
+    K.inkOutline(ctx, hood, 2.4, { color: 'rgba(16,20,90,1)' });
+    K.inkStroke(ctx, [[-f * 16, hy - 14], [f * 3, hy - 6], [f * 22, hy - 16]], 4.5, { color: 'rgba(16,20,90,1)', taper0: .4, taper1: .4 });
+    ctx.fillStyle = 'rgba(240,244,255,1)';
+    for (const ex of [-f * 6, f * 13]) { ctx.beginPath(); ctx.moveTo(ex - 6, hy - 6); ctx.quadraticCurveTo(ex, hy - 10, ex + 6, hy - 6); ctx.quadraticCurveTo(ex, hy - 3, ex - 6, hy - 6); ctx.fill(); }
+    const nose = () => { ctx.beginPath(); ctx.moveTo(f * 4, hy - 4); ctx.bezierCurveTo(f * 24, hy - 8, f * 44, hy - 2, f * 58, hy + 8); ctx.quadraticCurveTo(f * 62, hy + 14, f * 54, hy + 15); ctx.bezierCurveTo(f * 40, hy + 12, f * 22, hy + 11, f * 6, hy + 10); ctx.closePath(); };
+    nose(); ctx.fillStyle = 'rgba(84,100,236,.9)'; ctx.fill(); K.inkOutline(ctx, nose, 2, { color: 'rgba(16,20,90,1)' });
+    ctx.strokeStyle = PS_LINE; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(f * 8, hy - 3); ctx.bezierCurveTo(f * 26, hy - 6, f * 44, hy - 1, f * 55, hy + 7); ctx.stroke();
+    K.inkStroke(ctx, [[-f * 10, hy + 20], [f * 2, hy + 23], [f * 16, hy + 19]], 3, { color: 'rgba(16,20,90,.95)' });
+    ctx.globalCompositeOperation = 'lighter';
+    K.glow(ctx, -f * 6, hy - 6, 11, '205,220,255', a, true); K.glow(ctx, f * 13, hy - 6, 11, '205,220,255', a, true);
     ctx.globalCompositeOperation = 'source-over';
     // chakra mantle: blue flames wrapping the base
     for (let i = 0; i < 7; i++) {
@@ -1161,11 +1218,22 @@
       // armoured arm: tapered upper arm and forearm with brush outline, a bracer at the wrist
       const K = Kit(), wx = hx - Math.cos(ang) * 22 * s, wy = hy - Math.sin(ang) * 22 * s;
       ctx.globalAlpha = a;
-      for (const [x0, y0, x1, y1, w0, w1] of [[shx, shy, ex, ey, 34 * s, 28 * s], [ex, ey, wx, wy, 28 * s, 20 * s]]) {
-        const pts = [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]];
-        K.inkStroke(ctx, pts, w0 + 5, { color: 'rgba(16,20,90,.9)', taper0: .9, taper1: w1 / w0, swell: .4 });
-        K.inkStroke(ctx, pts, w0, { color: 'rgba(66,82,222,.78)', taper0: .9, taper1: w1 / w0 * .92, swell: .4 });
-        ctx.strokeStyle = 'rgba(206,216,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 2, y0 - w0 * .25); ctx.lineTo(x1 - 2, y1 - w1 * .25); ctx.stroke();
+      // muscled segments: bulging mid-length (bowed control point), ink pass first so joints read as one limb
+      const segs = [[shx, shy, ex, ey, 34 * s, 24 * s], [ex, ey, wx, wy, 30 * s, 18 * s]];
+      const segPts = (x0, y0, x1, y1, bow) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1; return [[x0, y0], [(x0 + x1) / 2 - dy / L * bow, (y0 + y1) / 2 + dx / L * bow], [x1, y1]]; };
+      for (const [x0, y0, x1, y1, w0, w1] of segs) K.inkStroke(ctx, segPts(x0, y0, x1, y1, side * 6 * s), w0 + 6, { color: 'rgba(16,20,90,.9)', taper0: .8, taper1: w1 / w0, swell: .7 });
+      for (const [x0, y0, x1, y1, w0, w1] of segs) {
+        const pts = segPts(x0, y0, x1, y1, side * 6 * s);
+        K.inkStroke(ctx, pts, w0, { color: 'rgba(66,82,222,.82)', taper0: .8, taper1: w1 / w0 * .92, swell: .7 });
+        K.inkStroke(ctx, segPts(x0, y0 - w0 * .18, x1, y1 - w1 * .18, side * 6 * s), w0 * .35, { color: 'rgba(150,166,255,.5)', taper0: .3, taper1: .3 });
+      }
+      ctx.fillStyle = 'rgba(70,86,228,.9)'; ctx.strokeStyle = 'rgba(16,20,90,.95)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(ex, ey, 15 * s, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(206,216,255,.8)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(ex, ey, 10 * s, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+      { // bracer band just above the wrist
+        const fa = Math.atan2(wy - ey, wx - ex), bx = wx - Math.cos(fa) * 12 * s, by = wy - Math.sin(fa) * 12 * s, nx = -Math.sin(fa) * 11 * s, ny = Math.cos(fa) * 11 * s, tx = Math.cos(fa) * 6 * s, ty = Math.sin(fa) * 6 * s;
+        ctx.beginPath(); ctx.moveTo(bx + nx - tx, by + ny - ty); ctx.lineTo(bx + nx + tx, by + ny + ty); ctx.lineTo(bx - nx + tx, by - ny + ty); ctx.lineTo(bx - nx - tx, by - ny - ty); ctx.closePath();
+        ctx.fillStyle = 'rgba(26,32,130,.9)'; ctx.fill(); ctx.strokeStyle = 'rgba(16,20,90,1)'; ctx.lineWidth = 2; ctx.stroke();
       }
       const fade = slash && side === slash.side ? 1 - win(slash.age, .5, slash.dur) : 1;
       drawChakraBlade(ctx, hx, hy, ang, 290 * s, 20 * s, a * fade, time, '60,70,220', '#d4dcff');

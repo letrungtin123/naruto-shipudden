@@ -515,20 +515,34 @@
   }
 
   // Giant centipede: one carapace segment and the head, both pointing along +x.
+  // Armoured tergite seen from above (x = along the body): a wide plate with a raised ridge, a pale
+  // leading edge, screentone on the shadow flank and the orange trailing rim. Drawn at 2x for crisp ink.
   function centSegSpr() {
-    return Kit().sprite('ng:cseg', 64, 48, g => {
-      const O = '#1a0e0c';
-      g.fillStyle = '#5a2c24'; g.strokeStyle = O; g.lineWidth = 3;
-      g.beginPath(); g.ellipse(32, 24, 22, 19, 0, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = '#7e4434'; g.beginPath(); g.ellipse(34, 20, 16, 12, 0, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,200,160,.45)'; g.beginPath(); g.ellipse(36, 15, 8, 4, 0, 0, TAU); g.fill();
-      g.strokeStyle = '#e09a3c'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(32, 24, 18, 16, 0, -1.2, 1.2); g.stroke();
-      g.strokeStyle = 'rgba(20,8,8,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(32, 7); g.lineTo(32, 41); g.stroke();
+    return Kit().sprite('ng:cseg2', 128, 96, g => {
+      const K = Kit(), O = '#1a0e0c';
+      g.scale(2, 2); g.lineJoin = 'round'; g.lineCap = 'round';
+      const plate = () => { g.beginPath(); g.moveTo(14, 6); g.quadraticCurveTo(32, 1, 48, 6); g.quadraticCurveTo(56, 24, 48, 42); g.quadraticCurveTo(32, 47, 14, 42); g.quadraticCurveTo(8, 24, 14, 6); g.closePath(); };
+      // side spines poking out under the plate
+      g.fillStyle = '#2a1410'; g.strokeStyle = O; g.lineWidth = 1.6;
+      for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(22, 24 + sd * 16); g.lineTo(18, 24 + sd * 23); g.lineTo(30, 24 + sd * 17); g.closePath(); g.fill(); g.stroke(); }
+      plate(); g.fillStyle = '#5a2c24'; g.fill();
+      g.save(); plate(); g.clip();
+      g.fillStyle = '#7e4434'; g.beginPath(); g.ellipse(34, 18, 18, 13, 0, 0, TAU); g.fill();
+      K.tone(g, () => { g.beginPath(); g.rect(8, 28, 50, 20); }, { size: 3, alpha: .55, color: 'rgba(20,6,4,.8)' });
+      g.strokeStyle = 'rgba(20,6,4,.55)'; g.lineWidth = 1;
+      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(16 + i * 6, 44); g.lineTo(22 + i * 6, 36); g.stroke(); }
+      g.fillStyle = 'rgba(255,214,176,.55)'; g.beginPath(); g.ellipse(38, 12, 9, 3, -.1, 0, TAU); g.fill();
+      g.restore();
+      // ridge down the middle of the plate and the orange trailing rim
+      g.strokeStyle = 'rgba(20,6,4,.75)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(17, 24); g.lineTo(50, 24); g.stroke();
+      g.strokeStyle = 'rgba(255,190,140,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(18, 22.5); g.lineTo(49, 22.5); g.stroke();
+      g.strokeStyle = '#e09a3c'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(15, 9); g.quadraticCurveTo(10, 24, 15, 39); g.stroke();
+      K.inkOutline(g, plate, 2.6, { color: O });
     });
   }
   function centHeadSpr() {
-    return Kit().sprite('ng:chead', 112, 80, g => {
-      const O = '#1a0e0c';
+    return Kit().sprite('ng:chead2', 224, 160, g => {
+      const O = '#1a0e0c'; g.scale(2, 2);
       g.lineCap = 'round'; g.lineJoin = 'round';
       // antennae sweeping back
       g.strokeStyle = O; g.lineWidth = 3.5;
@@ -544,6 +558,11 @@
       g.beginPath(); g.ellipse(56, 40, 24, 21, 0, 0, TAU); g.fill(); g.stroke();
       g.fillStyle = '#8e4c38'; g.beginPath(); g.ellipse(60, 35, 16, 11, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(255,210,170,.5)'; g.beginPath(); g.ellipse(62, 30, 8, 3.5, 0, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.ellipse(56, 40, 24, 21, 0, 0, TAU); g.clip();
+      Kit().tone(g, () => { g.beginPath(); g.rect(30, 46, 52, 18); }, { size: 3, alpha: .55, color: 'rgba(20,6,4,.8)' });
+      g.strokeStyle = 'rgba(20,6,4,.6)'; g.lineWidth = 1; for (let i = 0; i < 6; i++) { g.beginPath(); g.moveTo(36 + i * 6, 60); g.lineTo(42 + i * 6, 52); g.stroke(); }
+      g.restore();
+      Kit().inkOutline(g, () => { g.beginPath(); g.ellipse(56, 40, 24, 21, 0, 0, TAU); }, 3, { color: O });
       // Rinnegan eyes
       for (const s of [-1, 1]) {
         g.fillStyle = '#d8ccf4'; g.beginPath(); g.arc(68, 40 + s * 11, 5, 0, TAU); g.fill(); g.strokeStyle = O; g.lineWidth = 1.5; g.stroke();

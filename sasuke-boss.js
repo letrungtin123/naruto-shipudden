@@ -1156,13 +1156,29 @@
     ctx.globalAlpha = 1;
     // a skull-like helm over the ribs
     const hy = y - 210;
-    ctx.fillStyle = `rgba(110,52,220,${.55 * lvl})`; ctx.strokeStyle = `rgba(22,2,50,${.8 * lvl})`; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.ellipse(x, hy, 30, 34, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = `rgba(238,222,255,${.85 * lvl})`; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = `rgba(12,0,34,${.9 * lvl})`;
-    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + s * 11, hy - 4, 7, 5, 0, 0, TAU); ctx.fill(); }
+    // demon skull: domed cranium, heavy brow, deep sockets, cheekbones and a toothed jaw
+    ctx.globalAlpha = lvl;
+    const cran = () => { ctx.beginPath(); ctx.moveTo(x - 26, hy + 8); ctx.bezierCurveTo(x - 36, hy - 22, x - 22, hy - 42, x, hy - 42); ctx.bezierCurveTo(x + 22, hy - 42, x + 36, hy - 22, x + 26, hy + 8); ctx.quadraticCurveTo(x + 22, hy + 18, x + 14, hy + 20); ctx.lineTo(x - 14, hy + 20); ctx.quadraticCurveTo(x - 22, hy + 18, x - 26, hy + 8); ctx.closePath(); };
+    const jaw = () => { ctx.beginPath(); ctx.moveTo(x - 16, hy + 18); ctx.lineTo(x + 16, hy + 18); ctx.quadraticCurveTo(x + 15, hy + 34, x, hy + 36); ctx.quadraticCurveTo(x - 15, hy + 34, x - 16, hy + 18); ctx.closePath(); };
+    jaw(); ctx.fillStyle = 'rgba(96,44,200,.62)'; ctx.fill(); K.inkOutline(ctx, jaw, 3, { color: 'rgba(22,2,50,.9)' });
+    cran(); ctx.fillStyle = 'rgba(118,58,226,.62)'; ctx.fill();
+    ctx.save(); cran(); ctx.clip();
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(x - 20, hy, 14, 40, 0, 0, TAU); }, { size: 4, alpha: .45, color: 'rgba(20,0,50,.85)' });
+    ctx.fillStyle = 'rgba(238,222,255,.35)'; ctx.beginPath(); ctx.ellipse(x + 6, hy - 30, 14, 5, -.2, 0, TAU); ctx.fill();
+    ctx.restore();
+    K.inkOutline(ctx, cran, 3.4, { color: 'rgba(22,2,50,.95)' });
+    cran(); ctx.strokeStyle = 'rgba(238,222,255,.75)'; ctx.lineWidth = 1.2; ctx.stroke();
+    K.inkStroke(ctx, [[x - 24, hy - 12], [x, hy - 4], [x + 24, hy - 12]], 5, { color: 'rgba(22,2,50,.95)', taper0: .4, taper1: .4 });
+    ctx.fillStyle = 'rgba(12,0,34,.92)';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 4, hy - 4); ctx.quadraticCurveTo(x + s * 20, hy - 10, x + s * 19, hy + 2); ctx.quadraticCurveTo(x + s * 10, hy + 6, x + s * 4, hy - 4); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(x, hy + 6); ctx.lineTo(x - 4, hy + 13); ctx.lineTo(x + 4, hy + 13); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(22,2,50,.85)'; ctx.lineWidth = 1.6;
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + s * 22, hy + 4); ctx.quadraticCurveTo(x + s * 16, hy + 12, x + s * 10, hy + 14); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(240,228,255,.92)';
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x + i * 4 - 1.8, hy + 18); ctx.lineTo(x + i * 4, hy + 24 - Math.abs(i) * .6); ctx.lineTo(x + i * 4 + 1.8, hy + 18); ctx.fill(); }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'lighter';
-    K.glow(ctx, x - 11, hy - 4, 10, '235,215,255', lvl, true); K.glow(ctx, x + 11, hy - 4, 10, '235,215,255', lvl, true);
+    K.glow(ctx, x - 12, hy - 2, 10, '235,215,255', lvl, true); K.glow(ctx, x + 12, hy - 2, 10, '235,215,255', lvl, true);
     ctx.restore();
   }
   function arrowsG(ctx, fx, time, z) {

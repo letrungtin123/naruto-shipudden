@@ -1020,17 +1020,17 @@
   }
   // A great wooden fist, knuckles toward +x. 140×120, centre at (70, 60).
   function fistSprite() {
-    return Kit().sprite('hkb:fist', 140, 120, g => {
-      g.translate(70, 60); g.lineJoin = 'round';
-      const shape = (build, fill, lw = 4) => { build(); g.fillStyle = fill; g.fill(); g.strokeStyle = '#24140a'; g.lineWidth = lw; g.stroke(); };
-      shape(() => { g.beginPath(); g.moveTo(-60, -34); g.lineTo(-10, -44); g.quadraticCurveTo(40, -48, 52, -30); g.quadraticCurveTo(64, 0, 52, 34); g.quadraticCurveTo(30, 50, -10, 44); g.lineTo(-60, 34); g.closePath(); }, '#9a6a3a', 5);
-      g.save(); g.beginPath(); g.rect(-70, 0, 140, 60); g.clip(); g.fillStyle = 'rgba(30,14,4,.3)'; g.fillRect(-70, 0, 140, 60); g.restore();
-      // four curled fingers
-      for (let i = 0; i < 4; i++) shape(() => { const yy = -32 + i * 21; g.beginPath(); g.ellipse(40, yy + 10, 22, 11, 0, 0, TAU); }, i % 2 ? '#b07a44' : '#a8723e', 3.5);
-      // thumb over the fingers
-      shape(() => { g.beginPath(); g.moveTo(-6, -40); g.quadraticCurveTo(30, -50, 34, -22); g.quadraticCurveTo(20, -14, -2, -22); g.closePath(); }, '#c48d55', 3.5);
-      g.strokeStyle = 'rgba(40,20,8,.5)'; g.lineWidth = 1.6;
-      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-54, -24 + i * 16); g.quadraticCurveTo(-20, -28 + i * 16, 10, -22 + i * 16); g.stroke(); }
+    return Kit().sprite('hkb:fist2', 140, 120, g => {
+      const K = Kit();
+      g.translate(70, 60); g.lineJoin = 'round'; g.lineCap = 'round';
+      // carved wooden fist (Kit.hand), wrist toward -x, with a bark cuff and grain lines
+      K.hand(g, -34, 0, 88, 0, { pose: 'fist', fill: '#a8723e', ink: '#24140a', lite: 'rgba(240,200,140,.6)', shade: 'rgba(40,18,4,.45)', lw: 4.4 });
+      const cuff = () => { g.beginPath(); g.moveTo(-68, -30); g.quadraticCurveTo(-48, -36, -30, -30); g.lineTo(-30, 30); g.quadraticCurveTo(-48, 36, -68, 30); g.closePath(); };
+      cuff(); g.fillStyle = '#7a4c26'; g.fill();
+      K.tone(g, () => { g.beginPath(); g.rect(-70, 6, 42, 30); }, { size: 4, alpha: .5, color: 'rgba(30,14,4,.8)' });
+      g.strokeStyle = 'rgba(30,14,4,.6)'; g.lineWidth = 1.6;
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-66, -20 + i * 13); g.quadraticCurveTo(-50, -24 + i * 13, -32, -18 + i * 13); g.stroke(); }
+      K.inkOutline(g, cuff, 4, { color: '#24140a' });
     });
   }
   // The Thousand-Armed Kannon: a towering wooden Buddha, palms joined, a vast halo of arms behind it.
@@ -1346,31 +1346,48 @@
   // Katsuyu, the giant slug, rearing up and facing +x. 380×300, origin (190, 290).
   const KAT_W = 380, KAT_H = 300, KAT_OX = 190, KAT_OY = 290, KAT_MOUTH = [150, -170];
   function katsuyuSprite() {
-    return Kit().sprite('hkb:katsuyu', KAT_W, KAT_H, g => {
+    return Kit().sprite('hkb:katsuyu2', KAT_W, KAT_H, g => {
+      const K = Kit();
       g.translate(KAT_OX, KAT_OY); g.lineJoin = 'round'; g.lineCap = 'round';
-      const INK = '#1c2a3a';
-      const body = () => { g.beginPath(); g.moveTo(-180, -6); g.quadraticCurveTo(-170, -70, -60, -84); g.quadraticCurveTo(60, -100, 110, -190); g.quadraticCurveTo(150, -250, 186, -200); g.quadraticCurveTo(200, -150, 160, -60); g.quadraticCurveTo(140, -6, 100, -2); g.closePath(); };
-      body(); g.fillStyle = '#eef3f6'; g.fill();
-      g.save(); body(); g.clip();
-      g.fillStyle = 'rgba(150,170,200,.35)'; g.fillRect(-200, -40, 400, 50);
-      // two blue stripes along the back
-      g.strokeStyle = '#2f6fd0'; g.lineWidth = 14;
-      g.beginPath(); g.moveTo(-170, -36); g.quadraticCurveTo(-60, -80, 40, -110); g.quadraticCurveTo(110, -150, 150, -230); g.stroke();
-      g.strokeStyle = '#5a92e6'; g.lineWidth = 9;
-      g.beginPath(); g.moveTo(-160, -16); g.quadraticCurveTo(-60, -50, 50, -78); g.quadraticCurveTo(130, -110, 176, -190); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.65)'; for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(-140 + i * 38, -60 - i * 14, 12, 4, -.4, 0, TAU); g.fill(); }
-      g.restore();
-      body(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
-      // eye stalks
-      for (const [sx, lean] of [[146, -.2], [170, .25]]) {
-        const ex = sx + Math.sin(lean) * 60, ey = -236 - Math.cos(lean) * 60;
-        g.strokeStyle = INK; g.lineWidth = 12; g.beginPath(); g.moveTo(sx, -226); g.quadraticCurveTo(sx + lean * 30, -260, ex, ey); g.stroke();
-        g.strokeStyle = '#eef3f6'; g.lineWidth = 7; g.stroke();
-        g.fillStyle = '#eef3f6'; g.beginPath(); g.arc(ex, ey, 9, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 3; g.stroke();
-        g.fillStyle = '#1a2230'; g.beginPath(); g.arc(ex + 2, ey, 3.6, 0, TAU); g.fill();
+      const INK = '#1c2a3a', SKIN = '#eef3f6';
+      g.translate(-8, 0); g.scale(.9, .9);   // keep the head and eye stalks inside the sprite bounds
+      // plump rearing body: tail flat on the ground, neck arching up into a round head
+      const body = () => { g.beginPath(); g.moveTo(-184, -4); g.bezierCurveTo(-188, -52, -124, -82, -44, -94); g.bezierCurveTo(36, -106, 80, -146, 100, -196); g.bezierCurveTo(114, -246, 184, -258, 196, -206); g.bezierCurveTo(204, -160, 178, -100, 166, -52); g.quadraticCurveTo(158, -4, 120, -2); g.closePath(); };
+      // eye stalks behind the head first, so the head overlaps their roots
+      for (const [sx, lean] of [[140, -.32], [170, .18]]) {
+        const ex = sx + Math.sin(lean) * 62, ey = -236 - Math.cos(lean) * 58;
+        K.inkStroke(g, [[sx, -222], [sx + lean * 26, -252], [ex, ey]], 18, { color: INK, taper0: 1, taper1: .6 });
+        K.inkStroke(g, [[sx, -222], [sx + lean * 26, -252], [ex, ey]], 12, { color: SKIN, taper0: 1, taper1: .55 });
+        g.strokeStyle = '#2f6fd0'; g.lineWidth = 3; g.beginPath(); g.moveTo(sx + 2, -226); g.quadraticCurveTo(sx + lean * 26 + 2, -252, ex + 2, ey + 6); g.stroke();
+        g.fillStyle = SKIN; g.beginPath(); g.ellipse(ex, ey, 11, 10, lean, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 3.4; g.stroke();
+        g.fillStyle = '#16202e'; g.beginPath(); g.ellipse(ex + 3, ey + 1, 4.4, 5.4, 0, 0, TAU); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + 1.5, ey - 1.5, 1.6, 0, TAU); g.fill();
       }
-      // mouth slit
-      g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(150, -176); g.quadraticCurveTo(170, -168, 186, -184); g.stroke();
+      body(); g.fillStyle = SKIN; g.fill();
+      g.save(); body(); g.clip();
+      // cool shadow on the belly side and the fleshy foot fringe
+      g.fillStyle = 'rgba(150,172,204,.45)'; g.beginPath(); g.moveTo(-200, -30); g.bezierCurveTo(-60, -50, 120, -60, 220, -150); g.lineTo(220, 20); g.lineTo(-200, 20); g.closePath(); g.fill();
+      K.tone(g, () => { g.beginPath(); g.moveTo(-200, -14); g.bezierCurveTo(-60, -30, 120, -36, 220, -110); g.lineTo(220, 20); g.lineTo(-200, 20); g.closePath(); }, { size: 4, alpha: .45, color: 'rgba(28,42,58,.8)' });
+      g.fillStyle = 'rgba(200,214,234,.9)'; g.beginPath(); g.moveTo(-200, -2);
+      for (let x = -184; x <= 170; x += 22) g.quadraticCurveTo(x + 11, -16, x + 22, -4);
+      g.lineTo(220, 20); g.lineTo(-200, 20); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(28,42,58,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-200, -2); for (let x = -184; x <= 170; x += 22) g.quadraticCurveTo(x + 11, -16, x + 22, -4); g.stroke();
+      // two blue stripes along the back, brush-inked
+      K.inkStroke(g, [[-176, -34], [-60, -80], [40, -112], [110, -160], [146, -232]], 18, { color: '#1c4a9a', taper0: .3, taper1: .7 });
+      K.inkStroke(g, [[-176, -34], [-60, -80], [40, -112], [110, -160], [146, -232]], 12, { color: '#2f6fd0', taper0: .3, taper1: .7 });
+      K.inkStroke(g, [[-166, -14], [-60, -50], [50, -80], [130, -116], [180, -196]], 11, { color: '#3a78d8', taper0: .3, taper1: .6 });
+      K.inkStroke(g, [[-166, -14], [-60, -50], [50, -80], [130, -116], [180, -196]], 6, { color: '#7aaaf0', taper0: .3, taper1: .6 });
+      // body folds round the neck
+      for (let i = 0; i < 3; i++) K.inkCurve(g, 80 + i * 14, -132 - i * 18, 112 + i * 12, -118 - i * 18, 150 + i * 6, -96 - i * 22, 3, { color: 'rgba(28,42,58,.45)', taper0: .2 });
+      // glossy wet highlights
+      K.inkStroke(g, [[-150, -58], [-60, -88], [30, -114], [86, -160]], 7, { color: 'rgba(255,255,255,.85)', taper0: .1, taper1: .1 });
+      g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(150, -232, 18, 7, -.5, 0, TAU); g.fill();
+      for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(-120 + i * 40, -66 - i * 16 + (i % 2) * 8, 2.4, 0, TAU); g.fill(); }
+      g.restore();
+      K.inkOutline(g, body, 5, { color: INK });
+      // small mouth under the head
+      g.fillStyle = '#5a2a3a'; g.beginPath(); g.moveTo(150, -178); g.quadraticCurveTo(168, -164, 188, -184); g.quadraticCurveTo(170, -174, 150, -178); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 3.4; g.beginPath(); g.moveTo(148, -178); g.quadraticCurveTo(168, -166, 190, -186); g.stroke();
     });
   }
   // Ninken: Pakkun and the pack, facing +x. 80×60, origin at the feet (40, 56).
@@ -1400,7 +1417,7 @@
   // 680×760, origin (340, 750).
   const SUS_W = 680, SUS_H = 760, SUS_OX = 340, SUS_OY = 750, SUS_HAND = [190, -690];
   function susanooSprite() {
-    return Kit().sprite('hkb:susanoo', SUS_W, SUS_H, g => {
+    return Kit().sprite('hkb:susanoo2', SUS_W, SUS_H, g => {
       g.translate(SUS_OX, SUS_OY); g.lineJoin = 'round'; g.lineCap = 'round';
       const shape = (build, fill, w = 1) => {
         build(); g.fillStyle = fill; g.fill();
@@ -1411,10 +1428,20 @@
       // far arm hanging at the side
       shape(() => { g.beginPath(); g.moveTo(-118, -440); g.quadraticCurveTo(-176, -360, -160, -250); g.lineTo(-124, -250); g.quadraticCurveTo(-130, -350, -84, -420); g.closePath(); }, 'rgba(40,110,210,.62)');
       Kit().hand(g, -142, -268, 58, Math.PI / 2 + .1, { pose: 'fist', fill: 'rgba(70,140,230,.92)', ink: 'rgba(4,20,52,.92)', lite: 'rgba(214,240,255,.6)', shade: 'rgba(10,40,110,.35)', lw: 3.4, flip: true });
-      // armoured skirt plates
+      // tapered tassets that dissolve into chakra wisps toward the ground (no hard bottom edge)
       for (let i = -2; i <= 2; i++) {
-        const x0 = i * 40, w = 25 - Math.abs(i) * 1.5;
-        for (let r = 0; r < 3; r++) { const y = -250 + r * 40; shape(() => { g.beginPath(); g.moveTo(x0 - w, y); g.lineTo(x0 + w, y); g.lineTo(x0 + w * 1.08 + i * 4, y + 42); g.quadraticCurveTo(x0 + i * 5, y + 50, x0 - w * 1.08 + i * 4, y + 42); g.closePath(); }, vg(y, y + 42, 'rgba(90,170,255,.6)', 'rgba(30,90,200,.5)'), .8); }
+        const x0 = i * 34, w = 24 - Math.abs(i) * 2, len = 150 - Math.abs(i) * 22, y = -252, tip = x0 + i * 16;
+        const tas = () => { g.beginPath(); g.moveTo(x0 - w, y); g.lineTo(x0 + w, y); g.quadraticCurveTo(x0 + w * .9 + i * 8, y + len * .55, tip + 4, y + len); g.quadraticCurveTo(x0 - w * .9 + i * 8, y + len * .55, x0 - w, y); g.closePath(); };
+        tas(); g.fillStyle = vg(y, y + len, 'rgba(80,160,255,.62)', 'rgba(30,90,200,0)'); g.fill();
+        g.strokeStyle = vg(y, y + len, 'rgba(4,20,52,.92)', 'rgba(4,20,52,0)'); g.lineWidth = 3; g.stroke();
+        g.strokeStyle = vg(y, y + len * .8, 'rgba(214,240,255,.9)', 'rgba(214,240,255,0)'); g.lineWidth = 1.2; g.stroke();
+        for (let r = 1; r < 3; r++) { const yy = y + r * 34, ww = w * (1 - r * .16); g.strokeStyle = `rgba(4,20,52,${.7 - r * .25})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 - ww + i * 4 * r, yy); g.quadraticCurveTo(x0 + i * 4 * r, yy + 5, x0 + ww + i * 4 * r, yy); g.stroke(); }
+      }
+      for (let i = -4; i <= 4; i++) {
+        const x0 = i * 22, tx = i * 36 + Math.sin(i * 1.7) * 10, ty = -30 - Math.abs(i) * 10;
+        g.beginPath(); g.moveTo(x0 - 12, -230); g.bezierCurveTo(x0 - 22, -150, tx - 10, -90, tx, ty); g.bezierCurveTo(tx + 8, -96, x0 + 18, -150, x0 + 12, -230); g.closePath();
+        g.fillStyle = vg(-230, ty, 'rgba(110,190,255,.28)', 'rgba(110,190,255,0)'); g.fill();
+        g.strokeStyle = vg(-230, ty, 'rgba(214,240,255,.5)', 'rgba(214,240,255,0)'); g.lineWidth = 1.4; g.stroke();
       }
       // torso
       shape(() => { g.beginPath(); g.moveTo(-30, -470); g.quadraticCurveTo(-100, -468, -128, -430); g.lineTo(-104, -370); g.quadraticCurveTo(-98, -300, -74, -256); g.lineTo(74, -256); g.quadraticCurveTo(98, -300, 104, -370); g.lineTo(128, -430); g.quadraticCurveTo(100, -468, 30, -470); g.closePath(); }, vg(-470, -256, 'rgba(100,180,255,.72)', 'rgba(30,90,200,.66)'), 1.1);
@@ -2126,10 +2153,18 @@
     ctx.fillStyle = '#0b090e'; ctx.fillRect(-1, -w / 2 - 1.5, len + 2, w + 3);
     ctx.fillStyle = '#1d1824'; ctx.fillRect(0, -w / 2, len, w);
     ctx.fillStyle = 'rgba(150,140,175,.55)'; ctx.fillRect(0, -w / 2, len, w * .3);
-    const cap = Math.min(len * .22, w * 2.8);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, w * .22, len, w * .28);
+    // adamantine ridges: carved rings along the shaft (dark groove + pale lip)
+    const cap = Math.min(len * .22, w * 2.8), step = Math.max(w * 2.4, 14);
+    for (let x = cap + step * .6; x < len - cap - step * .3; x += step) {
+      ctx.fillStyle = '#07060a'; ctx.fillRect(x, -w / 2, Math.max(1.5, w * .16), w);
+      ctx.fillStyle = 'rgba(200,190,230,.45)'; ctx.fillRect(x + w * .16, -w / 2, Math.max(1, w * .1), w * .6);
+    }
     ctx.fillStyle = '#e7b948'; ctx.fillRect(0, -w * .65, cap, w * 1.3); ctx.fillRect(len - cap, -w * .65, cap, w * 1.3);
     ctx.fillStyle = '#fff1b8'; ctx.fillRect(0, -w * .65, cap, w * .32); ctx.fillRect(len - cap, -w * .65, cap, w * .32);
     ctx.fillStyle = '#9c6c1e'; ctx.fillRect(cap, -w * .5, w * .4, w); ctx.fillRect(len - cap - w * .4, -w * .5, w * .4, w);
+    ctx.strokeStyle = '#3a2408'; ctx.lineWidth = Math.max(1.2, w * .14);
+    ctx.strokeRect(0, -w * .65, cap, w * 1.3); ctx.strokeRect(len - cap, -w * .65, cap, w * 1.3);
     ctx.restore();
   }
   // Enma's grinning face pushing out of the staff.
@@ -2165,6 +2200,12 @@
       K.fx.debris(ctx, tx, ty, 110, hit, fx.seed, '#5a4632', 9);
       craterG(ctx, tx, ty, 90, 1 - hit, fx.seed);
     }
+    if (hit > 0 && hit < .35) {
+      const tx = fx.x + g.ca * fx.len, ty = fx.y + g.sa * fx.len, k = hit / .35;
+      ctx.globalAlpha = 1 - k;
+      K.burst(ctx, tx, ty - 30, 40 + k * 50, 22, { spikes: 11, fill: 'rgba(255,248,226,.95)', ink: '#3a2408', lw: 3 });
+      ctx.globalAlpha = 1;
+    }
   }
   function staffO(ctx, fx, time) {
     const K = Kit(), g = staffGeom(fx);
@@ -2182,6 +2223,7 @@
       ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
+    if (wake > 0) { ctx.globalAlpha = wake * .8; K.dashLines(ctx, tx, ty, fx.a, g.len * .9, 70, 9, w * 3.2, { w: 3, color: 'rgba(40,24,8,.7)' }); ctx.globalAlpha = 1; }
     rod(ctx, g.hx - g.ca * 30, g.hy - g.sa * 15, tx, ty, w);
     const face = clamp01((fx.age - .12) / .1) * (1 - g.back);
     if (face > .05) enmaFace(ctx, g.hx + (tx - g.hx) * .8, g.hy + (ty - g.hy) * .8 - w * .6, 1.6 * face, g.ca >= 0 ? 1 : -1, time);
@@ -2277,10 +2319,22 @@
       ctx.strokeStyle = '#2a1e14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p1[0], p1[1] - H); ctx.lineTo(p0[0], p0[1] - H); ctx.closePath(); ctx.stroke();
     };
     // the two long faces: draw whichever faces the viewer (normal pointing down-screen)
+    const quad = (p0, p1, y0, y1) => () => { ctx.beginPath(); ctx.moveTo(p0[0], p0[1] - y0); ctx.lineTo(p1[0], p1[1] - y0); ctx.lineTo(p1[0], p1[1] - y1); ctx.lineTo(p0[0], p0[1] - y1); ctx.closePath(); };
     if (sa > 0) face(A, B, 0); else face(C, D, .1);
-    if (py >= 0) face(B, C, .3); else face(D, A, .3);
-    ctx.fillStyle = '#b09878'; ctx.strokeStyle = '#2a1e14'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(A[0], A[1] - H); ctx.lineTo(B[0], B[1] - H); ctx.lineTo(C[0], C[1] - H); ctx.lineTo(D[0], D[1] - H); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // lower third of the main face in screentone (ground shadow creeping up the stone)
+    if (sa > 0) K.tone(ctx, quad(A, B, 0, H * .3), { size: 4, alpha: .35, color: 'rgba(30,18,8,.8)' });
+    else K.tone(ctx, quad(C, D, 0, H * .3), { size: 4, alpha: .35, color: 'rgba(30,18,8,.8)' });
+    if (py >= 0) { face(B, C, .3); K.tone(ctx, quad(B, C, 0, H), { size: 4, alpha: .5, color: 'rgba(30,18,8,.85)' }); }
+    else { face(D, A, .3); K.tone(ctx, quad(D, A, 0, H), { size: 4, alpha: .5, color: 'rgba(30,18,8,.85)' }); }
+    const top = () => { ctx.beginPath(); ctx.moveTo(A[0], A[1] - H); ctx.lineTo(B[0], B[1] - H); ctx.lineTo(C[0], C[1] - H); ctx.lineTo(D[0], D[1] - H); ctx.closePath(); };
+    top(); ctx.fillStyle = '#b09878'; ctx.fill();
+    ctx.save(); top(); ctx.clip();
+    // capstones: block joints across the top plus a lit leading edge
+    ctx.strokeStyle = 'rgba(42,30,20,.55)'; ctx.lineWidth = 2;
+    for (let o = -half + 46; o < half; o += 46) { const [x0, y0] = P(o, T), [x1, y1] = P(o + 6, -T); ctx.beginPath(); ctx.moveTo(x0, y0 - H); ctx.lineTo(x1, y1 - H); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,244,220,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(D[0], D[1] - H + 2); ctx.lineTo(C[0], C[1] - H + 2); ctx.stroke();
+    ctx.restore();
+    K.inkOutline(ctx, top, 3, { color: '#2a1e14' });
     // three stone dragon heads jutting from the face toward the target
     for (const o of [-190, 0, 190]) {
       const [bx, by] = P(o, T + 6), sp = fx.spit != null ? clamp01(1 - (fx.age - fx.spit) / .3) : 0;

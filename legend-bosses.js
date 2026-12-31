@@ -1643,28 +1643,35 @@
     if (fx.age > 2.45) dustBurst(ctx, fx.x, fx.y, 200, fx.age - 2.45, fx.seed, 'dust', 12);
   }
   function gaeshiO(ctx, fx, time) {
-    const K = Kit(), k = fx.age / fx.dur, fade = 1 - easeIn(k), cy = fx.y - 34, R = fx.R;
+    // manga gale: inked crescent wind blades (thick middle, curled tips) and dark streaks
+    const K = Kit(), k = fx.age / fx.dur, fade = 1 - easeIn(k), cy = fx.y - 34, R = fx.R, A0 = fx.a - fx.h, A1 = fx.a + fx.h;
+    const P = (an, r) => [fx.x + Math.cos(an) * r, cy + Math.sin(an) * r * .55];
+    const cres = (r, th) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const [x, y] = P(A0 + (A1 - A0) * i / 28, r); ctx.lineTo(x, y); }
+      for (let i = 28; i >= 0; i--) { const [x, y] = P(A0 + (A1 - A0) * i / 28, r - th * Math.sin(Math.PI * i / 28)); ctx.lineTo(x, y); }
+      ctx.closePath();
+    };
     ctx.save();
-    for (let i = 0; i < 4; i++) {
+    ctx.globalAlpha = fade * .75;
+    for (let i = 0; i < 20; i++) {
+      const an = fx.a + (hash(i * 3.3 + fx.seed) - .5) * 2 * fx.h, d0 = 40 + easeOut(k) * R * .6 + hash(i) * 50, d1 = d0 + 60 + hash(i * 2) * 60;
+      K.inkStroke(ctx, [P(an, d0), P(an, (d0 + d1) / 2), P(an, d1)], 4, { color: 'rgba(16,24,56,.75)', taper0: .1, taper1: .1, swell: .5 });
+    }
+    for (let i = 0; i < 3; i++) {
       const r = 50 + easeOut(k * 1.25 - i * .1) * (R - 50);
-      if (r < 52) continue;
+      if (r < 60) continue;
+      const th = 34 - i * 8;
       ctx.globalAlpha = fade * (1 - i * .2);
-      ctx.fillStyle = 'rgba(40,70,140,.35)'; sector(ctx, fx.x, cy, Math.max(0, r - 46), r, fx.a - fx.h, fx.a + fx.h, .55); ctx.fill();
-      ctx.fillStyle = 'rgba(105,160,250,.45)'; sector(ctx, fx.x, cy, Math.max(0, r - 34), r, fx.a - fx.h, fx.a + fx.h, .55); ctx.fill();
-      ctx.fillStyle = 'rgba(236,246,255,.6)'; sector(ctx, fx.x, cy, Math.max(0, r - 12), r, fx.a - fx.h * .95, fx.a + fx.h * .95, .55); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = 'rgba(225,240,255,.9)'; ctx.lineWidth = 3.5 - i * .6;
-      ctx.beginPath(); ctx.ellipse(fx.x, cy, r, r * .55, 0, fx.a - fx.h, fx.a + fx.h); ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
+      cres(r + 3, th + 6); ctx.fillStyle = 'rgba(16,24,56,.9)'; ctx.fill();
+      cres(r, th); ctx.fillStyle = 'rgba(250,252,255,.95)'; ctx.fill();
+      cres(r - th * .28, th * .45); ctx.fillStyle = 'rgba(140,190,255,.8)'; ctx.fill();
+      for (const [an, sd] of [[A0, -1], [A1, 1]]) {
+        const [x, y] = P(an, r - th * .2), [cx, cyy] = P(an + sd * .1, r + 18);
+        K.inkCurve(ctx, x, y, cx, cyy, x + Math.cos(an) * 14, y + Math.sin(an) * 22 - 10, 5, { color: 'rgba(16,24,56,.9)', taper0: .8 });
+      }
     }
     ctx.globalAlpha = fade;
-    ctx.strokeStyle = 'rgba(240,248,255,.85)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (let i = 0; i < 20; i++) {
-      const a = fx.a + (hash(i * 3.3 + fx.seed) - .5) * 2 * fx.h, d0 = 40 + easeOut(k) * R * .6 + hash(i) * 50, d1 = d0 + 60 + hash(i * 2) * 60;
-      ctx.moveTo(fx.x + Math.cos(a) * d0, cy + Math.sin(a) * d0 * .55); ctx.lineTo(fx.x + Math.cos(a) * d1, cy + Math.sin(a) * d1 * .55);
-    }
-    ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, fx.x + Math.cos(fx.a) * 50, cy + Math.sin(fx.a) * 26, 120, '170,210,255', fade * .6);
     ctx.restore();

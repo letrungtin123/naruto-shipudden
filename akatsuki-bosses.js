@@ -821,21 +821,50 @@
       k.inkCurve(g, 78, 62, 90, 68, 102, 62, 2.4, { color: INK });
     });
   }
+  // Sasori's marionettes: jointed wooden bodies in ragged robes, ball joints, blade forearms and a
+  // carved mask face. Drawn at 2x (128x176) and scaled to the same 60x82 slot.
   function puppetSpr(v) {
-    return Spr('pup' + v, 64, 88, g => {
-      g.lineJoin = 'round';
-      g.strokeStyle = '#c9ccd6'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(14, 40); g.lineTo(2, 30); g.moveTo(50, 40); g.lineTo(62, 30); g.stroke();
-      g.fillStyle = v ? '#5d1d26' : '#3a3946'; g.strokeStyle = '#140d10'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(22, 30); g.lineTo(42, 30); g.lineTo(54, 82); g.lineTo(10, 82); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = v ? '#a8323f' : '#6a6a80'; g.beginPath(); g.moveTo(32, 32); g.lineTo(32, 80); g.stroke();
-      g.fillStyle = '#c99d72'; g.strokeStyle = '#4a3020';
-      g.beginPath(); g.moveTo(14, 42); g.lineTo(8, 34); g.lineTo(12, 32); g.lineTo(20, 38); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(50, 42); g.lineTo(56, 34); g.lineTo(52, 32); g.lineTo(44, 38); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.ellipse(32, 18, 11, 13, 0, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = v ? '#2a1a16' : '#7a4a2a'; g.beginPath(); g.ellipse(32, 9, 12, 7, 0, Math.PI, TAU); g.fill();
-      g.fillStyle = '#120a08'; g.beginPath(); g.arc(28, 18, 2, 0, TAU); g.arc(36, 18, 2, 0, TAU); g.fill();
-      g.strokeStyle = '#4a3020'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(26, 25); g.lineTo(26, 30); g.moveTo(38, 25); g.lineTo(38, 30); g.stroke();
+    return Spr('pup2' + v, 128, 176, g => {
+      const k = K(), INK = '#140d10', WOOD = '#c99d72', WOODD = '#8a6440';
+      g.scale(2, 2); g.lineJoin = 'round'; g.lineCap = 'round';
+      const robe = v ? '#5d1d26' : '#33323e', robeD = v ? '#3a0c14' : '#1c1b24', trim = v ? '#c9a24a' : '#8a8aa0';
+      // blade forearms raised out to the sides, ball elbows
+      for (const sd of [-1, 1]) {
+        const sx = 32 + sd * 10, ex = 32 + sd * 22, ey = 40, hx = 32 + sd * 29, hy = 28;
+        g.strokeStyle = INK; g.lineWidth = 6.5; g.beginPath(); g.moveTo(sx, 36); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+        g.strokeStyle = WOOD; g.lineWidth = 4; g.stroke();
+        g.fillStyle = WOODD; g.strokeStyle = INK; g.lineWidth = 1.4; g.beginPath(); g.arc(ex, ey, 2.8, 0, TAU); g.fill(); g.stroke();
+        // hidden blade sliding out of the wrist
+        g.fillStyle = '#dfe4ee'; g.beginPath(); g.moveTo(hx, hy + 2); g.lineTo(hx + sd * 3, hy - 14); g.lineTo(hx + sd * 6, hy - 1); g.closePath(); g.fill();
+        g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = .8; g.beginPath(); g.moveTo(hx + sd * 1.5, hy); g.lineTo(hx + sd * 3, hy - 11); g.stroke();
+      }
+      // ragged robe: flared hem cut into tatters
+      const body = () => { g.beginPath(); g.moveTo(24, 30); g.lineTo(40, 30); g.quadraticCurveTo(48, 52, 55, 80); g.lineTo(49, 76); g.lineTo(45, 84); g.lineTo(39, 78); g.lineTo(33, 85); g.lineTo(27, 78); g.lineTo(20, 84); g.lineTo(15, 76); g.lineTo(9, 80); g.quadraticCurveTo(16, 52, 24, 30); g.closePath(); };
+      body(); g.fillStyle = robe; g.fill();
+      g.save(); body(); g.clip();
+      g.fillStyle = robeD; g.beginPath(); g.moveTo(36, 30); g.quadraticCurveTo(46, 54, 58, 86); g.lineTo(36, 86); g.closePath(); g.fill();
+      k.tone(g, () => { g.beginPath(); g.rect(36, 28, 24, 60); }, { size: 3, alpha: .5, color: 'rgba(0,0,0,.7)' });
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1; for (const x of [20, 28, 44]) { g.beginPath(); g.moveTo(31, 34); g.quadraticCurveTo(x, 60, x - 2, 82); g.stroke(); }
+      g.restore();
+      g.strokeStyle = trim; g.lineWidth = 2; g.beginPath(); g.moveTo(25, 31); g.lineTo(32, 44); g.lineTo(39, 31); g.stroke();
+      g.fillStyle = trim; g.fillRect(17, 52, 30, 3);
+      k.inkOutline(g, body, 2.2, { color: INK });
+      // neck dowel, carved mask head with a hairline seam and hollow eyes
+      g.fillStyle = WOODD; g.fillRect(29.5, 25, 5, 7); g.strokeStyle = INK; g.lineWidth = 1.2; g.strokeRect(29.5, 25, 5, 7);
+      const head = () => { g.beginPath(); g.ellipse(32, 16, 10.5, 12, 0, 0, TAU); };
+      head(); g.fillStyle = WOOD; g.fill();
+      g.save(); head(); g.clip();
+      g.fillStyle = 'rgba(90,56,30,.45)'; g.beginPath(); g.ellipse(38, 18, 7, 13, 0, 0, TAU); g.fill();
+      g.fillStyle = v ? '#2a1a16' : '#5a3a22'; g.beginPath(); g.ellipse(32, 6, 13, 8, 0, 0, TAU); g.fill();
+      g.restore();
+      k.inkOutline(g, head, 1.8, { color: INK });
+      g.fillStyle = '#0a0606'; g.beginPath(); g.ellipse(28, 16.5, 2.4, 1.6, -.2, 0, TAU); g.ellipse(36, 16.5, 2.4, 1.6, .2, 0, TAU); g.fill();
+      g.fillStyle = v ? '#ff5468' : '#9ad8ff'; g.beginPath(); g.arc(28.3, 16.5, .8, 0, TAU); g.arc(36.3, 16.5, .8, 0, TAU); g.fill();
+      // hinged marionette jaw lines
+      g.strokeStyle = INK; g.lineWidth = 1.1; g.beginPath(); g.moveTo(26, 21); g.lineTo(26.5, 27); g.moveTo(38, 21); g.lineTo(37.5, 27); g.moveTo(28, 24); g.lineTo(36, 24); g.stroke();
+      // string anchor on the crown
+      g.fillStyle = '#dfe4ee'; g.beginPath(); g.arc(32, 4, 1.6, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = .8; g.stroke();
     });
   }
   function spikeSpr(v) {
@@ -935,17 +964,25 @@
       }
     });
   }
+  // Hidan's triple-bladed scythe: three stacked red crescents with steel edges on a wrapped haft.
   function scytheSpr() {
-    return Spr('scythe', 100, 100, g => {
-      g.lineCap = 'round';
-      g.strokeStyle = '#2a1e1e'; g.lineWidth = 5; g.beginPath(); g.moveTo(50, 50); g.lineTo(50, 96); g.stroke();
-      for (const [r, off] of [[40, 0], [30, .5], [22, 1]]) {
-        g.save(); g.translate(50, 50 - off * 8);
-        g.fillStyle = '#c3172b'; g.strokeStyle = '#4a0610'; g.lineWidth = 1.6;
-        g.beginPath(); g.arc(0, 0, r, Math.PI * 1.05, Math.PI * 1.75); g.arc(r * .25, -r * .1, r * .78, Math.PI * 1.72, Math.PI * 1.1, true); g.closePath(); g.fill(); g.stroke();
-        g.strokeStyle = '#ff8a96'; g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, r - 2, Math.PI * 1.1, Math.PI * 1.65); g.stroke();
+    return Spr('scythe2', 100, 100, g => {
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = '#140c0c'; g.lineWidth = 7; g.beginPath(); g.moveTo(50, 46); g.lineTo(50, 97); g.stroke();
+      g.strokeStyle = '#4a3a34'; g.lineWidth = 4; g.stroke();
+      g.strokeStyle = '#c9b48a'; g.lineWidth = 1.4; for (let y = 60; y < 94; y += 7) { g.beginPath(); g.moveTo(47.5, y); g.lineTo(52.5, y + 3); g.stroke(); }
+      for (const [r, off] of [[42, 0], [32, .5], [23, 1]]) {
+        g.save(); g.translate(50, 50 - off * 9);
+        const bl = () => { g.beginPath(); g.arc(0, 0, r, Math.PI * 1.02, Math.PI * 1.78); g.arc(r * .28, -r * .12, r * .76, Math.PI * 1.74, Math.PI * 1.08, true); g.closePath(); };
+        bl(); g.fillStyle = '#c3172b'; g.fill();
+        g.save(); bl(); g.clip();
+        g.fillStyle = '#7a0816'; g.beginPath(); g.arc(r * .28, -r * .12, r * .9, 0, TAU); g.fill();
+        g.fillStyle = '#ffe8ec'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.arc(0, 0, r - 3.2, 0, TAU, true); g.fill();
+        g.restore();
+        g.strokeStyle = '#2a0408'; g.lineWidth = 2.2; bl(); g.stroke();
         g.restore();
       }
+      g.fillStyle = '#d9c9a0'; g.strokeStyle = '#140c0c'; g.lineWidth = 1.6; g.beginPath(); g.arc(50, 47, 4.5, 0, TAU); g.fill(); g.stroke();
     });
   }
   function poisonPuff() {
@@ -1199,12 +1236,16 @@
       }
       ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = .75 * (1 - t / .6);
+      k.speedLines(ctx, f.x, f.y - 30, f.r * .45, f.r * 2.2, 34, f.seed || 5, { color: 'rgba(40,16,60,.85)', w: .014, rot: t * 2 });
+      ctx.globalAlpha = 1;
     }
     const t2 = t - .62;
     if (t2 >= 0 && t2 < .5) {
       ctx.globalCompositeOperation = 'lighter';
       k.glow(ctx, f.x, f.y - 30, f.r * 1.4, '210,160,255', 1 - t2 / .5, true, .8);
       ctx.globalCompositeOperation = 'source-over';
+      if (t2 < .22) { ctx.globalAlpha = 1 - t2 / .22; k.burst(ctx, f.x, f.y - 30, 50 + t2 * 260, 23, { spikes: 13, fill: 'rgba(250,242,255,.95)', ink: '#2a1040', lw: 3 }); ctx.globalAlpha = 1; }
       k.fx.debris(ctx, f.x, f.y, f.r * 1.3, t2 / .5, f.seed, '#3b3040', 12);
     }
   }
@@ -1284,6 +1325,11 @@
           drawSprite(ctx, rockSpr(i % 3), lerp(gx, cx, ee), lerp(gy, cy, ee) - bell(u) * 40, 34 * (1 - u * .4), 34 * (1 - u * .4), u * 6 + i);
         }
       }
+      if (f.age > f.w) {
+        ctx.globalAlpha = .55 * win(f.age, f.w, f.w + .3);
+        k.speedLines(ctx, cx, cy, R * 1.2, R * 1.2 + 260, 30, f.seed || 7, { color: 'rgba(30,10,46,.8)', w: .012, rot: time * .3 });
+        ctx.globalAlpha = 1;
+      }
       ctx.globalCompositeOperation = 'lighter';
       k.glow(ctx, cx, cy, Math.max(60, R * 1.7), '170,100,255', .4, false);
       ctx.globalCompositeOperation = 'source-over';
@@ -1302,6 +1348,7 @@
     ctx.globalCompositeOperation = 'lighter';
     if (t < .35) k.glow(ctx, f.x, f.y - 60, f.r * (1.4 + t * 3), '230,200,255', 1 - t / .35, true);
     ctx.globalCompositeOperation = 'source-over';
+    if (t < .25) { ctx.globalAlpha = 1 - t / .25; k.burst(ctx, f.x, f.y - 40, 120 + t * 500, 41, { spikes: 16, fill: 'rgba(250,244,255,.95)', ink: '#2a1040', lw: 4 }); ctx.globalAlpha = 1; }
     if (t < 1.6) k.fx.debris(ctx, f.x, f.y, f.r * 1.4, t / 1.6, f.seed, '#3a2a22', 18);
     if (t < 3) {
       const smoke = k.puff('dust'), s = win(t, .2, 3);
@@ -1344,6 +1391,7 @@
         ctx.globalCompositeOperation = 'lighter';
         k.glow(ctx, x, y - 20, r * 1.4, '255,60,90', (1 - on / .3) * .7, true);
         ctx.globalCompositeOperation = 'source-over';
+        if (on < .2) { ctx.globalAlpha = 1 - on / .2; k.burst(ctx, x, y - 24, r * (.5 + on * 3), seed | 0, { spikes: 11, fill: 'rgba(14,0,8,.92)', ink: '#c0143c', lw: 3 }); ctx.globalAlpha = 1; }
       }
     };
     flames(f.x, f.y, f.r, f.age - f.T, 15, f.seed);
@@ -1518,26 +1566,19 @@
   // arms (Yata mirror and Totsuka sword) in front.
   const SUS = { body: 'rgba(236,72,48,', shade: 'rgba(130,12,10,', ink: 'rgba(84,6,6,', line: 'rgba(255,214,186,' };
   const susC = (k, a) => SUS[k] + a + ')';
+  // Ribcage silhouette: broad shoulders tapering to a narrow waist; below it the body dissolves into flame.
   function susTorso(ctx) {
-    ctx.beginPath(); ctx.moveTo(-64, -30); ctx.bezierCurveTo(-92, -86, -96, -150, -78, -184); ctx.quadraticCurveTo(-40, -204, 0, -202);
-    ctx.quadraticCurveTo(40, -204, 78, -184); ctx.bezierCurveTo(96, -150, 92, -86, 64, -30); ctx.quadraticCurveTo(0, -14, -64, -30); ctx.closePath();
+    ctx.beginPath(); ctx.moveTo(0, -208);
+    ctx.quadraticCurveTo(52, -210, 84, -192); ctx.bezierCurveTo(100, -160, 90, -120, 62, -96); ctx.quadraticCurveTo(42, -80, 36, -56);
+    ctx.quadraticCurveTo(0, -44, -36, -56);
+    ctx.quadraticCurveTo(-42, -80, -62, -96); ctx.bezierCurveTo(-90, -120, -100, -160, -84, -192); ctx.quadraticCurveTo(-52, -210, 0, -208); ctx.closePath();
   }
-  function susMantle(ctx, time, lvl) {
-    // flame-edged chakra cloak: a jagged hood of fire round the whole figure
-    // curling flame licks: valley -> tip -> valley, each tip bent up and flicking sideways
-    const N = 11, P = (an, r) => [Math.cos(an) * 108 * r * lvl, -108 + Math.sin(an) * 160 * r * lvl];
-    let [x0, y0] = P(Math.PI * .98, 1);
-    ctx.beginPath(); ctx.moveTo(-100, 0); ctx.lineTo(x0, y0);
-    for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N, tm = (t0 + t1) / 2, an0 = Math.PI * (.98 + t0 * 1.04), an1 = Math.PI * (.98 + t1 * 1.04), anm = Math.PI * (.98 + tm * 1.04);
-      const tipR = 1.28 + .1 * Math.sin(time * 8 + i * 2.3) + .08 * hash(i * 3.1), flick = Math.sin(time * 6 + i) * 10 + (tm - .5) * 40;
-      const [tx, ty] = P(anm, tipR), [vx, vy] = P(an1, 1);
-      ctx.quadraticCurveTo(x0 + (tx - x0) * .3 - flick * .4, y0 + (ty - y0) * .7, tx + flick, ty - 8);
-      ctx.quadraticCurveTo(tx + (vx - tx) * .2 + flick * .3, ty + (vy - ty) * .6, vx, vy);
-      x0 = vx; y0 = vy;
-    }
-    ctx.lineTo(100, 0); ctx.closePath();
+  // Same contour left open at the waist, so the ink line never closes into a hard bottom edge.
+  function susSides(ctx) {
+    ctx.beginPath(); ctx.moveTo(36, -60); ctx.quadraticCurveTo(42, -80, 62, -96); ctx.bezierCurveTo(90, -120, 100, -160, 84, -192);
+    ctx.quadraticCurveTo(52, -210, 0, -208); ctx.quadraticCurveTo(-52, -210, -84, -192); ctx.bezierCurveTo(-100, -160, -90, -120, -62, -96); ctx.quadraticCurveTo(-42, -80, -36, -60);
   }
+  const SUS_LICKS = [[-96, -160, -1.9], [-92, -186, -2.1], [-70, -206, -2.3], [-40, -262, -2.0], [-22, -288, -1.8], [6, -294, -1.5], [28, -284, -1.25], [42, -262, -1.1], [70, -206, -.85], [92, -186, -1.0], [96, -160, -1.2], [84, -124, -.5], [-84, -124, -2.6]];
   function susG(ctx, f, time, z) {
     const k = K(), lvl = susLevel(f), fc = Math.cos(f.a) >= 0 ? 1 : -1;
     if (f.age < f.w) {
@@ -1546,83 +1587,120 @@
       tCone(ctx, f.x, f.y, f.a, f.reach, f.half, p * .6, '255,100,70', time);
     }
     if (lvl <= 0) return;
-    const A = lvl, grow = easeOut(lvl);
+    const A = lvl, grow = easeOut(lvl), hy = -238;
     ctx.save(); ctx.translate(z.x, z.y); ctx.scale(fc * 1.25, 1.25);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    // mantle of fire
+    const rise = (1 - grow) * 30;
+    ctx.translate(0, rise);
+    // aura hugging the silhouette (torso + head), fading out toward the ground
     ctx.globalCompositeOperation = 'lighter';
-    k.glow(ctx, 0, -120, 200, '255,80,50', .38 * A, false, 1.1);
-    ctx.globalCompositeOperation = 'source-over';
-    susMantle(ctx, time, .55 + .45 * grow);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = `rgba(255,80,40,${.2 * A})`; ctx.fill();
-    ctx.strokeStyle = `rgba(255,110,60,${.7 * A})`; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = `rgba(255,230,200,${.6 * A})`; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 9; i++) {
-      const an = -Math.PI / 2 + (i / 8 - .5) * 2.6, h = (70 + 34 * Math.sin(time * 9 + i)) * A;
-      tongue(ctx, k.flame((i + Math.floor(time * 9)) % 6), Math.cos(an) * 100, -112 + Math.sin(an) * 130 + 46, h);
+    k.glow(ctx, 0, -170, 150, '255,80,50', .3 * A, false, 1.3);
+    const fade = ctx.createLinearGradient(0, -300, 0, -40);
+    fade.addColorStop(0, `rgba(255,90,50,${.2 * A})`); fade.addColorStop(.7, `rgba(255,70,40,${.14 * A})`); fade.addColorStop(1, 'rgba(255,60,40,0)');
+    for (const sc of [1.18, 1.09]) {
+      ctx.save(); ctx.translate(0, -140); ctx.scale(sc, sc); ctx.translate(0, 140);
+      susTorso(ctx); ctx.fillStyle = fade; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4, hy - 6, 40, 50, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    // flame licks rising off the shoulders and hood: tapered additive brush curls
+    for (let i = 0; i < SUS_LICKS.length; i++) {
+      const [px, py, an] = SUS_LICKS[i], L = (34 + 16 * Math.sin(time * 7 + i * 1.7)) * (.5 + .5 * grow), bend = Math.sin(time * 5 + i * 2.1) * .5;
+      const mx = px + Math.cos(an + bend * .5) * L * .55, my = py + Math.sin(an + bend * .5) * L * .55, ex = px + Math.cos(an + bend) * L, ey = py + Math.sin(an + bend) * L - 6;
+      k.inkCurve(ctx, px, py, mx, my, ex, ey, 13, { color: `rgba(255,90,50,${.45 * A})`, taper0: .9 });
+      k.inkCurve(ctx, px, py, mx, my, ex, ey, 5, { color: `rgba(255,226,190,${.5 * A})`, taper0: .9 });
+    }
+    for (let i = 0; i < 7; i++) {
+      const [px, py] = SUS_LICKS[i * 2 % SUS_LICKS.length], h = (46 + 22 * Math.sin(time * 9 + i)) * A;
+      tongue(ctx, k.flame((i + Math.floor(time * 9)) % 6), px * .9, py + 24, h);
+    }
+    // ethereal flame wisps below the waist: the body trails off into fire round Itachi's legs
+    for (let i = -3; i <= 3; i++) {
+      const x0 = i * 11, sway = Math.sin(time * 4 + i * 1.3) * 10, xt = i * 24 + sway, yt = -4 - 10 * (1 + Math.sin(time * 6 + i)) * .5 - Math.abs(i) * 6;
+      ctx.beginPath(); ctx.moveTo(x0 * 1.4 - 14, -96); ctx.bezierCurveTo(x0 * 1.6 - 22, -60, x0 + sway * 1.4 + 6, -40, xt, yt); ctx.bezierCurveTo(x0 + sway - 2, -44, x0 * 1.6 + 18, -60, x0 * 1.4 + 14, -96); ctx.closePath();
+      const wg = ctx.createLinearGradient(0, -96, 0, yt);
+      wg.addColorStop(0, `rgba(255,96,56,${.4 * A})`); wg.addColorStop(1, 'rgba(255,60,40,0)');
+      ctx.fillStyle = wg; ctx.fill();
+      ctx.strokeStyle = `rgba(255,210,170,${.35 * A})`; ctx.lineWidth = 1.2; ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = A;
-    const rise = (1 - grow) * 30;
-    ctx.translate(0, rise);
-    // plated skirt, fading into the flames
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath(); ctx.moveTo(i * 26 - 13, -40); ctx.lineTo(i * 30 - 16, -2); ctx.quadraticCurveTo(i * 30, 4, i * 30 + 16, -2); ctx.lineTo(i * 26 + 13, -40); ctx.closePath();
-      ctx.fillStyle = susC(i > 0 ? 'shade' : 'body', .38); ctx.fill(); ctx.strokeStyle = susC('ink', .8); ctx.lineWidth = 2; ctx.stroke();
-    }
-    // breastplate over the ribcage
-    susTorso(ctx); ctx.fillStyle = susC('body', .44); ctx.fill();
+    // ribcage body, fill fading at the waist
+    const bodyG = ctx.createLinearGradient(0, -200, 0, -48);
+    bodyG.addColorStop(0, susC('body', .5)); bodyG.addColorStop(.62, susC('body', .42)); bodyG.addColorStop(1, susC('body', 0));
+    susTorso(ctx); ctx.fillStyle = bodyG; ctx.fill();
     ctx.save(); susTorso(ctx); ctx.clip();
-    ctx.fillStyle = susC('shade', .38); ctx.beginPath(); ctx.ellipse(62, -100, 46, 120, 0, 0, TAU); ctx.fill();
-    k.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(66, -104, 40, 110, 0, 0, TAU); }, { size: 5, alpha: .35, color: 'rgba(70,4,4,.7)' });
-    // ribs (Itachi stands inside them): pale tapered brush strokes
-    for (let i = 0; i < 5; i++) {
-      const y = -150 + i * 23, w = 70 - Math.abs(i - 1.5) * 6;
-      for (const sd of [-1, 1]) k.inkCurve(ctx, sd * 6, y - 6, sd * w * .7, y - 16, sd * w, y + 10, 6, { color: susC('line', .7), taper0: .5 });
+    const shG = ctx.createLinearGradient(0, -200, 0, -60);
+    shG.addColorStop(0, susC('shade', .4)); shG.addColorStop(1, susC('shade', 0));
+    ctx.fillStyle = shG; ctx.beginPath(); ctx.ellipse(66, -130, 40, 100, 0, 0, TAU); ctx.fill();
+    k.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(70, -150, 32, 66, 0, 0, TAU); }, { size: 5, alpha: .35, color: 'rgba(70,4,4,.7)' });
+    // ribs curving round the chest, shorter toward the waist (Itachi stands inside them)
+    for (let i = 0; i < 4; i++) {
+      const y = -152 + i * 22, w = 78 - i * 10, al = .75 - i * .12;
+      for (const sd of [-1, 1]) {
+        k.inkCurve(ctx, sd * 8, y - 4, sd * w * .72, y - 18, sd * w, y + 8, 7, { color: susC('ink', al * .8), taper0: .5 });
+        k.inkCurve(ctx, sd * 8, y - 6, sd * w * .72, y - 20, sd * w * .96, y + 5, 3.5, { color: susC('line', al), taper0: .5 });
+      }
     }
-    k.inkStroke(ctx, [[0, -196], [0, -120], [0, -50]], 7, { color: susC('line', .55) });
+    k.inkStroke(ctx, [[0, -200], [0, -140], [0, -76]], 8, { color: susC('line', .55), taper1: .3 });
     // pectoral plates
     for (const sd of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(sd * 4, -196); ctx.quadraticCurveTo(sd * 60, -200, sd * 74, -170); ctx.quadraticCurveTo(sd * 50, -150, sd * 6, -156); ctx.closePath();
-      ctx.fillStyle = susC(sd > 0 ? 'shade' : 'body', .5); ctx.fill(); ctx.strokeStyle = susC('ink', .85); ctx.lineWidth = 2.4; ctx.stroke();
-      ctx.strokeStyle = susC('line', .8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sd * 12, -190); ctx.quadraticCurveTo(sd * 46, -192, sd * 60, -176); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sd * 4, -200); ctx.quadraticCurveTo(sd * 60, -204, sd * 76, -176); ctx.quadraticCurveTo(sd * 50, -158, sd * 6, -164); ctx.closePath();
+      ctx.fillStyle = susC(sd > 0 ? 'shade' : 'body', .55); ctx.fill(); ctx.strokeStyle = susC('ink', .9); ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.strokeStyle = susC('line', .8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sd * 12, -194); ctx.quadraticCurveTo(sd * 46, -196, sd * 62, -180); ctx.stroke();
     }
     ctx.restore();
-    k.inkOutline(ctx, () => susTorso(ctx), 3, { color: susC('ink', .95) });
-    susTorso(ctx); ctx.strokeStyle = susC('line', .75); ctx.lineWidth = 1.4; ctx.stroke();
+    k.inkOutline(ctx, () => susSides(ctx), 3.4, { color: susC('ink', .95) });
+    susSides(ctx); ctx.strokeStyle = susC('line', .7); ctx.lineWidth = 1.4; ctx.stroke();
     // layered pauldrons
     for (const sd of [-1, 1]) for (let p = 2; p >= 0; p--) {
-      const px = sd * (78 + p * 7), py = -184 + p * 15, w = 40 - p * 5;
+      const px = sd * (80 + p * 7), py = -188 + p * 15, w = 40 - p * 5;
       const pl = () => { ctx.beginPath(); ctx.moveTo(px - sd * w * .6, py - 12); ctx.quadraticCurveTo(px + sd * w * .3, py - 24, px + sd * w, py + 2); ctx.quadraticCurveTo(px + sd * w * .2, py + 14, px - sd * w * .7, py + 8); ctx.closePath(); };
-      pl(); ctx.fillStyle = susC(p === 0 ? 'body' : 'shade', .55); ctx.fill();
+      pl(); ctx.fillStyle = susC(p === 0 ? 'body' : 'shade', .6); ctx.fill();
       k.inkOutline(ctx, pl, 2.4, { color: susC('ink', .95) });
       ctx.strokeStyle = susC('line', .7); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(px - sd * w * .4, py - 10); ctx.quadraticCurveTo(px + sd * w * .2, py - 18, px + sd * w * .8, py - 1); ctx.stroke();
     }
-    // the head: a hood-like helm with a long tengu nose and a jutting jaw
-    const hy = -236;
-    const helm = () => { ctx.beginPath(); ctx.moveTo(-30, hy + 22); ctx.bezierCurveTo(-40, hy - 6, -30, hy - 40, 0, hy - 44); ctx.bezierCurveTo(30, hy - 40, 40, hy - 6, 30, hy + 22); ctx.quadraticCurveTo(0, hy + 36, -30, hy + 22); ctx.closePath(); };
-    // horn crest sweeping back
+    // neck collar
+    ctx.beginPath(); ctx.moveTo(-26, -204); ctx.quadraticCurveTo(0, -222, 26, -204); ctx.quadraticCurveTo(0, -196, -26, -204); ctx.closePath();
+    ctx.fillStyle = susC('shade', .6); ctx.fill(); ctx.strokeStyle = susC('ink', .9); ctx.lineWidth = 2; ctx.stroke();
+    // the head: a hood with swept horns, a demon-tengu face mask, long hooked nose and glowing eye slits
     for (const sd of [-1, 1]) {
-      ctx.beginPath(); ctx.moveTo(sd * 8, hy - 40); ctx.quadraticCurveTo(sd * 30, hy - 74, sd * 58, hy - 82); ctx.quadraticCurveTo(sd * 36, hy - 60, sd * 22, hy - 34); ctx.closePath();
-      ctx.fillStyle = susC('body', .6); ctx.fill(); ctx.strokeStyle = susC('ink', .95); ctx.lineWidth = 2.2; ctx.stroke();
+      const crest = () => { ctx.beginPath(); ctx.moveTo(sd * 8, hy - 38); ctx.quadraticCurveTo(sd * 30, hy - 74, sd * 60, hy - 86); ctx.quadraticCurveTo(sd * 38, hy - 62, sd * 24, hy - 30); ctx.closePath(); };
+      crest(); ctx.fillStyle = susC('body', .62); ctx.fill(); k.inkOutline(ctx, crest, 2.2, { color: susC('ink', .95) });
     }
-    helm(); ctx.fillStyle = susC('body', .62); ctx.fill();
-    ctx.save(); helm(); ctx.clip(); ctx.fillStyle = susC('shade', .45); ctx.beginPath(); ctx.ellipse(-26, hy + 6, 22, 44, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = susC('line', .45); ctx.beginPath(); ctx.ellipse(10, hy - 30, 16, 6, -.2, 0, TAU); ctx.fill(); ctx.restore();
-    k.inkOutline(ctx, helm, 2.6, { color: susC('ink', 1) });
-    // tengu nose
-    const nose = () => { ctx.beginPath(); ctx.moveTo(8, hy - 6); ctx.quadraticCurveTo(46, hy - 6, 72, hy + 6); ctx.quadraticCurveTo(40, hy + 10, 8, hy + 10); ctx.closePath(); };
-    nose(); ctx.fillStyle = susC('body', .75); ctx.fill(); k.inkOutline(ctx, nose, 2.2, { color: susC('ink', 1) });
-    // jaw and grim mouth slit
-    k.inkStroke(ctx, [[-18, hy + 20], [0, hy + 24], [22, hy + 18]], 4, { color: susC('ink', .95) });
-    // glowing eyes: narrow slanted slits
-    ctx.fillStyle = 'rgba(255,248,220,.95)';
-    for (const ex of [-12, 14]) { ctx.beginPath(); ctx.moveTo(ex - 9, hy - 8); ctx.quadraticCurveTo(ex, hy - 14, ex + 9, hy - 12); ctx.quadraticCurveTo(ex, hy - 6, ex - 9, hy - 8); ctx.fill(); }
+    const hood = () => { ctx.beginPath(); ctx.moveTo(-32, hy + 24); ctx.bezierCurveTo(-44, hy - 6, -32, hy - 44, 0, hy - 46); ctx.bezierCurveTo(32, hy - 44, 42, hy - 6, 32, hy + 24); ctx.quadraticCurveTo(0, hy + 40, -32, hy + 24); ctx.closePath(); };
+    hood(); ctx.fillStyle = susC('body', .6); ctx.fill();
+    ctx.save(); hood(); ctx.clip();
+    ctx.fillStyle = susC('shade', .5); ctx.beginPath(); ctx.ellipse(-30, hy + 4, 20, 50, 0, 0, TAU); ctx.fill();
+    k.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(-28, hy + 6, 16, 44, 0, 0, TAU); }, { size: 4, alpha: .4, color: 'rgba(70,4,4,.7)' });
+    // face mask: paler plate set inside the hood
+    const mask = () => { ctx.beginPath(); ctx.moveTo(-18, hy - 22); ctx.quadraticCurveTo(8, hy - 30, 28, hy - 20); ctx.quadraticCurveTo(32, hy + 8, 20, hy + 26); ctx.quadraticCurveTo(0, hy + 32, -16, hy + 22); ctx.quadraticCurveTo(-24, hy, -18, hy - 22); ctx.closePath(); };
+    mask(); ctx.fillStyle = 'rgba(255,170,140,.55)'; ctx.fill();
+    ctx.strokeStyle = susC('ink', .8); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = susC('line', .5); ctx.beginPath(); ctx.ellipse(8, hy - 34, 16, 5, -.2, 0, TAU); ctx.fill();
+    ctx.restore();
+    k.inkOutline(ctx, hood, 2.8, { color: susC('ink', 1) });
+    // heavy V brow
+    k.inkStroke(ctx, [[-20, hy - 20], [4, hy - 10], [30, hy - 22]], 6, { color: susC('ink', 1), taper0: .4, taper1: .4 });
+    // glowing eye slits under the brow
+    ctx.fillStyle = 'rgba(255,250,226,1)';
+    for (const [ex, sl] of [[-8, 1], [18, -1]]) {
+      ctx.beginPath(); ctx.moveTo(ex - 9, hy - 10 - sl * 2); ctx.quadraticCurveTo(ex, hy - 14, ex + 9, hy - 10 + sl * 2); ctx.quadraticCurveTo(ex, hy - 6, ex - 9, hy - 10 - sl * 2); ctx.fill();
+    }
+    // long hooked tengu nose from the brow root, bulbous tip bending down
+    const nose = () => { ctx.beginPath(); ctx.moveTo(4, hy - 8); ctx.bezierCurveTo(30, hy - 14, 62, hy - 6, 80, hy + 6); ctx.quadraticCurveTo(86, hy + 14, 76, hy + 16); ctx.bezierCurveTo(56, hy + 12, 30, hy + 12, 8, hy + 12); ctx.closePath(); };
+    nose(); ctx.fillStyle = susC('body', .85); ctx.fill();
+    ctx.save(); nose(); ctx.clip(); ctx.fillStyle = susC('shade', .55); ctx.fillRect(0, hy + 6, 90, 12); ctx.restore();
+    k.inkOutline(ctx, nose, 2.4, { color: susC('ink', 1) });
+    ctx.strokeStyle = susC('line', .85); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(10, hy - 6); ctx.bezierCurveTo(34, hy - 10, 60, hy - 4, 76, hy + 6); ctx.stroke();
+    ctx.fillStyle = susC('ink', 1); ctx.beginPath(); ctx.ellipse(70, hy + 12, 3, 1.8, .2, 0, TAU); ctx.fill();
+    // grim mouth with tusk-like fangs
+    k.inkStroke(ctx, [[-12, hy + 22], [4, hy + 26], [22, hy + 20]], 4, { color: susC('ink', .95) });
+    ctx.fillStyle = 'rgba(255,236,214,.9)';
+    for (const fx of [-4, 14]) { ctx.beginPath(); ctx.moveTo(fx - 3, hy + 24); ctx.lineTo(fx, hy + 31); ctx.lineTo(fx + 3, hy + 24); ctx.fill(); }
     ctx.globalCompositeOperation = 'lighter';
-    k.glow(ctx, 1, hy - 10, 24, '255,220,170', A, true);
+    k.glow(ctx, -8, hy - 10, 18, '255,220,170', A, true);
+    k.glow(ctx, 18, hy - 10, 18, '255,220,170', A, true);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     ctx.restore();
@@ -2151,9 +2229,12 @@
     if (t > -.05 && t < .35) {
       ctx.globalCompositeOperation = 'lighter';
       k.glow(ctx, f.x, f.y - 40, 160, '255,230,210', 1 - clamp01(t / .35), true);
-      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.beginPath();
-      for (let i = 0; i < 8; i++) { const an = i * .8 + f.seed; ctx.moveTo(f.x - Math.cos(an) * 90, f.y - 40 - Math.sin(an) * 50); ctx.lineTo(f.x + Math.cos(an) * 90, f.y - 40 + Math.sin(an) * 50); }
-      ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+      ctx.globalCompositeOperation = 'source-over';
+      // crossing blade slashes as tapered ink strokes with a white core, plus an impact burst
+      const al = 1 - clamp01(t / .35);
+      ctx.globalAlpha = al; k.burst(ctx, f.x, f.y - 40, 46 + clamp01(t / .35) * 40, 17, { spikes: 10, fill: 'rgba(255,250,240,.9)', ink: '#2a0c10', lw: 2.4 });
+      for (let i = 0; i < 8; i++) { const an = i * .8 + f.seed, p0 = [f.x - Math.cos(an) * 90, f.y - 40 - Math.sin(an) * 50], p1 = [f.x + Math.cos(an) * 90, f.y - 40 + Math.sin(an) * 50], pm = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2]; k.inkStroke(ctx, [p0, pm, p1], 9, { color: '#2a0c10', taper0: .1, taper1: .1, swell: .6 }); k.inkStroke(ctx, [p0, pm, p1], 4, { color: '#fff', taper0: .1, taper1: .1, swell: .6 }); }
+      ctx.globalAlpha = 1;
     }
   }
   function pupPos(f, i) {
@@ -2575,15 +2656,29 @@
       if (t < 0 || t > .55) return;
       const p = easeOut(t / .14), al = 1 - win(t, .18, .55), from = f.a - dir * f.half, to = from + dir * 2 * f.half * p;
       ctx.save(); ctx.translate(f.x, f.y - 24);
+      const lo = Math.min(from, to), hi = Math.max(from, to), k = K();
+      // faint swept fan + manga speed streaks inside it
       ctx.globalCompositeOperation = 'lighter';
-      for (let j = 0; j < 3; j++) {
-        const rr = f.r * (1 - j * .14);
-        sector(ctx, 0, 0, rr * .55, rr, Math.min(from, to), Math.max(from, to));
-        ctx.fillStyle = `rgba(255,${40 + j * 30},${60 + j * 20},${.22 * al})`; ctx.fill();
-        ctx.strokeStyle = `rgba(255,${200 - j * 50},${210 - j * 50},${.9 * al})`; ctx.lineWidth = 4 - j;
-        ctx.beginPath(); ctx.arc(0, 0, rr, Math.min(from, to), Math.max(from, to)); ctx.stroke();
-      }
+      sector(ctx, 0, 0, f.r * .3, f.r, lo, hi); ctx.fillStyle = `rgba(255,60,80,${.12 * al})`; ctx.fill();
       ctx.globalCompositeOperation = 'source-over';
+      ctx.save(); sector(ctx, 0, 0, f.r * .3, f.r * 1.02, lo, hi); ctx.clip();
+      ctx.globalAlpha = al * .7; k.speedLines(ctx, 0, 0, f.r * .4, f.r * 1.02, 28, 13, { color: 'rgba(70,4,14,.8)', w: .012, rot: lo }); ctx.globalAlpha = 1;
+      ctx.restore();
+      // three crescent slash marks (one per blade): thick in the middle, tapering to points
+      const cres = (rr, th) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) { const an = lo + (hi - lo) * i / 24; ctx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); }
+        for (let i = 24; i >= 0; i--) { const an = lo + (hi - lo) * i / 24, r2 = rr - th * Math.sin(Math.PI * i / 24); ctx.lineTo(Math.cos(an) * r2, Math.sin(an) * r2); }
+        ctx.closePath();
+      };
+      for (let j = 0; j < 3; j++) {
+        const rr = f.r * (1 - j * .16), th = (30 - j * 7) * (hi - lo > .3 ? 1 : (hi - lo) / .3);
+        cres(rr, th); ctx.fillStyle = `rgba(70,4,14,${.85 * al})`; ctx.fill();
+        cres(rr - 3, th * .72); ctx.fillStyle = `rgba(230,30,56,${.95 * al})`; ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+        cres(rr - 5, th * .34); ctx.fillStyle = `rgba(255,235,240,${.95 * al})`; ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
+      }
       drawSprite(ctx, scytheSpr(), Math.cos(to) * 70, Math.sin(to) * 70 - 10, 80, 80, to + Math.PI / 2);
       ctx.restore();
     };

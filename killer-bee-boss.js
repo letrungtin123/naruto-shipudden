@@ -556,12 +556,12 @@
     }, 3.4);
   }
   function gyukiBody() {
-    return Kit().sprite('kb:gybody', 600, 600, g => {
+    return Kit().sprite('kb:gybody2', 600, 600, g => {
       g.scale(2, 2); g.translate(130, 300);   // local origin = beast's feet; covers x -130..170, y -300..0
       g.lineJoin = 'round'; g.lineCap = 'round';
       // far arm behind the torso
       limbG(g, [-46, -235], [-94, -188], [-90, -134], 34, 28, C.skinD);
-      cel(g, () => blob(g, [[-112, -150], [-80, -152], [-70, -126], [-92, -110], [-114, -124]]), C.skinD, null, 3.4);
+      Kit().hand(g, -91, -146, 44, Math.PI / 2 + .1, { pose: 'fist', fill: C.skinD, ink: C.line, lite: 'rgba(255,240,255,.25)', shade: 'rgba(40,20,60,.45)', claw: true, clawColor: '#e2dac8', lw: 3.2, flip: true });
       // torso
       const torso = () => blob(g, [[-46, -92], [-74, -150], [-82, -215], [-62, -262], [-10, -282], [46, -275], [80, -240], [82, -186], [62, -132], [40, -92]]);
       cel(g, torso, C.skin, () => {
@@ -576,21 +576,23 @@
         for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(10, -180 + i * 22); g.quadraticCurveTo(34, -174 + i * 22, 60, -180 + i * 22); g.stroke(); }
         g.beginPath(); g.moveTo(4, -222); g.quadraticCurveTo(36, -204, 72, -214); g.stroke();
         g.fillStyle = 'rgba(70,40,80,.35)'; g.beginPath(); g.ellipse(-40, -200, 20, 70, .15, 0, TAU); g.fill();
+        // manga shading: screentone down the shadow flank, hatching under the chest plate
+        Kit().tone(g, () => { g.beginPath(); g.ellipse(-70, -180, 40, 104, .08, 0, TAU); }, { size: 4, alpha: .45, color: 'rgba(30,14,40,.85)' });
+        Kit().hatch(g, () => { g.beginPath(); g.ellipse(30, -196, 40, 10, 0, 0, TAU); }, { gap: 4, w: 1, x: 30, y: -196, r: 50 });
       });
+      Kit().inkOutline(g, torso, 3.6, { color: C.line });
       // hump behind the head
       cel(g, () => blob(g, [[-36, -262], [-30, -296], [8, -300], [30, -280], [0, -262]]), C.skinD, null, 3.4);
     });
   }
   function gyukiArm(act) {
-    return Kit().sprite('kb:gyarm' + (act ? 1 : 0), 440, 440, g => {
+    return Kit().sprite('kb:gyarm2' + (act ? 1 : 0), 440, 440, g => {
       g.scale(2, 2); g.translate(20, 300);  // covers x -20..200, y -300..-80
       const sh = [48, -238], el = act ? [104, -238] : [98, -186], fi = act ? [142, -270] : [96, -132];
       limbG(g, sh, el, fi, 38, 32, C.skin);
-      cel(g, () => blob(g, [[fi[0] - 22, fi[1] - 16], [fi[0] + 16, fi[1] - 20], [fi[0] + 26, fi[1] + 6], [fi[0] + 6, fi[1] + 22], [fi[0] - 20, fi[1] + 14]]), C.skin, () => {
-        g.fillStyle = 'rgba(60,30,70,.35)'; g.fillRect(fi[0] - 30, fi[1] + 4, 60, 30);
-        g.strokeStyle = C.line; g.lineWidth = 2;
-        for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(fi[0] + 2 + k * 7, fi[1] - 16); g.lineTo(fi[0] + 4 + k * 7, fi[1] + 12); g.stroke(); }
-      }, 3.6);
+      // clawed fist (raised: knuckles up; resting: hanging down), forearm direction sets the angle
+      const fa = Math.atan2(fi[1] - el[1], fi[0] - el[0]);
+      Kit().hand(g, fi[0] - Math.cos(fa) * 14, fi[1] - Math.sin(fa) * 14, 46, fa, { pose: 'fist', fill: C.skin, ink: C.line, lite: 'rgba(255,240,255,.35)', shade: 'rgba(40,20,60,.4)', claw: true, clawColor: '#f2ead8', lw: 3.4 });
       g.strokeStyle = 'rgba(70,40,80,.6)'; g.lineWidth = 2.4;
       g.beginPath(); g.moveTo(sh[0] + 12, sh[1] + 8); g.quadraticCurveTo(sh[0] + 30, sh[1] + 20, el[0] - 6, el[1] + 4); g.stroke();
     });

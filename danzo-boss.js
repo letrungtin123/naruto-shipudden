@@ -486,7 +486,7 @@
 
   // The Baku, Danzō's summoned tapir, side view facing right, feet on y = 238. open = maw gaping.
   function bakuSpr(open) {
-    return Kit().sprite('dz:baku' + (open ? 'o' : 'c'), 350, 250, g => {
+    return Kit().sprite('dz:baku2' + (open ? 'o' : 'c'), 350, 250, g => {
       const O = '#141018', DK = '#34303c', DK2 = '#24212a', LT = '#e4dfd5', LS = '#bfb7ab';
       g.lineJoin = 'round'; g.lineCap = 'round';
       const leg = (x, y, far) => {
@@ -495,6 +495,7 @@
         g.fillStyle = far ? '#8a8478' : '#cfc6b4';
         for (let k = -1; k <= 1; k++) { g.beginPath(); g.ellipse(x + k * 10, 233, 5.5, 4, 0, Math.PI, TAU); g.fill(); g.lineWidth = 2; g.stroke(); }
         if (!far) { g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 10, y + 10); g.lineTo(x - 10, y + 50); g.stroke(); }
+        Kit().tone(g, () => { g.beginPath(); g.moveTo(x + 2, y); g.lineTo(x + 17, y); g.quadraticCurveTo(x + 22, y + 40, x + 18, 228); g.lineTo(x + 2, 228); g.closePath(); }, { size: 4, alpha: far ? .6 : .45, color: 'rgba(0,0,0,.8)' });
       };
       leg(86, 168, true); leg(196, 166, true);
       // stub tail
@@ -506,6 +507,8 @@
       g.save(); body(); g.clip();
       g.fillStyle = DK; g.beginPath(); g.moveTo(178, 40); g.quadraticCurveTo(156, 140, 192, 240); g.lineTo(300, 240); g.lineTo(300, 40); g.closePath(); g.fill();
       g.fillStyle = 'rgba(60,44,70,.3)'; g.beginPath(); g.ellipse(132, 206, 130, 44, 0, 0, TAU); g.fill();
+      Kit().tone(g, () => { g.beginPath(); g.ellipse(132, 212, 130, 40, 0, 0, TAU); }, { size: 4, alpha: .5, color: 'rgba(30,20,40,.85)' });
+      Kit().hatch(g, () => { g.beginPath(); g.ellipse(44, 150, 30, 60, 0, 0, TAU); }, { gap: 5, w: 1.2, x: 44, y: 150, r: 70 });
       g.fillStyle = 'rgba(40,28,50,.22)'; g.beginPath(); g.ellipse(40, 150, 40, 80, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(124, 76, 74, 16, -.05, 0, TAU); g.fill();
       g.fillStyle = 'rgba(160,170,210,.22)'; g.beginPath(); g.ellipse(222, 84, 30, 10, -.2, 0, TAU); g.fill();
@@ -515,7 +518,7 @@
       g.strokeStyle = DK; g.lineWidth = 3;
       for (let i = 0; i < 7; i++) { const y = 60 + i * 24; g.beginPath(); g.moveTo(170 - Math.sin(i) * 6, y); g.lineTo(160 - Math.sin(i) * 6, y + 9); g.stroke(); }
       g.restore();
-      body(); g.strokeStyle = O; g.lineWidth = 5; g.stroke();
+      Kit().inkOutline(g, body, 5, { color: O });
       leg(108, 176, false); leg(214, 172, false);
       // head
       const head = () => { g.beginPath(); g.ellipse(262, 112, 52, 46, -.12, 0, TAU); };

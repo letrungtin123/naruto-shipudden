@@ -453,7 +453,8 @@
 
   // ------------------------------------------------------------------ sprites
   function axeSprite() {
-    return Kit().sprite('ot:axe', 200, 360, g => {
+    return Kit().sprite('ot:axe2', 200, 360, g => {
+      const K = Kit();
       g.lineJoin = 'round'; g.lineCap = 'round';
       g.strokeStyle = 'rgba(120,10,30,.9)'; g.lineWidth = 16; g.beginPath(); g.moveTo(100, 350); g.lineTo(100, 30); g.stroke();
       g.strokeStyle = '#ff5466'; g.lineWidth = 10; g.stroke();
@@ -463,9 +464,20 @@
       g.save(); blade(); g.clip();
       g.fillStyle = 'rgba(255,120,136,.95)'; g.beginPath(); g.ellipse(196, 94, 34, 96, 0, 0, TAU); g.fill();
       g.fillStyle = 'rgba(255,230,234,.95)'; g.beginPath(); g.ellipse(214, 94, 18, 92, 0, 0, TAU); g.fill();
+      // crystal facets: dark bevel near the haft in screentone, sharp facet lines to the edge
+      g.fillStyle = 'rgba(110,8,28,.55)'; g.beginPath(); g.moveTo(104, 56); g.quadraticCurveTo(140, 50, 168, 4); g.lineTo(150, 94); g.lineTo(168, 184); g.quadraticCurveTo(140, 138, 104, 132); g.closePath(); g.fill();
+      K.tone(g, () => { g.beginPath(); g.rect(100, 0, 52, 190); }, { size: 4, alpha: .5, color: 'rgba(60,0,14,.85)' });
+      g.strokeStyle = 'rgba(255,230,234,.8)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(168, 4); g.lineTo(150, 94); g.lineTo(168, 184); g.moveTo(150, 94); g.lineTo(206, 94); g.stroke();
       g.restore();
+      K.inkOutline(g, blade, 4, { color: '#4a0614' });
+      // glint on the cutting edge
+      g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = i % 2 ? 3 : 13; g.lineTo(196 + Math.cos(a) * r, 52 + Math.sin(a) * r); } g.closePath(); g.fill();
+      // back spike and haft wraps
       g.fillStyle = '#ffb8c0'; g.beginPath(); g.moveTo(96, 62); g.lineTo(52, 50); g.lineTo(96, 104); g.closePath(); g.fill();
       g.strokeStyle = '#6a0a1c'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = '#4a0614'; g.lineWidth = 3;
+      for (let y = 230; y < 340; y += 14) { g.beginPath(); g.moveTo(91, y); g.lineTo(109, y + 7); g.stroke(); }
     });
   }
   function spearSprite() {
@@ -1041,7 +1053,17 @@
       if (h > 5) { ctx.globalAlpha = .75; ctx.drawImage(K.flame((i + Math.floor(time * 12)) % 6, KFLAME, 'k'), fx.x + Math.cos(a) * 54 - h * .22, fx.y + Math.sin(a) * 26 - h * FB, h * .44, h); }
     }
     ctx.globalAlpha = 1;
-    if (fx.age < 1.05) drawAxe(ctx, fx.x, cy, ang + Math.PI / 2, s, .92 * fade);
+    if (fx.age < 1.05) {
+      // manga motion: speed streaks wrapping the swing and dense focus lines round the spin
+      ctx.globalAlpha = .7 * fade;
+      K.speedLines(ctx, fx.x, cy, fx.R * .45, fx.R * 1.05, 30, fx.seed || 3, { color: 'rgba(90,6,24,.65)', w: .012, rot: ang });
+      ctx.globalAlpha = 1;
+      drawAxe(ctx, fx.x, cy, ang + Math.PI / 2, s, .92 * fade);
+    }
+    for (const t0 of [.1, .6]) {
+      const u = fx.age - t0;
+      if (u > 0 && u < .22) { ctx.globalAlpha = 1 - u / .22; K.burst(ctx, fx.x + Math.cos(ang) * fx.R * .8, cy + Math.sin(ang) * fx.R * .8, 50 + u * 200, 31, { spikes: 12, fill: 'rgba(255,236,240,.95)', ink: '#4a0614', lw: 3 }); ctx.globalAlpha = 1; }
+    }
     for (const t0 of [.1, .6]) {
       const u = fx.age - t0;
       if (u > 0 && u < .8) K.fx.shockRing(ctx, fx.x, fx.y, fx.R * 1.3, u / .8, 1 - u / .8, '255,110,130');

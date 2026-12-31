@@ -63,16 +63,32 @@
     ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.globalCompositeOperation = op;
   }
+  // Manga earth spike: a faceted stone fang (lit left face, dark right face, crack lines, heavy ink);
+  // thorn: a curved green thorn with a pale ridge and red buds.
   function spikeSprite(K, style) {
-    return K.sprite('ej-spike-' + style, 40, 90, g => {
-      const thorn = style === 'thorn';
-      g.fillStyle = thorn ? '#3f7a2c' : '#6d5034';
-      g.beginPath(); g.moveTo(4, 88); g.lineTo(thorn ? 24 : 20, 2); g.lineTo(36, 88); g.closePath(); g.fill();
-      g.fillStyle = thorn ? '#77b950' : '#a8835a';
-      g.beginPath(); g.moveTo(20, 88); g.lineTo(thorn ? 24 : 20, 2); g.lineTo(36, 88); g.closePath(); g.fill();
-      g.strokeStyle = thorn ? '#1f3d16' : '#3a2a1a'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(4, 88); g.lineTo(thorn ? 24 : 20, 2); g.lineTo(36, 88); g.stroke();
-      if (thorn) { g.fillStyle = '#c64a6a'; g.beginPath(); g.arc(14, 50, 4, 0, TAU); g.arc(29, 66, 3.5, 0, TAU); g.fill(); }
+    return K.sprite('ej-spike2-' + style, 40, 90, g => {
+      const thorn = style === 'thorn', INK = thorn ? '#12260c' : '#1a120a';
+      g.lineJoin = 'round';
+      const out = () => {
+        g.beginPath();
+        if (thorn) { g.moveTo(5, 88); g.quadraticCurveTo(10, 40, 28, 3); g.quadraticCurveTo(24, 46, 35, 88); }
+        else { g.moveTo(4, 88); g.lineTo(9, 52); g.lineTo(14, 44); g.lineTo(20, 3); g.lineTo(27, 38); g.lineTo(31, 50); g.lineTo(36, 88); }
+        g.closePath();
+      };
+      out(); g.fillStyle = thorn ? '#4f8f34' : '#8f6c48'; g.fill();
+      g.save(); out(); g.clip();
+      g.fillStyle = thorn ? '#2c5a1e' : '#5a4028';
+      g.beginPath(); thorn ? (g.moveTo(22, 88), g.quadraticCurveTo(20, 46, 28, 3), g.lineTo(40, 3), g.lineTo(40, 88)) : (g.moveTo(21, 88), g.lineTo(20, 3), g.lineTo(40, 3), g.lineTo(40, 88)); g.closePath(); g.fill();
+      g.fillStyle = thorn ? '#a6dc7a' : '#c9a57a';
+      g.beginPath(); thorn ? (g.moveTo(9, 80), g.quadraticCurveTo(13, 42, 26, 8), g.quadraticCurveTo(17, 44, 13, 82)) : (g.moveTo(8, 84), g.lineTo(12, 52), g.lineTo(19, 8), g.lineTo(14, 56), g.lineTo(12, 84)); g.closePath(); g.fill();
+      if (!thorn) { g.strokeStyle = INK; g.lineWidth = 1.3; g.beginPath(); g.moveTo(24, 40); g.lineTo(28, 58); g.lineTo(25, 70); g.moveTo(13, 60); g.lineTo(16, 72); g.stroke(); }
+      g.restore();
+      out(); g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke();
+      if (thorn) {
+        g.fillStyle = '#d0445f'; g.strokeStyle = INK; g.lineWidth = 1.4;
+        g.beginPath(); g.arc(13, 54, 3.6, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.arc(28, 68, 3.2, 0, TAU); g.fill(); g.stroke();
+      }
     });
   }
   function kunaiSprite(K) {
@@ -150,13 +166,35 @@
         const fade = 1 - c01((k - .55) / .45), run = K.ease.out(c01(k / .5)), R = fx.len * (.15 + run * .85);
         ctx.save(); ctx.translate(fx.x, fx.y); ctx.rotate(fx.angle);
         if (fx.style === 'fire') {
+          // manga Katon: a fan of inked flame tongues (dark rim, red, orange, yellow, white core) licking outward
           ctx.globalCompositeOperation = 'lighter';
-          K.glow(ctx, R * .55, 0, R * .7, '255,110,30', .5 * fade);
+          K.glow(ctx, R * .55, 0, R * .7, '255,110,30', .4 * fade);
           ctx.globalCompositeOperation = 'source-over';
-          const fire = K.puff('fire');
-          for (let i = 0; i < 30; i++) {
-            const h1 = K.hash(seed + i * 1.7), h2 = K.hash(seed + i * 4.1), d = R * (.15 + h1 * .85), an = (h2 - .5) * 2 * fx.half * .9;
-            K.stamp(ctx, fire, Math.cos(an) * d, Math.sin(an) * d - 10, (14 + d * .12) * (1 + Math.sin(time * 18 + i) * .1), fade * (.95 - h1 * .3));
+          ctx.translate(0, -10);
+          const tick = time * 16, TN = 7;
+          const fan = (sc, sw) => {
+            const rr = R * sc, hw = fx.half * sw;
+            ctx.beginPath(); ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(-hw) * rr * .55, Math.sin(-hw) * rr * .55);
+            for (let i = 0; i < TN; i++) {
+              const a0 = -hw + (i / TN) * 2 * hw, a1 = -hw + ((i + .5) / TN) * 2 * hw, a2 = -hw + ((i + 1) / TN) * 2 * hw;
+              const st = a2 - a0, tip = rr * (1.08 + .1 * Math.sin(tick + i * 2.3) + .08 * K.hash(seed + i)), base = rr * .82;
+              ctx.bezierCurveTo(Math.cos(a0 + st * .1) * rr, Math.sin(a0 + st * .1) * rr, Math.cos(a0 + st * .2) * tip, Math.sin(a0 + st * .2) * tip, Math.cos(a1) * tip, Math.sin(a1) * tip);
+              ctx.bezierCurveTo(Math.cos(a1 + st * .45) * tip * .98, Math.sin(a1 + st * .45) * tip * .98, Math.cos(a2 - st * .05) * rr * .95, Math.sin(a2 - st * .05) * rr * .95, Math.cos(a2) * base, Math.sin(a2) * base);
+            }
+            ctx.lineTo(Math.cos(hw) * rr * .55, Math.sin(hw) * rr * .55); ctx.closePath();
+          };
+          ctx.globalAlpha *= fade; ctx.lineJoin = 'round';
+          fan(1, .95); ctx.fillStyle = '#d8300c'; ctx.fill(); ctx.strokeStyle = '#4a0802'; ctx.lineWidth = 4; ctx.stroke();
+          fan(.8, .78); ctx.fillStyle = '#ff8a1c'; ctx.fill();
+          fan(.58, .6); ctx.fillStyle = '#ffd84a'; ctx.fill();
+          fan(.34, .42); ctx.fillStyle = '#fffbe6'; ctx.fill();
+          // a few loose tongues flicking off the front
+          for (let i = 0; i < 6; i++) {
+            const an = (K.hash(seed + i * 3.3) - .5) * 2 * fx.half * .8, ph = (time * 2.4 + K.hash(seed + i)) % 1, d = R * (.95 + ph * .25);
+            const x = Math.cos(an) * d, y = Math.sin(an) * d - ph * 20, sz = (1 - ph) * (10 + R * .03);
+            ctx.beginPath(); ctx.moveTo(x - sz * .5, y + sz * .3); ctx.quadraticCurveTo(x, y - sz * 1.6, x + sz * .5, y + sz * .3); ctx.quadraticCurveTo(x, y + sz * .6, x - sz * .5, y + sz * .3);
+            ctx.fillStyle = i % 2 ? '#ff8a1c' : '#ffd84a'; ctx.fill(); ctx.strokeStyle = '#4a0802'; ctx.lineWidth = 1.6; ctx.stroke();
           }
         } else if (fx.style === 'water') {
           ctx.fillStyle = `rgba(60,150,220,${.45 * fade})`;

@@ -69,9 +69,9 @@
     ctx.globalCompositeOperation = 'source-over';
 
     // The tapered chakra blade with a dark spine for contrast against orange Kurama chakra.
-    ctx.fillStyle = 'rgba(103,32,192,.8)';
-    ctx.strokeStyle = '#d99bff';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = '#6a2ad0';
+    ctx.strokeStyle = '#1a0636';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(14, -4.2);
     ctx.lineTo(48, -2.8);
@@ -81,9 +81,12 @@
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
+    // cel: lit upper flat, dark lower flat split along the ridge
+    ctx.fillStyle = '#b48aff';
+    ctx.beginPath(); ctx.moveTo(15, -3.4); ctx.lineTo(48, -2.2); ctx.lineTo(61, 0); ctx.lineTo(15, 0); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#321052';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(55, 0); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(58, 0); ctx.stroke();
     ctx.strokeStyle = armored ? '#ffc0ff' : '#f2deff';
     ctx.globalAlpha = .75 + Math.sin(time * 8 + side) * .15;
     ctx.lineWidth = 1;
@@ -153,10 +156,13 @@
     ctx.fillStyle = 'rgb(70,20,150)';
     ctx.beginPath(); ctx.arc(x, y, 90, head - span * .55, head); ctx.arc(x, y, 30, head, head - span * .55, true); ctx.closePath(); ctx.fill();
 
-    // Saturated violet body first (normal blend) so the cut reads on any ground colour.
+    // Manga ink band first: a dark violet brush edge round each cut, then the saturated violet body.
     for (const [radius, width, lag] of ARCS) {
-      ctx.globalAlpha = ga * alpha * (radius > 100 ? .75 : .6);
-      ctx.fillStyle = 'rgba(70,18,150,.8)';
+      ctx.globalAlpha = ga * alpha * .9;
+      ctx.fillStyle = '#1a0636';
+      smearPath(ctx, x, y, radius, start - lag - .02, head - lag + .03, width * 1.3, 3, t); ctx.fill();
+      ctx.globalAlpha = ga * alpha;
+      ctx.fillStyle = '#6a2ad0';
       smearPath(ctx, x, y, radius, start - lag, head - lag, width, 3, t); ctx.fill();
     }
     ctx.globalCompositeOperation = 'lighter';

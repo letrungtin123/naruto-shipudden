@@ -846,12 +846,22 @@
       const order = ['wood', 'water', 'fire', 'flash'].indexOf(fx.kind);
       const bright = fx.kind === 'wood' ? '#d5ffae' : fx.kind === 'water' ? '#c7f8ff' :
         fx.kind === 'fire' ? '#ffdf91' : '#fffbd0';
+      // the arrival shockwave as an inked manga ring: dark outer line, element colour, thin hot inner line
+      const INKS = ['#1e3a0c', '#0a2c58', '#5c0a04', '#4a3a00'];
+      const rr = radius * (.36 + K.ease.out(age * 1.5) * .6), lw = 5 * life + 1;
       ctx.globalCompositeOperation = 'lighter';
-      ctx.save(); ctx.scale(1, .5);
-      ring(ctx, 0, 0, radius * (.36 + K.ease.out(age * 1.5) * .6), bright, 5 * life + 1);
-      ctx.restore();
-      K.glow(ctx, 0, 0, radius * .9, GLOW_RGB[Math.max(0, order)], .3 * life, false, .5);
+      K.glow(ctx, 0, 0, radius * .9, GLOW_RGB[Math.max(0, order)], .22 * life, false, .5);
       ctx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.scale(1, .5);
+      ring(ctx, 0, 0, rr, INKS[Math.max(0, order)], lw + 3);
+      ring(ctx, 0, 0, rr, 'rgb(' + GLOW_RGB[Math.max(0, order)] + ')', lw);
+      ring(ctx, 0, 0, rr - lw * .15, bright, Math.max(.8, lw * .35));
+      ctx.restore();
+      if (age < .14 && K.speedLines) {
+        ctx.save(); ctx.globalAlpha *= 1 - age / .14;
+        K.speedLines(ctx, 0, -20, radius * .4, radius * 1.15, 24, order * 7 + 3, { color: INKS[Math.max(0, order)], w: .012 });
+        ctx.restore();
+      }
     }
     ctx.restore();
   }

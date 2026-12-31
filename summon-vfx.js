@@ -433,14 +433,22 @@
           K.stamp(ctx, smoke, px + 3, py + 5, r * 1.15, slam * .3, .6);
           K.stamp(ctx, dust, px, py, r, Math.min(1, slam * 1.6) * .55, .6);
         }
-        // rock chunks thrown up
-        ctx.fillStyle = '#3a3036';
+        // inked rock chunks thrown up
+        ctx.strokeStyle = '#14100e'; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
         for (let i = 0; i < 10; i++) {
           const a = K.hash(i * 5.3) * TAU, d = 30 + e * (80 + K.hash(i) * 70);
           const up = spread * 120 * (.5 + K.hash(i * 2.2) * .5) - spread * spread * 150;
           if (up < -4) continue;
-          const s = 3 + K.hash(i * 7.1) * 4;
-          ctx.fillRect(Math.cos(a) * d - s / 2, Math.sin(a) * d * .45 - up - s / 2, s, s * .8);
+          const s = 4 + K.hash(i * 7.1) * 5, rx = Math.cos(a) * d, ry = Math.sin(a) * d * .45 - up;
+          ctx.beginPath(); ctx.moveTo(rx - s * .5, ry); ctx.lineTo(rx - s * .1, ry - s * .5); ctx.lineTo(rx + s * .5, ry - s * .2); ctx.lineTo(rx + s * .3, ry + s * .4); ctx.closePath();
+          ctx.fillStyle = '#6a5a66'; ctx.fill(); ctx.stroke();
+        }
+        // manga impact frame on the crash
+        if (slam > .72) {
+          ctx.save(); ctx.globalAlpha *= (slam - .72) / .28;
+          K.speedLines(ctx, 0, -20, 70, 230, 28, 11, { color: '#14100e', w: .012 });
+          K.burst(ctx, 0, -14, 52 + spread * 140, 7, { spikes: 13, fill: '#f6eeff', ink: '#2a0a4a', lw: 3.5 });
+          ctx.restore();
         }
         ctx.globalCompositeOperation = 'lighter';
         K.glow(ctx, 0, 0, 100 + e * 100, '190,90,255', slam * .5, false, .5);

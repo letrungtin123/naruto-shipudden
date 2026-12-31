@@ -1111,6 +1111,7 @@
   function impactO(ctx, x, y, r, t, seed, rgb) {
     const K = Kit();
     if (t < 0) return;
+    if (r >= 70) mPop(ctx, x, y - r * .25, Math.max(26, Math.min(80, r * .32)), t, .3, (seed * 7) | 0);
     ctx.globalCompositeOperation = 'lighter';
     if (t < .35) K.glow(ctx, x, y - 10, r * (.6 + t * 2), rgb, (1 - t / .35) * .9, true, .7);
     K.fx.shockRing(ctx, x, y, r * 1.1, t * 1.4, Math.max(0, 1 - t * 1.2), rgb);
@@ -2183,6 +2184,24 @@
   }
 
   // ================================================================== module hooks
+  // ---- manga accents (draw-only): a jagged white impact star with focus lines fading over dur,
+  // and ink dash streaks behind the boss while it dashes.
+  function mPop(ctx, x, y, r, u, dur, seed, o) {
+    if (!(u >= 0 && u < dur) || !Kit()) return;
+    const K = Kit(), e = 1 - u / dur; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    K.speedLines(ctx, x, y, r * .8, r * 2.4, o.n || 20, seed | 0, { alpha: .5 * e, w: .018, color: o.lines });
+    ctx.globalAlpha *= Math.min(1, e * 2.2);
+    K.burst(ctx, x, y, r * (.75 + .45 * (u / dur)), (seed | 0) + 3, { fill: o.fill || '#fffaf0', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 12 });
+    ctx.restore();
+  }
+  function mDash(ctx, z, st, time) {
+    const ds = st && st.dash;
+    if (!ds || !(z.health > 0) || ds.a == null) return;
+    const c = Math.cos(ds.a), s = Math.sin(ds.a);
+    Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+
   function draw(ctx, z, time) {
     const st = z.bt;
     if (!st || !members[z.bossId] || !Kit()) return;
@@ -2209,6 +2228,7 @@
     if (!st || !m || !Kit()) return;
     const H = bodyH(z.bossId);
     ctx.save();
+    mDash(ctx, z, st, time);
     for (const fx of st.fx) {
       const f = FX[fx.kind];
       if (f && f[1]) { f[1](ctx, fx, time, z); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }

@@ -1011,59 +1011,64 @@
   }
   // Chakra lion head facing +x (Twin Lion Fists / Hamura's lions): flame mane, open jaws, glowing eye.
   function lionImg(rgb) {
-    return spr('lion2:' + rgb, 240, 200, g => {
+    return spr('lion3:' + rgb, 240, 200, g => {
+      const K = Kit(), IN = '#1c1450';
       g.translate(112, 104);
       g.lineJoin = 'round'; g.lineCap = 'round';
-      // flame mane: three layers of tapered tongues streaming back from the head
-      const tongues = (n, r0, r1, a0, a1, w, fill, seed) => {
+      // flame mane: inked chakra tongues streaming back and curling at the tips
+      const tongue = (a, r0, L, w, curl) => {
+        const bx = -6 + Math.cos(a) * r0, by = Math.sin(a) * r0 * .9;
+        const tx = -6 + Math.cos(a) * L - 18, ty = Math.sin(a) * L * .85 - 6;
+        const mx = (bx + tx) / 2 + Math.sin(a) * curl, my = (by + ty) / 2 - Math.cos(a) * curl;
+        const nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
+        g.beginPath(); g.moveTo(bx + nx, by + ny); g.quadraticCurveTo(mx + nx * .9, my + ny * .9, tx, ty); g.quadraticCurveTo(mx - nx * .7, my - ny * .7, bx - nx, by - ny); g.closePath();
+      };
+      const layer = (n, r0, r1, a0, a1, w, fill, seed, ink) => {
         for (let i = 0; i < n; i++) {
-          const a = a0 + (a1 - a0) * (i + .5) / n + (hash(i + seed) - .5) * .12, L = r1 * (.75 + hash(i * 3 + seed) * .35);
-          const bx = -8 + Math.cos(a) * r0, by = Math.sin(a) * r0 * .9, tx = -8 + Math.cos(a) * L, ty = Math.sin(a) * L * .9 - 10;
-          const nx = -Math.sin(a) * w, ny = Math.cos(a) * w;
-          g.beginPath(); g.moveTo(bx + nx, by + ny);
-          g.quadraticCurveTo((bx + tx) / 2 + nx * 1.2 - 8, (by + ty) / 2 + ny, tx, ty);
-          g.quadraticCurveTo((bx + tx) / 2 - nx * .6, (by + ty) / 2 - ny * .8, bx - nx, by - ny);
-          g.closePath(); g.fillStyle = fill; g.fill();
+          const a = a0 + (a1 - a0) * (i + .5) / n + (hash(i + seed) - .5) * .14, L = r1 * (.72 + hash(i * 3 + seed) * .38), c = (hash(i * 5 + seed) - .5) * 30;
+          tongue(a, r0, L, w, c);
+          if (ink) { g.lineWidth = ink; g.strokeStyle = IN; g.stroke(); }
+          g.fillStyle = fill; g.fill();
         }
       };
-      g.save(); g.shadowColor = 'rgba(30,20,80,.9)'; g.shadowBlur = 0;
-      tongues(13, 30, 104, Math.PI * .45, Math.PI * 1.62, 15, 'rgba(40,30,100,.6)', 1);
-      g.restore();
-      tongues(13, 30, 98, Math.PI * .45, Math.PI * 1.62, 13, `rgba(${rgb},.7)`, 1);
-      tongues(11, 26, 76, Math.PI * .5, Math.PI * 1.55, 9, 'rgba(235,230,255,.8)', 5);
-      tongues(9, 20, 52, Math.PI * .55, Math.PI * 1.5, 6, 'rgba(255,255,255,.9)', 9);
-      // head: skull, brow, muzzle, open jaws
+      layer(15, 30, 108, Math.PI * .42, Math.PI * 1.64, 16, `rgb(${rgb})`, 1, 5);
+      layer(13, 28, 84, Math.PI * .48, Math.PI * 1.58, 11, 'rgba(232,228,255,.95)', 5, 0);
+      layer(10, 22, 58, Math.PI * .55, Math.PI * 1.5, 7, '#ffffff', 9, 0);
+      // inner ink flicks in the mane
+      for (let i = 0; i < 9; i++) { const a = Math.PI * (.55 + i * .11), r = 40 + hash(i + 3) * 30; K.inkCurve(g, -6 + Math.cos(a) * r * .6, Math.sin(a) * r * .55, -6 + Math.cos(a) * r - 6, Math.sin(a) * r * .7, -6 + Math.cos(a) * r * 1.2 - 14, Math.sin(a) * r * .9 - 4, 2.4, { color: 'rgba(28,20,80,.6)', taper0: .2, taper1: 0 }); }
+      // head: heavy skull, broad muzzle, gaping jaws
       const head = () => {
         g.beginPath();
-        g.moveTo(-34, 22); g.quadraticCurveTo(-40, -30, -6, -44); g.quadraticCurveTo(24, -52, 46, -36);
-        g.quadraticCurveTo(62, -30, 74, -24); g.quadraticCurveTo(92, -22, 98, -10); g.quadraticCurveTo(100, -2, 94, 2);
-        g.lineTo(52, 10); g.lineTo(90, 30); g.quadraticCurveTo(80, 44, 52, 44); g.quadraticCurveTo(10, 52, -20, 44); g.closePath();
+        g.moveTo(-36, 24); g.quadraticCurveTo(-42, -32, -4, -46); g.quadraticCurveTo(26, -54, 48, -38);
+        g.quadraticCurveTo(64, -32, 78, -28); g.quadraticCurveTo(98, -26, 102, -12); g.quadraticCurveTo(104, -2, 96, 2);
+        g.lineTo(50, 10); g.lineTo(94, 34); g.quadraticCurveTo(84, 48, 54, 46); g.quadraticCurveTo(10, 54, -22, 46); g.closePath();
       };
-      head(); g.strokeStyle = 'rgba(30,20,80,.85)'; g.lineWidth = 7; g.stroke();
-      const gr = g.createLinearGradient(0, -52, 0, 50); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, `rgb(${rgb})`); gr.addColorStop(1, `rgba(${rgb},.85)`);
+      const gr = g.createLinearGradient(0, -54, 0, 50); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.4, `rgb(${rgb})`); gr.addColorStop(1, `rgb(${rgb})`);
       head(); g.fillStyle = gr; g.fill();
       g.save(); head(); g.clip();
-      g.fillStyle = 'rgba(60,40,130,.32)'; g.beginPath(); g.ellipse(-10, 34, 70, 20, 0, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(30, -38, 40, 8, -.15, 0, TAU); g.fill();
+      K.tone(g, () => { g.beginPath(); g.ellipse(-6, 40, 74, 20, 0, 0, TAU); }, { size: 3.4, color: 'rgba(28,20,80,.55)' });
+      K.hatch(g, () => { g.beginPath(); g.ellipse(-30, 30, 22, 26, 0, 0, TAU); }, { gap: 4, angle: -.9, w: 1, color: 'rgba(28,20,80,.4)' });
+      g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(32, -40, 40, 7, -.15, 0, TAU); g.fill();
       g.restore();
-      head(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.6; g.stroke();
-      // mouth cavity, tongue and fangs
-      g.fillStyle = 'rgba(36,20,80,.9)';
-      g.beginPath(); g.moveTo(94, 2); g.lineTo(52, 10); g.lineTo(90, 30); g.quadraticCurveTo(76, 18, 94, 2); g.fill();
-      g.fillStyle = 'rgba(255,170,220,.8)'; g.beginPath(); g.ellipse(66, 18, 12, 4, .35, 0, TAU); g.fill();
-      g.fillStyle = '#ffffff'; g.strokeStyle = 'rgba(30,20,80,.8)'; g.lineWidth = 1.2;
-      for (const [x, y, s, l] of [[88, 2, 1, 12], [74, 6, 1, 9], [84, 28, -1, 11], [70, 22, -1, 8]]) {
-        g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.lineTo(x + 1, y + s * l); g.closePath(); g.fill(); g.stroke();
+      K.inkOutline(g, head, 4, { color: IN });
+      // mouth cavity, tongue and big fangs
+      const mouth = () => { g.beginPath(); g.moveTo(97, 2); g.lineTo(50, 10); g.lineTo(94, 34); g.quadraticCurveTo(78, 18, 97, 2); };
+      mouth(); g.fillStyle = '#241458'; g.fill();
+      g.fillStyle = 'rgba(255,170,220,.85)'; g.beginPath(); g.ellipse(68, 20, 13, 4, .4, 0, TAU); g.fill();
+      for (const [x, y, s, l] of [[90, 2, 1, 15], [74, 6, 1, 10], [86, 30, -1, 13], [70, 23, -1, 9]]) {
+        g.beginPath(); g.moveTo(x - 4.5, y); g.quadraticCurveTo(x + 4, y + s * l * .3, x + 4.5, y); g.lineTo(x + 1, y + s * l); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = IN; g.stroke();
       }
-      // nose, brow ridge, glowing slit eye, whisker pads, ruff lines
-      g.fillStyle = 'rgba(30,20,80,.9)'; g.beginPath(); g.ellipse(92, -14, 7, 5, .3, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(30,20,80,.85)'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(14, -34); g.quadraticCurveTo(40, -42, 66, -26); g.stroke();
-      g.beginPath(); g.moveTo(48, -28); g.lineTo(76, -20); g.stroke();
-      g.fillStyle = 'rgba(30,20,80,.95)'; g.beginPath(); g.moveTo(26, -22); g.quadraticCurveTo(44, -32, 60, -22); g.quadraticCurveTo(44, -16, 26, -22); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(32, -22); g.quadraticCurveTo(44, -28, 56, -22); g.quadraticCurveTo(44, -19, 32, -22); g.fill();
-      g.lineWidth = 2.4;
-      for (const [x0, y0, x1, y1] of [[-14, -30, -2, 4], [-24, -14, -12, 24], [4, -14, 14, 20], [62, -6, 50, 4]]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + 8, (y0 + y1) / 2, x1, y1); g.stroke(); }
+      // nose with snarl wrinkles on the bridge
+      g.fillStyle = IN; g.beginPath(); g.moveTo(88, -20); g.quadraticCurveTo(100, -22, 101, -12); g.quadraticCurveTo(94, -6, 88, -10); g.closePath(); g.fill();
+      for (let i = 0; i < 3; i++) K.inkCurve(g, 62 + i * 7, -30 + i, 66 + i * 7, -24, 64 + i * 7, -18 + i, 2.4, { color: IN, taper0: .2, taper1: .2 });
+      // furious brow + glowing pupil-less eye
+      K.inkCurve(g, 6, -30, 34, -48, 70, -24, 7, { color: IN, taper0: .3, taper1: .15, swell: .55 });
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(26, -24); g.quadraticCurveTo(46, -36, 62, -22); g.quadraticCurveTo(44, -16, 26, -24); g.fill();
+      g.lineWidth = 2; g.strokeStyle = IN; g.stroke();
+      g.fillStyle = `rgba(${rgb},.55)`; g.beginPath(); g.ellipse(48, -24, 5, 3, 0, 0, TAU); g.fill();
+      // cheek ruff and whisker dots
+      for (const [x0, y0, x1, y1] of [[-14, -30, -2, 6], [-26, -12, -14, 26], [2, -10, 14, 24], [30, 0, 40, 30]]) K.inkCurve(g, x0, y0, (x0 + x1) / 2 + 9, (y0 + y1) / 2, x1, y1, 3, { color: IN, taper0: .1, taper1: .5 });
+      g.fillStyle = IN; for (const [x, y] of [[66, -4], [72, -8], [74, -1]]) { g.beginPath(); g.arc(x, y, 1.5, 0, TAU); g.fill(); }
     });
   }
   // Katsuyu (big summon) facing +x: soft pale slug, a raised mantle with the blue stripes, glossy slime

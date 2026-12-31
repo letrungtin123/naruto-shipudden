@@ -1223,15 +1223,14 @@
   function paintDog(g, frame) {
     const L = dogLegs(frame), lean = frame === 'leap' ? -.12 : 0;
     const leg = (l, far) => {
-      const c = far ? DOG.sh : DOG.fur;
+      const c = far ? DOG.sh : DOG.fur, K = Kit();
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = DOG.ink; g.lineWidth = 10.4;
-      g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.lineTo(l[4], l[5] - 2); g.stroke();
-      g.strokeStyle = c; g.lineWidth = 8;
-      g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.lineTo(l[4], l[5] - 2); g.stroke();
-      g.strokeStyle = far ? DOG.deep : DOG.sh; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(l[0] - 2, l[1] + 2); g.lineTo(l[2] - 2.4, l[3]); g.lineTo(l[4] - 2, l[5] - 3); g.stroke();
-      cel(g, () => { g.beginPath(); g.ellipse(l[4] + 2, l[5] - 2, 5.6, 3.2, 0, 0, TAU); }, c, null, 2, DOG.ink);
+      // muscular thigh tapering into a slim shin (ink pass, then fur, then a shadow seam)
+      const seg = (x0, y0, x1, y1, w) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.lineWidth = w; g.stroke(); };
+      g.strokeStyle = DOG.ink; seg(l[0], l[1], l[2], l[3], 16.4); seg(l[2], l[3], l[4], l[5] - 3, 11);
+      g.strokeStyle = c; seg(l[0], l[1], l[2], l[3], 13.6); seg(l[2], l[3], l[4], l[5] - 3, 8.4);
+      g.strokeStyle = far ? DOG.deep : DOG.sh; seg(l[0] - 3, l[1] + 3, l[2] - 3, l[3], 4); seg(l[2] - 2.4, l[3], l[4] - 2, l[5] - 4, 2.6);
+      K.paw(g, l[4] - 5, l[5] - 3, 12, 0, { toes: 3, fill: c, ink: DOG.ink, claw: false, lw: 1.2, shade: 'rgba(60,50,80,.28)' });
     };
     leg(L[0], true); leg(L[1], true);
     g.save(); g.rotate(lean);
@@ -1279,7 +1278,7 @@
     g.restore();
     leg(L[2], false); leg(L[3], false);
   }
-  function dogSprite(frame) { return Kit().sprite('k11:dog:' + frame, 280, 180, g => { g.scale(2, 2); g.translate(64, 84); paintDog(g, frame); }); }
+  function dogSprite(frame) { return Kit().sprite('k11:dogM:' + frame, 280, 180, g => { g.scale(2, 2); g.translate(64, 84); paintDog(g, frame); }); }
 
   // ---- Sōtōrō: the giant two-headed white wolf (Kiba + Akamaru). Base units, drawn ~2.6x.
   function paintWolf(g) {

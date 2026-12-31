@@ -902,7 +902,7 @@
       if (u * KOK_SPEED >= l.len) {
         const v = u - l.len / KOK_SPEED;
         if (v < .7) {
-          K.fx.shockRing(ctx, ex, ey + 6, 150, v / .7, 1 - v / .7, '170,140,255');
+          K.fx.shockRing(ctx, ex, ey + 6, 150, v / .7, 1 - v / .7, '170,140,255'); mPop(ctx, ex, (ey + 6) - 46, 60, (v) / (.7) * .9, .3, ((ex) + (ey + 6) * 3) | 0);
           K.glow(ctx, ex, ey - 20, 110, '200,180,255', .5 * (1 - v / .7), true);
         }
       }
@@ -966,7 +966,7 @@
     const v = u - .15;
     if (v > 0 && v < .9) {
       if (fx.last) K.fx.lightningBlast(ctx, fx.x1, fx.y1, 230, v, 1 - win(v, .4, .9), time, fx.seed);
-      K.fx.shockRing(ctx, fx.x1, fx.y1, fx.last ? 260 : 170, v / .9, 1 - v / .9, '255,230,120');
+      K.fx.shockRing(ctx, fx.x1, fx.y1, fx.last ? 260 : 170, v / .9, 1 - v / .9, '255,230,120'); mPop(ctx, fx.x1, (fx.y1) - 46, 60, (v) / (.9) * .9, .3, ((fx.x1) + (fx.y1) * 3) | 0);
       if (v < .6) K.fx.debris(ctx, fx.x1, fx.y1, 140, v / .6, fx.seed, '#3a2c22', 9);
     }
   }
@@ -1028,7 +1028,7 @@
     const v = fx.age - fx.T;
     if (v < 1.2) {
       K.fx.lightningBlast(ctx, fx.bx, fx.by, BODY_R * .8, v, 1 - win(v, .5, 1.2), time, fx.seed);
-      K.fx.shockRing(ctx, fx.bx, fx.by, BODY_R * 1.1, v / 1, 1 - v, '255,236,140');
+      K.fx.shockRing(ctx, fx.bx, fx.by, BODY_R * 1.1, v / 1, 1 - v, '255,236,140'); mPop(ctx, fx.bx, (fx.by) - 46, 60, (v) / (1) * .9, .3, ((fx.bx) + (fx.by) * 3) | 0);
       K.fx.shockRing(ctx, fx.bx, fx.by, BODY_R * 1.5, v / 1.2, (1 - v / 1.2) * .6, '255,255,255');
       if (v < .8) K.fx.debris(ctx, fx.bx, fx.by, 260, v / .8, fx.seed, '#3a2c22', 14);
     }
@@ -1058,7 +1058,7 @@
     const K = Kit(), v = fx.age - fx.t0;
     if (v < 0) return;
     if (v < 1.3) K.fx.lightningBlast(ctx, fx.x, fx.y, QUAKE_R * 1.15, v, 1 - win(v, .5, 1.3), time, fx.seed);
-    if (v < 1) { K.fx.shockRing(ctx, fx.x, fx.y, QUAKE_R * 1.4, v, 1 - v, '255,230,120'); K.fx.shockRing(ctx, fx.x, fx.y, QUAKE_R * 2, v / 1, (1 - v) * .5, '255,255,255'); }
+    if (v < 1) { K.fx.shockRing(ctx, fx.x, fx.y, QUAKE_R * 1.4, v, 1 - v, '255,230,120'); mPop(ctx, fx.x, (fx.y) - 46, 60, v, .3, ((fx.x) + (fx.y) * 3) | 0); K.fx.shockRing(ctx, fx.x, fx.y, QUAKE_R * 2, v / 1, (1 - v) * .5, '255,255,255'); }
     if (v < .9) K.fx.debris(ctx, fx.x, fx.y, QUAKE_R * 1.3, v / .9, fx.seed, '#3a2c22', 16);
     const k = 1 - win(v, .2, .8);
     if (k > 0) {
@@ -1132,7 +1132,7 @@
     if (v > 0 && v < 1.4) {
       const ex = fx.x + c * fx.len, ey = fx.y + s * fx.len;
       K.fx.lightningBlast(ctx, ex, ey, 260, v, 1 - win(v, .5, 1.4), time, fx.seed);
-      K.fx.shockRing(ctx, ex, ey, 300, v / 1.1, 1 - v / 1.1, '255,236,140');
+      K.fx.shockRing(ctx, ex, ey, 300, v / 1.1, 1 - v / 1.1, '255,236,140'); mPop(ctx, ex, (ey) - 46, 60, (v) / (1.1) * .9, .3, ((ex) + (ey) * 3) | 0);
       if (v < .9) K.fx.debris(ctx, ex, ey, 220, v / .9, fx.seed, '#3a2c22', 14);
     }
     if (u < .7) K.fx.shockRing(ctx, fx.x, fx.y, 200, u / .7, 1 - u / .7, '255,250,210');
@@ -1281,7 +1281,7 @@
     if (v < 1.2) {
       const iron = ironPuff();
       dustRing(ctx, ex, ey, ASL_BURST * (.4 + easeOut(v / 1.2) * .8), 16, 34 + v * 40, .9 * (1 - win(v, .5, 1.2)), fx.seed, 10 + v * 30, iron);
-      K.fx.shockRing(ctx, ex, ey, ASL_BURST * 1.3, v / 1.2, 1 - v / 1.2, '150,145,200');
+      K.fx.shockRing(ctx, ex, ey, ASL_BURST * 1.3, v / 1.2, 1 - v / 1.2, '150,145,200'); mPop(ctx, ex, (ey) - 46, 60, (v) / (1.2) * .9, .3, ((ex) + (ey) * 3) | 0);
       if (v < .9) K.fx.debris(ctx, ex, ey, ASL_BURST, v / .9, fx.seed, '#141220', 16);
     }
   }
@@ -1410,7 +1410,7 @@
       drawSpike(ctx, i % 3, x, y, (.85 + hash(i * 3) * .5) * g, 1);
     }
     if (v < 1.1) {
-      K.fx.shockRing(ctx, fx.x, fx.y, PULL_RING * 1.5, v / 1.1, 1 - v / 1.1, '160,170,255');
+      K.fx.shockRing(ctx, fx.x, fx.y, PULL_RING * 1.5, v / 1.1, 1 - v / 1.1, '160,170,255'); mPop(ctx, fx.x, (fx.y) - 46, 60, (v) / (1.1) * .9, .3, ((fx.x) + (fx.y) * 3) | 0);
       dustRing(ctx, fx.x, fx.y, PULL_RING * (.6 + easeOut(v) * .6), 14, 30 + v * 30, .85 * (1 - win(v, .4, 1.1)), fx.seed, 10 + v * 20, ironPuff());
       if (v < .8) K.fx.debris(ctx, fx.x, fx.y, PULL_RING * 1.2, v / .8, fx.seed, '#141220', 14);
     }
@@ -1447,7 +1447,7 @@
         const ex = l.x0 + c * l.len, ey = l.y0 + s * l.len;
         for (let i = 0; i < 5; i++) { const an = i / 5 * TAU + l.seed; drawSpike(ctx, i % 3, ex + Math.cos(an) * 50, ey + Math.sin(an) * 26, 1.05 * easeBack((ue - i * .02) / .16) * sink, 1); }
         drawSpike(ctx, 2, ex, ey + 4, 1.45 * easeBack(ue / .18) * sink, 1);
-        if (ue < .9) { K.fx.shockRing(ctx, ex, ey, SPK_END * 1.5, ue / .9, 1 - ue / .9, '150,145,200'); K.fx.debris(ctx, ex, ey, 120, ue / .9, l.seed, '#141220', 10); }
+        if (ue < .9) { K.fx.shockRing(ctx, ex, ey, SPK_END * 1.5, ue / .9, 1 - ue / .9, '150,145,200'); mPop(ctx, ex, (ey) - 46, 60, (ue) / (.9) * .9, .3, ((ex) + (ey) * 3) | 0); K.fx.debris(ctx, ex, ey, 120, ue / .9, l.seed, '#141220', 10); }
       }
     }
   }
@@ -1653,7 +1653,7 @@
     ctx.globalCompositeOperation = 'source-over';
     const v = fx.age - PYR_CLOSE;
     if (v > 0 && v < 1.1) {
-      K.fx.shockRing(ctx, fx.x, fx.y, PYR_R * 1.5, v / 1.1, 1 - v / 1.1, '255,214,100');
+      K.fx.shockRing(ctx, fx.x, fx.y, PYR_R * 1.5, v / 1.1, 1 - v / 1.1, '255,214,100'); mPop(ctx, fx.x, (fx.y) - 46, 60, (v) / (1.1) * .9, .3, ((fx.x) + (fx.y) * 3) | 0);
       dustRing(ctx, fx.x, fx.y, PYR_R * (.9 + easeOut(v) * .5), 16, 30 + v * 30, .9 * (1 - win(v, .4, 1.1)), fx.seed, 6 + v * 20, gp);
       ctx.globalCompositeOperation = 'lighter';
       K.glow(ctx, g.A[0], g.A[1], 120, '255,236,160', .7 * (1 - v / 1.1), true);
@@ -1705,7 +1705,7 @@
       if (d < SH_LEN) K.stamp(ctx, gp, fx.bx + c * (d - 40), fx.by + s * (d - 40) - 36, 14, .6 * a2, .8);
     }
     if (v < 1) {
-      K.fx.shockRing(ctx, fx.bx, fx.by, SH_R * 1.3, v, 1 - v, '255,214,100');
+      K.fx.shockRing(ctx, fx.bx, fx.by, SH_R * 1.3, v, 1 - v, '255,214,100'); mPop(ctx, fx.bx, (fx.by) - 46, 60, v, .3, ((fx.bx) + (fx.by) * 3) | 0);
       dustRing(ctx, fx.bx, fx.by, 90 + easeOut(v) * 150, 14, 30 + v * 30, .9 * (1 - v), fx.seed, 10 + v * 20, gp);
     }
   }
@@ -1744,7 +1744,7 @@
         ctx.setTransform(m);
       }
       ctx.globalAlpha = 1;
-      K.fx.shockRing(ctx, fx.x, fx.y, HAM_R * 1.6, v / .9, 1 - v / .9, '255,214,100');
+      K.fx.shockRing(ctx, fx.x, fx.y, HAM_R * 1.6, v / .9, 1 - v / .9, '255,214,100'); mPop(ctx, fx.x, (fx.y) - 46, 60, (v) / (.9) * .9, .3, ((fx.x) + (fx.y) * 3) | 0);
       K.fx.debris(ctx, fx.x, fx.y, HAM_R * 1.2, v / .9, fx.seed, '#8a6014', 12);
     }
     if (v < 1.5) dustRing(ctx, fx.x, fx.y, HAM_R * (.6 + easeOut(v / 1.5) * .6), 14, 30 + v * 30, .9 * (1 - win(v, .5, 1.5)), fx.seed, 8 + v * 20, gp);
@@ -1800,7 +1800,7 @@
       const ex = fx.x0 + c * TSU_LEN, ey = fx.y0 + s * TSU_LEN;
       for (const k of [-1.9, 0, 1.9]) {
         const x = ex - s * k * TSU_W / 3.2, y = ey + c * k * TSU_W / 3.2;
-        K.fx.shockRing(ctx, x, y, 300, v / 1.2, 1 - win(v, 0, 1.2), '255,214,100');
+        K.fx.shockRing(ctx, x, y, 300, v / 1.2, 1 - win(v, 0, 1.2), '255,214,100'); mPop(ctx, x, (y) - 46, 60, (v) / (1.2) * .9, .3, ((x) + (y) * 3) | 0);
         dustRing(ctx, x, y, 240 * (.4 + easeOut(v / 1.6) * .8), 14, 40 + v * 40, .9 * (1 - win(v, .6, 1.6)), fx.seed + k, 10 + v * 40, gp);
         if (v < .9) K.fx.debris(ctx, x, y, 240, v / .9, fx.seed + k, '#8a6014', 12);
       }
@@ -1977,6 +1977,24 @@
   }
 
   // ------------------------------------------------------------------ draw entry points
+  // ---- manga accents (draw-only): a jagged white impact star with focus lines fading over dur,
+  // and ink dash streaks behind the boss while it dashes.
+  function mPop(ctx, x, y, r, u, dur, seed, o) {
+    if (!(u >= 0 && u < dur) || !Kit()) return;
+    const K = Kit(), e = 1 - u / dur; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    K.speedLines(ctx, x, y, r * .8, r * 2.4, o.n || 20, seed | 0, { alpha: .5 * e, w: .018, color: o.lines });
+    ctx.globalAlpha *= Math.min(1, e * 2.2);
+    K.burst(ctx, x, y, r * (.75 + .45 * (u / dur)), (seed | 0) + 3, { fill: o.fill || '#fffaf0', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 12 });
+    ctx.restore();
+  }
+  function mDash(ctx, z, st, time) {
+    const ds = st && st.dash;
+    if (!ds || !(z.health > 0) || ds.a == null) return;
+    const c = Math.cos(ds.a), s = Math.sin(ds.a);
+    Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+
   function draw(ctx, z, time) {
     const m = members[z.bossId], st = z.ek;
     if (!m || !st || !Kit()) return;
@@ -2005,6 +2023,7 @@
     const m = members[z.bossId], st = z.ek;
     if (!m || !st || !Kit()) return;
     ctx.save();
+    mDash(ctx, z, st, time);
     const alive = z.health > 0;
     if (alive && z.bossId === 'kazekage3') chakraThreads(ctx, z, time);
     for (const fx of st.fx) {

@@ -1239,6 +1239,7 @@
   function impactO(ctx, x, y, r, t, seed, rgb, debrisCol = '#3a2c22') {
     const K = Kit();
     if (t < 0) return;
+    if (r >= 70) mPop(ctx, x, y - r * .25, Math.max(26, Math.min(80, r * .32)), t, .3, (seed * 7) | 0);
     ctx.globalCompositeOperation = 'lighter';
     if (t < .35) K.glow(ctx, x, y - 10, r * (.6 + t * 2), rgb, (1 - t / .35) * .9, true, .7);
     K.fx.shockRing(ctx, x, y, r * 1.1, t * 1.4, Math.max(0, 1 - t * 1.2), rgb);
@@ -1836,6 +1837,17 @@
         ctx.moveTo(DPX[i], DPY[i] - DPH[i] + w * dy); ctx.lineTo(DPX[i - 1], DPY[i - 1] - DPH[i - 1] + w * dy); ctx.stroke();
       }
     }
+    // screentone belly shadow + inked bark grain running along the body
+    ctx.strokeStyle = K.tonePattern(ctx, 3);
+    for (let i = N - 1; i > 0; i--) { if (!on(i)) continue; const w = wid(i); ctx.lineWidth = w * .3; ctx.beginPath(); ctx.moveTo(DPX[i], DPY[i] - DPH[i] + w * .28); ctx.lineTo(DPX[i - 1], DPY[i - 1] - DPH[i - 1] + w * .28); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(30,14,4,.55)'; ctx.lineWidth = 1.6;
+    for (const off of [-.18, .08]) { ctx.beginPath(); let pen = false; for (let i = N - 1; i >= 0; i--) { if (!on(Math.max(1, i))) { pen = false; continue; } const y = DPY[i] - DPH[i] + wid(i) * off; if (!pen) { ctx.moveTo(DPX[i], y); pen = true; } else ctx.lineTo(DPX[i], y); } ctx.stroke(); }
+    // leaf sprigs sprouting from the bark
+    for (let i = 3; i < N - 1; i += 5) {
+      if (!on(i)) continue;
+      const x = DPX[i], y = DPY[i] - DPH[i] - wid(i) * .4, sd = (i * 7) % 3 - 1;
+      for (const [dx, dy] of [[-10, -12], [6, -16], [14, -8]]) { ctx.fillStyle = '#5a9a2e'; ctx.beginPath(); ctx.ellipse(x + dx * .6 + sd * 3, y + dy * .6, 6, 3, Math.atan2(dy, dx), 0, TAU); ctx.fill(); ctx.strokeStyle = '#1a2a08'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
     // spines and branch stubs along the back, grain rings across the body
     for (let i = 2; i < N - 1; i += 2) {
       if (!on(i)) continue;
@@ -1847,33 +1859,52 @@
     for (let i = 1; i < N - 1; i += 2) { if (!on(i)) continue; const x = DPX[i], y = DPY[i] - DPH[i], w = wid(i) * .5; ctx.beginPath(); ctx.moveTo(x, y - w); ctx.quadraticCurveTo(x + 5, y, x, y + w); ctx.stroke(); }
     if (pass) {
       const hx = DPX[0], hy = DPY[0] - DPH[0], ang = Math.atan2((DPY[0] - DPH[0]) - (DPY[1] - DPH[1]), DPX[0] - DPX[1]);
-      dragonHead(ctx, hx, hy, ang, 64, [WOOD[0], WOOD[1], WOOD[2], '#e8f0a0'], .4 + .3 * Math.sin(time * 6));
+      if (fx.age < fx.tArr) K.dashLines(ctx, hx - Math.cos(ang) * 50, hy - Math.sin(ang) * 50, ang, 200, 110, 8, (time * 20) | 0, { w: 4, color: 'rgba(30,14,4,.7)' });
+      dragonHead(ctx, hx, hy, ang, 84, [WOOD[0], WOOD[1], WOOD[2], '#e8f0a0'], .4 + .3 * Math.sin(time * 6));
       if (fx.age < .7) dustRing(ctx, fx.x0 + Math.cos(fx.a) * 60, fx.y0 + Math.sin(fx.a) * 60, 160, fx.age, fx.seed, 12, 'dust', .7);
     }
     ctx.globalAlpha = 1;
   }
   function dragonHead(ctx, x, y, angle, s, pal, open) {
+    const K = Kit(), INK = '#1a0c04';
     ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
     if (Math.cos(angle) < 0) ctx.scale(1, -1);
-    ctx.lineJoin = 'round';
-    for (const [col, k] of [[pal[0], 1.12], [pal[1], 1]]) {
-      ctx.fillStyle = col; ctx.beginPath();
-      ctx.moveTo(-s * .6 * k, -s * .55 * k); ctx.quadraticCurveTo(s * .2, -s * .75 * k, s * 1.15 * k, -s * .25 * k);
-      ctx.lineTo(s * .55, -s * .02 - open * s * .1); ctx.lineTo(s * 1.05 * k, s * .2 + open * s * .45);
-      ctx.quadraticCurveTo(s * .2, s * .55 * k, -s * .6 * k, s * .45 * k); ctx.closePath(); ctx.fill();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const jo = open * s * .32;
+    // antler branches behind the skull (inked twigs)
+    for (const [x0, y0, cx, cy, x1, y1, w] of [[-s * .2, -s * .42, -s * .75, -s * 1.05, -s * 1.35, -s * .92, s * .2], [s * .02, -s * .44, -s * .3, -s * 1.15, -s * .9, -s * 1.38, s * .17], [-s * .75, -s * .98, -s * .82, -s * 1.2, -s * .7, -s * 1.42, s * .1]]) {
+      K.inkCurve(ctx, x0, y0, cx, cy, x1, y1, w + 5, { color: INK, taper0: .9, taper1: .25 });
+      K.inkCurve(ctx, x0, y0, cx, cy, x1, y1, w, { color: pal[1], taper0: .9, taper1: .2 });
     }
-    ctx.fillStyle = pal[2]; ctx.beginPath(); ctx.moveTo(-s * .3, -s * .4); ctx.quadraticCurveTo(s * .3, -s * .55, s * .9, -s * .25); ctx.quadraticCurveTo(s * .3, -s * .35, -s * .3, -s * .25); ctx.closePath(); ctx.fill();
-    // wooden horns / antler branches
-    ctx.lineCap = 'round';
-    for (const [col, w] of [[pal[0], s * .2], [pal[1], s * .11]]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w;
-      ctx.beginPath(); ctx.moveTo(-s * .2, -s * .5); ctx.quadraticCurveTo(-s * .7, -s * .95, -s * 1.25, -s * .85); ctx.moveTo(-s * .7, -s * .9); ctx.lineTo(-s * .8, -s * 1.25); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-s * .05, -s * .45); ctx.quadraticCurveTo(-s * .4, -s * 1.05, -s * .95, -s * 1.2); ctx.stroke();
-    }
-    ctx.fillStyle = pal[3]; ctx.beginPath(); ctx.ellipse(s * .3, -s * .3, s * .15, s * .075, -.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#120808'; ctx.beginPath(); ctx.ellipse(s * .33, -s * .3, s * .04, s * .06, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#f0e2c0';
-    for (let i = 0; i < 3; i++) { const fx0 = s * (.5 + i * .18); ctx.beginPath(); ctx.moveTo(fx0, -s * .1); ctx.lineTo(fx0 + s * .05, s * .06); ctx.lineTo(fx0 + s * .1, -s * .12); ctx.fill(); }
+    // lower jaw
+    const jaw = () => { ctx.beginPath(); ctx.moveTo(-s * .45, s * .2); ctx.quadraticCurveTo(s * .3, s * .32 + jo * .6, s * 1.05, s * .12 + jo); ctx.lineTo(s * 1.0, s * .02 + jo); ctx.quadraticCurveTo(s * .4, s * .06 + jo * .5, -s * .1, s * .02); ctx.closePath(); };
+    jaw(); ctx.fillStyle = pal[0 + 1]; ctx.fill(); K.tone(ctx, jaw, { size: 3, alpha: .7 }); K.inkOutline(ctx, jaw, 3, { color: INK });
+    // mouth cavity + teeth
+    ctx.fillStyle = '#3a0e08'; ctx.beginPath(); ctx.moveTo(-s * .05, s * .02); ctx.lineTo(s * 1.02, -s * .02); ctx.lineTo(s * 1.0, s * .04 + jo); ctx.quadraticCurveTo(s * .4, s * .08 + jo * .5, -s * .05, s * .05); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f4ead0';
+    for (let i = 0; i < 6; i++) { const tx = s * (.18 + i * .14); ctx.beginPath(); ctx.moveTo(tx, -s * .01); ctx.lineTo(tx + s * .05, s * .1 + jo * .3); ctx.lineTo(tx + s * .1, -s * .02); ctx.fill(); ctx.beginPath(); ctx.moveTo(tx + s * .04, s * .06 + jo * (.5 + i * .08)); ctx.lineTo(tx + s * .08, -s * .02 + jo * (.5 + i * .08)); ctx.lineTo(tx + s * .12, s * .06 + jo * (.5 + i * .08)); ctx.fill(); }
+    // skull + long snout
+    const skull = () => { ctx.beginPath(); ctx.moveTo(-s * .6, -s * .5); ctx.quadraticCurveTo(-s * .1, -s * .78, s * .35, -s * .5); ctx.quadraticCurveTo(s * .8, -s * .36, s * 1.15, -s * .2); ctx.quadraticCurveTo(s * 1.22, -s * .06, s * 1.08, s * .0); ctx.lineTo(-s * .1, s * .04); ctx.quadraticCurveTo(-s * .5, s * .3, -s * .7, s * .1); ctx.closePath(); };
+    skull(); ctx.fillStyle = pal[1]; ctx.fill();
+    ctx.save(); skull(); ctx.clip();
+    ctx.fillStyle = pal[2]; ctx.beginPath(); ctx.ellipse(s * .3, -s * .48, s * .9, s * .16, -.12, 0, TAU); ctx.fill();
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(s * .2, s * .04, s * 1.1, s * .16, 0, 0, TAU); }, { size: 3, alpha: .75 });
+    // bark grain
+    ctx.strokeStyle = 'rgba(42,22,10,.7)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-s * .55, -s * (.36 - i * .1)); ctx.quadraticCurveTo(s * .3, -s * (.42 - i * .1), s * 1.0, -s * (.16 - i * .04)); ctx.stroke(); }
+    ctx.restore();
+    K.inkOutline(ctx, skull, 3.4, { color: INK });
+    // heavy brow ridge + glowing angry eye
+    K.inkCurve(ctx, -s * .05, -s * .5, s * .3, -s * .62, s * .62, -s * .36, s * .16, { color: INK, taper0: .4, taper1: .1 });
+    ctx.fillStyle = pal[3]; ctx.beginPath(); ctx.moveTo(s * .14, -s * .4); ctx.quadraticCurveTo(s * .34, -s * .5, s * .52, -s * .34); ctx.quadraticCurveTo(s * .32, -s * .3, s * .14, -s * .4); ctx.fill();
+    ctx.fillStyle = '#120808'; ctx.beginPath(); ctx.ellipse(s * .36, -s * .38, s * .03, s * .055, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * .3, -s * .41, s * .018, 0, TAU); ctx.fill();
+    // nostril + whisker vines trailing back
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(s * 1.0, -s * .17, s * .05, s * .025, -.3, 0, TAU); ctx.fill();
+    K.inkCurve(ctx, s * .95, -s * .08, s * .5, s * .5, -s * .3, s * .55, s * .07, { color: pal[0], taper0: .8, taper1: .1 });
+    K.inkCurve(ctx, s * .9, -s * .22, s * .6, -s * .8, -s * .1, -s * .9, s * .06, { color: pal[0], taper0: .8, taper1: .1 });
+    // cheek spikes
+    for (let i = 0; i < 3; i++) { const bx = -s * (.2 + i * .18), by = s * (.06 - i * .02); ctx.beginPath(); ctx.moveTo(bx + s * .1, by); ctx.lineTo(bx - s * .18, by + s * .22); ctx.lineTo(bx - s * .02, by - s * .04); ctx.closePath(); ctx.fillStyle = pal[1]; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke(); }
     ctx.restore();
   }
   // ---- Sai's snakes
@@ -2048,6 +2079,24 @@
   };
 
   // ------------------------------------------------------------------ module hooks
+  // ---- manga accents (draw-only): a jagged white impact star with focus lines fading over dur,
+  // and ink dash streaks behind the boss while it dashes.
+  function mPop(ctx, x, y, r, u, dur, seed, o) {
+    if (!(u >= 0 && u < dur) || !Kit()) return;
+    const K = Kit(), e = 1 - u / dur; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    K.speedLines(ctx, x, y, r * .8, r * 2.4, o.n || 20, seed | 0, { alpha: .5 * e, w: .018, color: o.lines });
+    ctx.globalAlpha *= Math.min(1, e * 2.2);
+    K.burst(ctx, x, y, r * (.75 + .45 * (u / dur)), (seed | 0) + 3, { fill: o.fill || '#fffaf0', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 12 });
+    ctx.restore();
+  }
+  function mDash(ctx, z, st, time) {
+    const ds = st && st.dash;
+    if (!ds || !(z.health > 0) || ds.a == null) return;
+    const c = Math.cos(ds.a), s = Math.sin(ds.a);
+    Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+
   function draw(ctx, z, time) {
     const st = z.jn;
     if (!st || !members[z.bossId] || !Kit()) return;
@@ -2076,6 +2125,7 @@
     const st = z.jn, m = members[z.bossId];
     if (!st || !m || !Kit()) return;
     ctx.save();
+    mDash(ctx, z, st, time);
     for (const fx of st.fx) {
       const f = FX[fx.kind];
       if (f && f[1]) { f[1](ctx, fx, time, z); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }

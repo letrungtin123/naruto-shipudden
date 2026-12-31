@@ -1295,11 +1295,14 @@
       blackBolt(ctx, fx.x, fx.y - 30, fx.x + Math.cos(an) * reach, fx.y - 30 + Math.sin(an) * reach * .55, fx.seed + i * 7, time, 2.2, a, 1);
     }
     blackBolt(ctx, fx.x, fx.y - 400, fx.x, fx.y, fx.seed + 90, time, 3, a, 2);
-    if (u < .2) {
+    if (u < .42) {
       // manga impact panel: inverted burst with focus lines
-      K.speedLines(ctx, fx.x, fx.y - 30, 120, 340, 30, fx.seed | 0, { alpha: .7 * (1 - u / .2), w: .02 });
-      K.burst(ctx, fx.x, fx.y - 30, 90 * (1 + u * 2), (fx.seed | 0) + 3, { fill: '#14100e', ink: '#e8e4ff', lw: 4, spikes: 16 });
-      K.burst(ctx, fx.x, fx.y - 30, 50 * (1 + u * 2), (fx.seed | 0) + 5, { fill: '#ffffff', ink: '#14100e', lw: 3, spikes: 12 });
+      const e = 1 - u / .42;
+      K.speedLines(ctx, fx.x, fx.y - 30, 120, 340, 30, fx.seed | 0, { alpha: .7 * e, w: .02 });
+      ctx.save(); ctx.globalAlpha *= Math.min(1, e * 2);
+      K.burst(ctx, fx.x, fx.y - 30, 90 * (1 + u), (fx.seed | 0) + 3, { fill: '#14100e', ink: '#e8e4ff', lw: 4, spikes: 16 });
+      K.burst(ctx, fx.x, fx.y - 30, 50 * (1 + u), (fx.seed | 0) + 5, { fill: '#ffffff', ink: '#14100e', lw: 3, spikes: 12 });
+      ctx.restore();
     }
     ctx.globalCompositeOperation = 'lighter';
     if (u < .15) K.glow(ctx, fx.x, fx.y - 30, 240, '230,225,255', 1 - u / .15, true);
@@ -2020,14 +2023,14 @@
     for (const pu of fx.p) {
       const u = fx.age - pu.t;
       if (u < -.3 || u > .55) continue;
-      const k = u < 0 ? easeIn((u + .3) / .3) : 1, back = u > .25 ? 1 - (u - .25) / .3 : 1;
+      const k = u < 0 ? easeIn((u + .3) / .3) : 1, back = u > .38 ? 1 - (u - .38) / .17 : 1;
       const sx = fx.x + fx.f * 70, sy = fx.y - 170, ex = pu.x, ey = pu.y - 30;
       const fx2 = lerp(sx, ex, k * back), fy2 = lerp(sy, ey, k * back) - Math.sin(Math.PI * k) * 80 * back;
       for (let i = 1; i < 7; i++) { const t = i / 7; drawRock(ctx, i, lerp(sx, fx2, t), lerp(sy, fy2, t) - Math.sin(Math.PI * t) * 30, 20, i + time, 1); }
       { const an = Math.atan2(fy2 - sy, fx2 - sx), ca = Math.cos(an), sa = Math.sin(an);
         if (u < .05) K.dashLines(ctx, fx2, fy2, an, 140, 70, 7, pu.x | 0, { w: 4, color: 'rgba(40,26,18,.7)' });
         K.hand(ctx, fx2 - ca * 46, fy2 - sa * 46, 50, an, { pose: 'fist', fill: '#9a7e62', ink: K.MANGA.ink, lite: 'rgba(225,200,160,.6)', shade: 'rgba(20,12,8,.4)', lw: 3.4, nail: 'rgba(0,0,0,0)', bony: true, flip: fx.f < 0 }); }
-      if (u >= 0 && u < .16) { K.speedLines(ctx, pu.x, pu.y - 20, 90, 260, 26, pu.x | 0, { alpha: .55 * (1 - u / .16), w: .02 }); K.burst(ctx, pu.x, pu.y - 20, 70 * (1 - u * 2), pu.y | 0, { fill: '#fff4dc', lw: 3 }); }
+      if (u >= 0 && u < .34) { const e = 1 - u / .34; K.speedLines(ctx, pu.x, pu.y - 20, 90, 260, 26, pu.x | 0, { alpha: .6 * e, w: .02 }); ctx.save(); ctx.globalAlpha *= Math.min(1, e * 1.8); K.burst(ctx, pu.x, pu.y - 20, 60 + 30 * (1 - e), pu.y | 0, { fill: '#fff4dc', lw: 3 }); ctx.restore(); }
       if (u >= 0 && u < .5) {
         dustRing(ctx, pu.x, pu.y, 160 + u * 160, 12, 36, 1 - u / .5, pu.x);
         K.fx.debris(ctx, pu.x, pu.y - 10, 220, u * 1.6, pu.y, '#6e5844', 14);

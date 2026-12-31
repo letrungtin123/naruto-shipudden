@@ -1259,6 +1259,7 @@
     if (fx.age > fx.T) {
       const u = fx.age - fx.T, e = fx.pts[fx.pts.length - 1];
       if (u < 1.6) K.fx.fireBlast(ctx, e[0], e[1], DR_END, u, 1 - win(u, .9, 1.6), time, fx.seed);
+      mPop(ctx, e[0], e[1] - 50, 60, u, .3, (e[0] + e[1] * 3) | 0, { fill: '#fff4dc', ink: '#2a0c04' });
       // the lane keeps burning
       const tick = Math.floor(time * 12), fade = clamp01((fx.dur - fx.age) / .8) * easeOut(u / .3);
       ctx.globalAlpha = .85 * fade;
@@ -1409,7 +1410,7 @@
     const K = Kit(), k = easeOut(fx.age / .35), T = fx.T, fade = 1 - win(fx.age, T, T + .25), R = KOTO_R * k;
     if (fade <= 0) {
       const u = fx.age - T;
-      K.fx.shockRing(ctx, fx.x, fx.y, KOTO_R * 1.1, u / 1, 1 - u, '255,90,100');
+      K.fx.shockRing(ctx, fx.x, fx.y, KOTO_R * 1.1, u / 1, 1 - u, '255,90,100'); mPop(ctx, fx.x, fx.y - 50, 66, u, .3, (fx.x + fx.y * 3) | 0, { fill: '#fff0f0', ink: '#3a0408' });
       cracks(ctx, fx.x, fx.y, KOTO_BOOM * easeOut(u * 4), 12, fx.seed, 1 - win(u, .4, 1.1), 2.6);
       return;
     }
@@ -1571,6 +1572,7 @@
     } else {
       const u = fx.age - fx.T;
       if (u < 1.8) K.fx.fireBlast(ctx, fx.x1, fx.y1, FB_R, u, 1 - win(u, 1, 1.8), time, fx.seed);
+      mPop(ctx, fx.x1, fx.y1 - 50, 66, u, .3, (fx.x1 + fx.y1 * 3) | 0, { fill: '#fff4dc', ink: '#2a0c04' });
       const tick = Math.floor(time * 12), fade = clamp01((fx.dur - fx.age) / .8) * easeOut(u / .4);
       ctx.globalAlpha = .9 * fade;
       for (let i = 0; i < 14; i++) {
@@ -1811,6 +1813,7 @@
     } else {
       if (lvl > .02) for (const sd of [-1, 1]) susArm(ctx, P, x + sd * 110 * s, fy - 300 * s, x + fx.f * 150 * s + sd * 70 * s, fy - 260 * s, s, lvl, sd * 50 * s);
       if (u < 2) K.fx.fireBlast(ctx, fx.tx, fx.ty, ORB_R, u * .8, 1 - win(u, 1.2, 2), time, fx.seed);
+      mPop(ctx, fx.tx, fx.ty - 60, 80, u, .34, (fx.tx + fx.ty * 3) | 0, { fill: '#fff4dc', ink: '#2a0c04', spikes: 16 });
       if (u < .3) { ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, fx.tx, fx.ty - 60, ORB_R * (1 + u * 2), '255,220,160', 1 - u / .3, true, .7); ctx.globalCompositeOperation = 'source-over'; }
       const v = u - .35;
       if (v > 0 && v < 1.3) for (let i = 0; i < 8; i++) { const b = i * TAU / 8 + .2; K.fx.fireBlast(ctx, fx.tx + Math.cos(b) * ORB_RING, fx.ty + Math.sin(b) * ORB_RING, 120, v, 1 - win(v, .7, 1.3), time, fx.seed + i); }
@@ -2361,6 +2364,24 @@
   // ------------------------------------------------------------------ draw entry points
   // Fx kinds that paint their own Susanoo (so the generic one is not drawn twice).
   const OWN_SUS = { shsus: 1, fist: 1, orb: 1, mag: 1, cleave: 1, arrow: 1 };
+  // ---- manga accents (draw-only): a jagged white impact star with focus lines fading over dur,
+  // and ink dash streaks behind the boss while it dashes.
+  function mPop(ctx, x, y, r, u, dur, seed, o) {
+    if (!(u >= 0 && u < dur) || !Kit()) return;
+    const K = Kit(), e = 1 - u / dur; o = o || {};
+    ctx.save(); ctx.globalCompositeOperation = 'source-over';
+    K.speedLines(ctx, x, y, r * .8, r * 2.4, o.n || 20, seed | 0, { alpha: .5 * e, w: .018, color: o.lines });
+    ctx.globalAlpha *= Math.min(1, e * 2.2);
+    K.burst(ctx, x, y, r * (.75 + .45 * (u / dur)), (seed | 0) + 3, { fill: o.fill || '#fffaf0', ink: o.ink || '#14100e', lw: Math.max(2, r * .07), spikes: o.spikes || 12 });
+    ctx.restore();
+  }
+  function mDash(ctx, z, st, time) {
+    const ds = st && st.dash;
+    if (!ds || !(z.health > 0) || ds.a == null) return;
+    const c = Math.cos(ds.a), s = Math.sin(ds.a);
+    Kit().dashLines(ctx, z.x - c * 30, z.y - 44 - s * 10, ds.a, 200, 90, 9, (time * 30) | 0, { w: 4, color: 'rgba(20,16,14,.78)' });
+  }
+
   function draw(ctx, z, time) {
     const m = members[z.bossId], st = z.uc;
     if (!m || !st || !Kit()) return;
@@ -2385,6 +2406,7 @@
     const m = members[z.bossId], st = z.uc;
     if (!m || !st || !Kit()) return;
     ctx.save();
+    mDash(ctx, z, st, time);
     for (const fx of st.fx) {
       const f = FX[fx.kind];
       if (f && f[1]) { f[1](ctx, fx, time, z.health > 0 ? z : null, st); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }

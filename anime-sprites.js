@@ -6588,11 +6588,31 @@
   // Shadow-clone poof, manga style: one inked cloud silhouette (all lobes filled as a single path so
   // the outline runs round the whole cloud), a cool cel shade, a lit side up-left and curl strokes,
   // with ink burst lines and little puffs spat out in the first instant.
+  // While fading, the cloud is painted opaque into one shared scratch canvas and stamped with
+  // the alpha, so its stacked cel layers fade as one shape instead of ghosting through each other.
+  const smokeBuf = { c: null, g: null, size: 160 };
   function drawSmoke(ctx, x, y, progress, radius = 30) {
     if (progress <= 0 || progress >= 1) return;
     const p = progress, e = 1 - (1 - Math.min(1, p * 1.8)) ** 3;
     const a = p < .55 ? 1 : 1 - (p - .55) / .45, r = radius * (.5 + e * .7), lift = r * .3 + p * r * .25;
-    ctx.save(); ctx.translate(x, y - lift); ctx.globalAlpha *= a;
+    if (a < .995) {
+      if (a <= .004) return;
+      if (!smokeBuf.c) { smokeBuf.c = document.createElement('canvas'); smokeBuf.c.width = smokeBuf.c.height = smokeBuf.size; smokeBuf.g = smokeBuf.c.getContext('2d'); }
+      const ext = r * 1.25, k = smokeBuf.size / (ext * 2), g = smokeBuf.g;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, smokeBuf.size, smokeBuf.size);
+      g.setTransform(k, 0, 0, k, smokeBuf.size / 2, smokeBuf.size / 2 + lift * k);
+      paintSmoke(g, p, r, lift);
+      const ga = ctx.globalAlpha; ctx.globalAlpha = ga * a;
+      ctx.drawImage(smokeBuf.c, x - ext, y - lift - ext, ext * 2, ext * 2);
+      ctx.globalAlpha = ga;
+      return;
+    }
+    ctx.save(); ctx.translate(x, y);
+    paintSmoke(ctx, p, r, lift);
+    ctx.restore();
+  }
+  function paintSmoke(ctx, p, r, lift) {
+    ctx.save(); ctx.translate(0, -lift);
     ctx.lineCap = 'round';
     if (p < .35) {
       const k = 1 - p / .35;

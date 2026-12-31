@@ -2063,10 +2063,14 @@
       ctx.drawImage(Kit.flame(k + 3), -r * .55, -h * .9 + r * .2, r * 1.1, h);
       ctx.restore();
     }
+    if (ratio > .6) Kit.speedLines(ctx, 0, 0, r * 2.2, r * 5.5, 20, Math.floor(time * 16), { color: '#3a0602', w: .012, alpha: (ratio - .6) / .4 * .7 });
     ctx.fillStyle = '#86160a'; blob(ctx, r * 1.06, time, .12, 14, 1); ctx.fill();
+    ctx.strokeStyle = '#2a0402'; ctx.lineWidth = Math.max(1.6, r * .1); ctx.lineJoin = 'round'; ctx.stroke();
     ctx.fillStyle = '#d42a10'; blob(ctx, r, time * 1.1, .12, 14, 2); ctx.fill();
     ctx.fillStyle = '#ff7a1a'; blob(ctx, r * .72, time * 1.4, .1, 12, 4); ctx.fill();
+    ctx.strokeStyle = '#8a1a04'; ctx.lineWidth = Math.max(1, r * .05); ctx.stroke();
     ctx.fillStyle = '#ffe07a'; blob(ctx, r * .42, time * 1.8, .08, 10, 6); ctx.fill();
+    ctx.fillStyle = '#fff6d8'; blob(ctx, r * .2, time * 2.2, .1, 8, 8); ctx.fill();
     ctx.globalCompositeOperation = 'lighter';
     Kit.glow(ctx, 0, 0, r * 1.2, '255,210,120', .8, true);
     if (full) {
@@ -2074,7 +2078,7 @@
       Kit.glow(ctx, 0, 0, r * 2.2, '255,150,60', .25 + p * .25);
       const rr = r * 1.9 * (1 + p * .06);
       ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = `rgba(200,50,12,${.4 + p * .3})`; ctx.lineWidth = 3;
+      ctx.strokeStyle = `rgba(58,6,2,${.55 + p * .3})`; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = `rgba(255,190,90,${.5 + p * .3})`; ctx.lineWidth = 1.2;
@@ -2094,7 +2098,7 @@
   };
   function fireSheet(v, pal) {
     v %= 5;
-    return Kit.sprite('fireSheet:' + pal + ':' + v, 160, 128, g => {
+    return Kit.sprite('fireSheet2:' + pal + ':' + v, 160, 128, g => {
       const W = 160, base = 120, cols = SHEET_PALS[pal] || SHEET_PALS.soft;
       const n = 2 + (v % 3), peaks = [];
       for (let i = 0; i < n; i++) peaks.push({
@@ -2120,7 +2124,8 @@
           if (j) g.lineTo(px, base - h); else g.moveTo(px, base - h);
         }
         g.lineTo(W, base); g.quadraticCurveTo(W / 2, base + 7 * k, 0, base); g.closePath();
-        g.fillStyle = cols[layer]; g.fill();
+        if (layer === 0) { g.fillStyle = '#c8260a'; g.fill(); g.strokeStyle = '#3a0602'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke(); }
+        else { g.fillStyle = layer === 4 ? '#fff6d8' : cols[layer]; g.fill(); }
       }
     });
   }
@@ -2128,6 +2133,15 @@
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     for (const [s, c] of stops) gr.addColorStop(s, c);
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  });
+  // Manga smoke: one inked cloud silhouette with a cel shadow and a lit top, cached.
+  const smokeM = () => Kit.sprite('smokeM', 128, 128, g => {
+    const L = [[64, 70, 30], [40, 74, 20], [88, 74, 21], [52, 50, 22], [78, 50, 20], [64, 38, 18], [30, 86, 14], [98, 86, 14]];
+    const lobes = (grow, dx, dy, k) => { g.beginPath(); for (const [x, y, r] of L) { const rr = r * k + grow; g.moveTo(x + dx * r + rr, y + dy * r); g.arc(x + dx * r, y + dy * r, rr, 0, TAU); } g.fill(); };
+    g.fillStyle = '#120c0a'; lobes(3, 0, 0, 1);
+    g.fillStyle = '#3c3434'; lobes(0, 0, 0, 1);
+    g.fillStyle = '#5e5452'; lobes(0, -.14, -.2, .78);
+    g.fillStyle = '#7d7270'; lobes(0, -.28, -.38, .42);
   });
   const SEA_SPR = {
     scorch: () => seaBlob('scorch', [[0, 'rgba(24,10,4,.78)'], [.5, 'rgba(38,16,6,.5)'], [.8, 'rgba(44,22,10,.18)'], [1, 'rgba(44,22,10,0)']]),
@@ -2250,7 +2264,7 @@
     const m = ctx.getTransform();
     const wind = -ca * (.14 + .16 * rolling);   // the blast wind bends every flame toward the advance
     const growFront = .55 + .45 * ease.out(t * 2.5);
-    const smoke = Kit.puff('smoke');
+    const smoke = smokeM();
     const H = 200 * scale * fadeH * growFront, D = H * .3 * rolling, T = H * .32;
     const M = L.arc.length;
     const crest = (u, k, layer) => {
@@ -2289,7 +2303,16 @@
           ctx.closePath();
           // seen edge-on (travelling sideways) the bright inner layers would collapse into a pale sliver
           ctx.globalAlpha = wallA * (layer > 2 ? 1 - .75 * Math.abs(ca) : 1);
-          ctx.fillStyle = WALL_COLS[layer]; ctx.fill();
+          ctx.fillStyle = layer === 0 ? '#c8260a' : layer === 4 ? '#fff6d8' : WALL_COLS[layer]; ctx.fill();
+          if (layer === 0) {
+            ctx.beginPath();
+            for (let j = M - 1; j >= 0; j--) {
+              const a = L.arc[j], hh = crest(a.u, k, layer + ph), f = D * hh / H;
+              const px = x0 + a.c * rr + ca * f + Math.sin(time * 5 + j * .9 + ph) * hh * .03, py = y0 + a.s * rr + sa * f * .35 - hh;
+              if (j === M - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.strokeStyle = '#3a0602'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+          }
         }
       }
       ctx.globalAlpha = wallA;

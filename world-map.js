@@ -72,7 +72,7 @@
       [P([3640, 7875]), [3900, ROW3], [3900, 12900]]              // 17 west into the forest, to the ruined Uchiha hideout
     ],
     signs: [
-      { x: 21420, y: 17180, lines: ['↓ THUNG LŨNG TẬN CÙNG', '終末の谷'] },
+      { x: 21000, y: 17180, lines: ['↓ THUNG LŨNG TẬN CÙNG', '終末の谷'] },
       { x: KONOHA.x - 230, y: ROW3 - 115, lines: ['岩 LÀNG ĐÁ ←'] },
       { x: KONOHA.x + KONOHA.size + 230, y: ROW3 - 115, lines: ['→ LÀNG MÂY 雲', '→ ĐẤT NƯỚC SẮT 鉄'] },
       { x: 14320 + OX, y: 16000 + OY, lines: ['← LÀNG CÁT 砂', 'LÀNG SƯƠNG MÙ 霧 →'] },
@@ -1109,47 +1109,60 @@
     });
   }
   // ---------------------------------------------------------------- round 3 landmarks
-  // Rock columns of the gorge that leads to the Valley of the End: flat-topped pillars, strata, moss and pines.
-  function makeGorgeWall(seed) {
-    return sprite(480, 380, 240, 360, (c, ax, ay) => {
-      const R = rng(seed);
-      fell(c, ax + 20, ay - 4, 230, 26, 'rgba(20,30,16,.35)');
-      const cols = [[-180, 120, 170], [-95, 130, 270], [0, 120, 215], [95, 135, 300], [185, 110, 185]].map(([dx, w, h]) => [dx + (R() - .5) * 20, w, h * (.8 + R() * .35)]).sort((p, q) => q[2] - p[2]);
-      for (const [dx, w, h0] of cols) {
-        const h = h0, x = ax + dx, top = ay - h, sl = R() * 22 - 11;
-        const face = () => poly(c, [[x - w / 2, ay], [x - w / 2 + 4, top + 10], [x - w / 2 + 14, top + sl], [x + w / 2 - 10, top - sl], [x + w / 2, top + 12], [x + w / 2 + 2, ay]]);
-        face(); c.fillStyle = '#b7ab94'; c.fill();
-        c.save(); face(); c.clip();
-        c.fillStyle = '#93866e'; c.fillRect(x + w * .12, top - 20, w, h + 30);
-        hatchIn(c, () => { c.beginPath(); c.rect(x + w * .2, top - 20, w, h + 30); }, x + w * .4, ay - h / 2, h, 5, 'rgba(30,20,10,.45)', 1);
-        c.fillStyle = tonePat(c, 'rgba(30,22,18,.3)', 6); c.fillRect(x - w / 2, ay - 40, w, 40);
-        // strata
-        for (let y = top + 26 + R() * 10; y < ay - 6; y += 26 + R() * 18) brush(c, [[x - w / 2, y], [x - w * .1, y + R() * 6 - 3], [x + w / 2, y + R() * 6 - 3]], 2, 'rgba(43,30,23,.55)', .2, .2);
-        for (let i = 0; i < 3; i++) { const cx = x - w * .3 + R() * w * .6, cy = top + 30 + R() * (h - 60); brush(c, [[cx, cy], [cx + 6, cy + 14], [cx + 2, cy + 26]], 1.6, 'rgba(43,30,23,.6)', .4, .05); }
-        c.restore();
-        face(); ink(c, 2.6);
-        // a mossy cap, sometimes a little pine on top
-        fell(c, x, top + 4, w * .5, 9, '#6f9e45'); c.beginPath(); c.ellipse(x, top + 4, w * .5, 9, 0, 0, TAU); ink(c, 1.6);
-        fell(c, x - w * .14, top + 1, w * .22, 4, '#9cc867');
-        for (let i = 0; i < 2; i++) { const vx = x - w * .3 + R() * w * .6; brush(c, qPts(vx, top + 8, vx + 6, top + 40, vx - 2, top + 70 + R() * 40, 8), 3, '#4f8a3a', .5, .05); }
-        if (R() < .6) { const px = x + (R() - .5) * w * .4, py = top + 4; for (let k = 0; k < 3; k++) { const ww = 22 - k * 6, yy = py - 10 - k * 14; fpoly(c, [[px - ww, yy + 12], [px, yy - 12], [px + ww, yy + 12]], k ? '#3f7a3a' : '#2f6a32'); poly(c, [[px - ww, yy + 12], [px, yy - 12], [px + ww, yy + 12]]); ink(c, 1.4); } }
-      }
-      for (let i = 0; i < 9; i++) { const x = ax - 220 + R() * 440, y = ay - R() * 8, r = 14 + R() * 20; fell(c, x, y - r * .4, r, r * .6, "#a39780"); c.beginPath(); c.ellipse(x, y - r * .4, r, r * .6, 0, 0, TAU); ink(c, 1.8); fell(c, x - r * .3, y - r * .6, r * .4, r * .2, "#cfc4ac"); }
+  // An irregular rock outcrop for the gorge rim: jagged silhouette, lit and shaded faces, strata, moss.
+  function makeOutcrop(w, seed) {
+    const h = w * .7;
+    return sprite(w + 40, h + 40, (w + 40) / 2, h + 24, (c, ax, ay) => {
+      const R = rng(seed), top = [];
+      fell(c, ax + w * .08, ay, w * .55, h * .12, 'rgba(20,24,12,.35)');
+      const n = 9; for (let i = 0; i <= n; i++) { const t = i / n, e = Math.pow(Math.sin(t * Math.PI), .45); top.push([ax - w / 2 + t * w + (R() - .5) * w * .1, ay - h * (.12 + e * (.35 + R() * .6))]); }
+      const face = () => { c.beginPath(); c.moveTo(ax - w / 2 - 6, ay); top.forEach(([x, y]) => c.lineTo(x, y)); c.lineTo(ax + w / 2 + 6, ay); c.closePath(); };
+      face(); c.fillStyle = '#b3a58a'; c.fill();
+      c.save(); face(); c.clip();
+      // a ridge splits a lit west face from a shaded east face
+      const k = 3 + Math.floor(R() * 2), rx = top[k][0];
+      fpoly(c, [[rx, top[k][1]], [ax + w, ay - h * 1.4], [ax + w, ay + 10], [rx + w * .12, ay + 10]], '#837460');
+      hatchIn(c, () => poly(c, [[rx + 4, top[k][1]], [ax + w, ay - h * 1.4], [ax + w, ay + 10], [rx + w * .16, ay + 10]]), rx + w * .3, ay - h * .5, w, 5, 'rgba(30,20,10,.5)', 1);
+      c.fillStyle = tonePat(c, 'rgba(30,22,18,.32)', 6); c.fillRect(ax - w, ay - h * .22, w * 2, h * .3);
+      for (let y = ay - h * .25; y > ay - h * 1.2; y -= 14 + R() * 16) brush(c, [[ax - w / 2, y], [ax, y + (R() - .5) * 10], [ax + w / 2, y + (R() - .5) * 8]], 1.8, 'rgba(43,30,23,.5)', .2, .2);
+      for (let i = 0; i < 4; i++) { const x = ax - w * .35 + R() * w * .7, y = ay - h * (.3 + R() * .5); brush(c, [[x, y], [x + 5, y + 10], [x + 1, y + 22]], 1.6, 'rgba(43,30,23,.7)', .4, .05); }
+      c.restore();
+      face(); ink(c, 2.6);
+      for (let i = 1; i < n; i++) if (R() < .55) { const [x, y] = top[i]; fell(c, x, y + 5, 14 + R() * 10, 6, '#6f9e45'); fell(c, x - 4, y + 3, 7, 3, '#9cc867'); }
     });
   }
-  // A step in the river: a ledge of rock and a foaming white drop (drawn over the water, ground level).
-  function makeCascade(w) {
-    const W = w + 140;
-    return sprite(W, 150, W / 2, 40, (c, ax, ay) => {
-      const R = rng(w);
-      // falling water curtain
-      c.fillStyle = '#d9f1fb'; c.fillRect(ax - w / 2 - 4, ay, w + 8, 70);
-      c.fillStyle = '#9fd3ea'; for (let x = ax - w / 2; x < ax + w / 2; x += 14) c.fillRect(x + R() * 4, ay + 6, 5, 56 + R() * 10);
-      c.strokeStyle = 'rgba(43,30,23,.55)'; c.lineWidth = 1.3; c.beginPath(); for (let x = ax - w / 2 + 8; x < ax + w / 2; x += 18 + R() * 10) { c.moveTo(x, ay + 8); c.lineTo(x + 1, ay + 40 + R() * 22); } c.stroke();
-      // foam at the foot
-      for (let i = 0; i < 16; i++) { const x = ax - w / 2 + R() * w, y = ay + 70 + R() * 18, r = 10 + R() * 14; fell(c, x, y, r + 2, r * .6 + 2, 'rgba(43,30,23,.5)'); fell(c, x, y, r, r * .6, '#ffffff'); }
-      // the rock ledge across the river and both banks
-      for (let x = ax - W / 2 + 14; x < ax + W / 2 - 10; x += 26 + R() * 10) { const r = 16 + R() * 12, y = ay - 2 + R() * 6; fell(c, x, y, r, r * .55, '#8f8676'); c.beginPath(); c.ellipse(x, y, r, r * .55, 0, 0, TAU); ink(c, 1.6); fell(c, x - r * .3, y - r * .2, r * .4, r * .18, '#bab09c'); }
+  // Ground details that break up open grass: ink grass tufts, little flower clusters, pebbles, worn earth.
+  function makeTuftS(seed) {
+    return sprite(60, 40, 30, 34, (c, ax, ay) => {
+      const R = rng(seed), n = 4 + Math.floor(R() * 4);
+      for (let i = 0; i < n; i++) { const x = ax - 14 + R() * 28, lean = (R() - .5) * 14, hh = 12 + R() * 14; brush(c, qPts(x, ay, x + lean * .3, ay - hh * .6, x + lean, ay - hh, 6), 3.2, i % 3 ? '#4f8a2e' : '#3a6e24', .9, .05); }
+      for (let i = 0; i < 2; i++) { const x = ax - 8 + R() * 16; brush(c, qPts(x, ay, x - 2, ay - 8, x + 4, ay - 14, 5), 2, '#a4d468', .9, .05); }
+    });
+  }
+  function makeFlowerS(cols, seed) {
+    return sprite(70, 44, 35, 34, (c, ax, ay) => {
+      const R = rng(seed);
+      for (let i = 0; i < 3; i++) { const x = ax - 16 + R() * 32; brush(c, qPts(x, ay + 2, x + 2, ay - 6, x + 5, ay - 12, 5), 2.2, '#4f8a2e', .9, .05); }
+      for (let i = 0; i < 5 + Math.floor(R() * 3); i++) {
+        const x = ax - 22 + R() * 44, y = ay - 6 - R() * 18, col = cols[i % cols.length];
+        for (let p = 0; p < 5; p++) { const a = p / 5 * TAU; fell(c, x + Math.cos(a) * 3, y + Math.sin(a) * 2.4, 3, 2.4, 'rgba(43,30,23,.7)'); }
+        for (let p = 0; p < 5; p++) { const a = p / 5 * TAU; fell(c, x + Math.cos(a) * 2.8, y + Math.sin(a) * 2.2, 2.2, 1.8, col); }
+        fell(c, x, y, 1.4, 1.2, '#ffd23a');
+      }
+    });
+  }
+  function makePebbleS(seed) {
+    return sprite(70, 36, 35, 26, (c, ax, ay) => {
+      const R = rng(seed);
+      for (let i = 0; i < 4; i++) { const x = ax - 22 + R() * 44, y = ay - R() * 8, r = 4 + R() * 6; fell(c, x + 1.5, y + 2, r, r * .55, 'rgba(30,30,20,.3)'); fell(c, x, y, r, r * .62, i % 2 ? '#a9a494' : '#c2bcaa'); c.beginPath(); c.ellipse(x, y, r, r * .62, 0, 0, TAU); ink(c, 1.3); fell(c, x - r * .3, y - r * .25, r * .35, r * .18, '#ece6d4'); }
+    });
+  }
+  function makeWearS(seed) {
+    return sprite(220, 110, 110, 55, (c, ax, ay) => {
+      const R = rng(seed);
+      for (let i = 0; i < 5; i++) fell(c, ax + (R() - .5) * 90, ay + (R() - .5) * 30, 30 + R() * 34, 12 + R() * 12, 'rgba(196,164,112,.45)');
+      c.fillStyle = tonePat(c, 'rgba(110,80,44,.3)', 6); c.beginPath(); c.ellipse(ax, ay, 70, 26, 0, 0, TAU); c.fill();
+      for (let i = 0; i < 6; i++) { const x = ax - 60 + R() * 120, y = ay - 18 + R() * 36; brush(c, [[x - 8, y], [x + 8, y + 1]], 1.4, 'rgba(90,64,36,.5)', .3, .3); }
     });
   }
   // The Akatsuki hideout: a giant rock with a round boulder door, sealed with a 封 tag.
@@ -1485,7 +1498,9 @@
   const bridges = [];        // {x0, y0, x1, y1, h}: road spans over water
   const landmarks = [];      // big fixed sprites: [sprite, x, y]
   const decals = [];         // ground-level sprites under everything else: [sprite, x, y]
-  const falls = [];          // waterfalls animated by drawAmbient: { x0, x1, y0, y1, big }
+  const falls = [];          // waterfalls animated by drawAmbient: { x, y, a (flow angle), hw, len, big }
+  const gorge = { i0: 0, i1: 0, W: [], box: null };
+  const riverBits = [];      // sand bars, rocks and rapids along the rivers
   const oilSpring = { x: 0, y: 0 };
   const rivers = [];         // smoothed: { pts, w, box }
   const riverGrid = new Map();
@@ -1533,6 +1548,10 @@
     A.lotus = [makeLotus(141), makeLotus(142)];
     A.reeds = [makeReeds(151), makeReeds(152)];
     A.signs = layout.signs.map(s => makeSign(s.lines));
+    A.tufts = [makeTuftS(401), makeTuftS(402), makeTuftS(403), makeTuftS(404)];
+    A.flowerS = [makeFlowerS(['#fffaf0', '#fff0a8'], 411), makeFlowerS(['#ffe14d', '#ffd23a'], 412), makeFlowerS(['#f59ac0', '#b98ae0'], 413)];
+    A.pebbles = [makePebbleS(421), makePebbleS(422)];
+    A.wear = [makeWearS(431), makeWearS(432)];
     A.hills = [makeHill(300, 201), makeHill(420, 202), makeHill(240, 203)];
     A.cliffs = [makeCliff(260, ['#a8a090', '#c8c0ae', '#7c766a'], 211), makeCliff(340, ['#a09888', '#c4bca8', '#746e62'], 212)];
     A.redCliffs = [makeCliff(280, ['#b86e40', '#dc9a66', '#84482a'], 213), makeCliff(380, ['#ae6438', '#d48e5a', '#7a4024'], 214)];
@@ -1541,15 +1560,53 @@
     // rivers, smoothed, with a coarse grid of their segments for fast "is this water" checks
     rivers.length = 0; riverGrid.clear();
     RIVERS.forEach((rv, ri) => {
-      const pts = smooth(rv.pts);
+      // natural meanders (two sine waves along the arc, faded out at both ends so the river still meets
+      // Konoha's wall, the lake and the sea where it should) and a width that swells and narrows
+      const raw = smooth(rv.pts), n = raw.length, arc = [0];
+      for (let i = 1; i < n; i++) arc.push(arc[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+      const L = arc[n - 1], sd = ri * 3.7 + 1, pts = [], hw = [];
+      for (let i = 0; i < n; i++) {
+        const a = raw[Math.max(0, i - 1)], b = raw[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+        const sa = arc[i], taper = Math.max(0, Math.min(1, Math.min(sa, L - sa) / 1600));
+        const off = taper * (230 * Math.sin(sa / 2700 * TAU + sd) + 80 * Math.sin(sa / 950 * TAU + sd * 2.3));
+        pts.push([raw[i][0] - dy / d * off, raw[i][1] + dx / d * off]);
+        const v = .85 + .3 * Math.sin(sa / 1800 * TAU + sd * 1.7) + .15 * Math.sin(sa / 520 * TAU + sd * 4.1);
+        hw.push(rv.w / 2 * (1 + taper * (v - 1)));
+      }
+      const nrm = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; });
+      const mx = Math.max(...hw);
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-      rivers.push({ pts, w: rv.w, box: { x0: x0 - rv.w, y0: y0 - rv.w, x1: x1 + rv.w, y1: y1 + rv.w } });
+      rivers.push({ pts, hw, nrm, arc, w: rv.w, box: { x0: x0 - mx * 2 - 400, y0: y0 - mx * 2 - 400, x1: x1 + mx * 2 + 400, y1: y1 + mx * 2 + 400 } });
       for (let i = 1; i < pts.length; i++) {
-        const m = rv.w / 2 + 40;
+        const m = Math.max(hw[i - 1], hw[i]) + 40;
         const gx0 = Math.floor((Math.min(pts[i - 1][0], pts[i][0]) - m) / RG), gx1 = Math.floor((Math.max(pts[i - 1][0], pts[i][0]) + m) / RG);
         const gy0 = Math.floor((Math.min(pts[i - 1][1], pts[i][1]) - m) / RG), gy1 = Math.floor((Math.max(pts[i - 1][1], pts[i][1]) + m) / RG);
         for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) { const k = gx * 4096 + gy; if (!riverGrid.has(k)) riverGrid.set(k, []); riverGrid.get(k).push([ri, i]); }
+      }
+    });
+    // the gorge: the first ~2.4 km of the Naka below Konoha's wall, cut down between cliff walls
+    {
+      const rv = rivers[0]; let i0 = rv.pts.findIndex(p => p[1] > KONOHA.y + KONOHA.size + 300), i1 = i0;
+      while (i1 < rv.pts.length - 1 && rv.arc[i1] < rv.arc[i0] + 2400) i1++;
+      gorge.i0 = i0; gorge.i1 = i1; gorge.W = [];
+      let gx0 = Infinity, gy0 = Infinity, gx1 = -Infinity, gy1 = -Infinity;
+      for (let i = 0; i < rv.pts.length; i++) {
+        const inG = i >= i0 && i <= i1, W = inG ? 270 * Math.max(0, Math.min(1, (rv.arc[i1] - rv.arc[i]) / 600)) : 0;
+        gorge.W.push(W);
+        if (inG) { const [x, y] = rv.pts[i]; gx0 = Math.min(gx0, x); gy0 = Math.min(gy0, y); gx1 = Math.max(gx1, x); gy1 = Math.max(gy1, y); }
+      }
+      gorge.box = { x0: gx0 - 700, y0: gy0 - 700, x1: gx1 + 700, y1: gy1 + 700 };
+    }
+    // river details: sand bars at the bends, rocks in the shallows, rapids where it narrows
+    riverBits.length = 0;
+    rivers.forEach((rv, ri) => {
+      for (let i = 4; i < rv.pts.length - 4; i += 9) {
+        const [x, y] = rv.pts[i], h = hash2(i, ri, 313), side = hash2(i, ri, 317) < .5 ? -1 : 1;
+        if (inOpenWater(x, y, 200) || (ri === 0 && i >= gorge.i0 - 4 && i <= gorge.i1 + 4)) continue;
+        if (rv.hw[i] < rv.w * .43 && h < .7) riverBits.push({ t: 'rapid', ri, i });
+        else if (h < .4) riverBits.push({ t: 'bar', ri, i, side, len: 120 + hash2(i, ri, 319) * 160 });
+        else if (h < .72) riverBits.push({ t: 'rocks', ri, i, side });
       }
     });
     holes.length = 0;
@@ -1584,13 +1641,21 @@
     lm(makeTorii(110, 130, false, false), 13300, 13640, [80, 160]);
     // round 3: the gorge on the Naka River leading up to the Valley of the End
     falls.length = 0;
-    const rv0 = rivers[0], gw = [makeGorgeWall(301), makeGorgeWall(302), makeGorgeWall(303)], cas = makeCascade(RIVERS[0].w);
-    const atY = y => { let best = rv0.pts[0]; for (const p of rv0.pts) if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p; return best; };
-    [17420, 18060, 18700].forEach((gy, i) => {
-      const [rx, ry] = atY(gy);
-      lm(gw[i % 3], rx - 350, ry, [260, 380, 120]); lm(flip(gw[(i + 1) % 3]), rx + 350, ry + 40, [260, 380, 120]);
-      if (i < 2) { const [cx, cy] = atY(gy + 280); decals.push([cas, cx, cy]); falls.push({ x0: cx - RIVERS[0].w / 2, x1: cx + RIVERS[0].w / 2, y0: cy, y1: cy + 66 }); }
-    });
+    {
+      const rv = rivers[0], oc = [makeOutcrop(200, 311), makeOutcrop(150, 312), makeOutcrop(240, 313), makeOutcrop(170, 314)];
+      for (let i = gorge.i0 + 2, k = 0; i < gorge.i1 - 4; i += 4, k++) for (const side of [1, -1]) {
+        const W = gorge.W[i]; if (W < 120) continue;
+        const [nx, ny] = rv.nrm[i], o = (rv.hw[i] + W + 50 + hash2(i, side, 41) * 60) * side, x = rv.pts[i][0] + nx * o, y = rv.pts[i][1] + ny * o, h = hash2(i, side, 43);
+        if (h < .45) lm(h < .22 ? flip(oc[k % 4]) : oc[(k + 1) % 4], x, y);
+        else if (h < .92) lm(h < .7 ? A.pines[Math.floor(h * 9) % 3] : A.trees[Math.floor(h * 31) % A.trees.length], x, y);
+      }
+      // three falls spanning the whole gorge
+      for (const ds of [120, 950, 1750]) {
+        let i = gorge.i0; while (i < gorge.i1 && rv.arc[i] < rv.arc[gorge.i0] + ds) i++;
+        const [nx, ny] = rv.nrm[i];
+        falls.push({ x: rv.pts[i][0], y: rv.pts[i][1], a: Math.atan2(-ny, -nx), hw: rv.hw[i], W: gorge.W[i], len: 74 });
+      }
+    }
     // the Akatsuki hideout in the red canyon
     lm(makeAkatsukiLair(), 30500, 2700, [500, 680, 200]);
     // the Land of Iron pass: crevasse, bridge and checkpoint gate on the castle road
@@ -1600,7 +1665,7 @@
     lm(makePassGate(), 36200, 8000, [230, 340, 80]);
     // Mount Myōboku: the waterfall and the toad-oil spring
     lm(makeFallsCliff(), 3500, 28700, [340, 560, 120]);
-    falls.push({ x0: 3440, x1: 3560, y0: 28190, y1: 28600, big: true });
+    falls.push({ x: 3500, y: 28190, a: 0, hw: 60, len: 410, big: true });
     decals.push([makeOilSpring(), 7000, 28800]);
     holes.push({ x: 6740, y: 28620, w: 520, h: 360 });
     oilSpring.x = 7000; oilSpring.y = 28800;
@@ -1643,7 +1708,7 @@
   function nearRiver(x, y, m = 0) {
     const list = riverGrid.get(Math.floor(x / RG) * 4096 + Math.floor(y / RG));
     if (!list) return false;
-    for (const [ri, i] of list) { const rv = rivers[ri], a = rv.pts[i - 1], b = rv.pts[i]; if (segDist(x, y, a[0], a[1], b[0], b[1]) < rv.w / 2 + m) return true; }
+    for (const [ri, i] of list) { const rv = rivers[ri], a = rv.pts[i - 1], b = rv.pts[i]; if (segDist(x, y, a[0], a[1], b[0], b[1]) < Math.max(rv.hw[i - 1], rv.hw[i]) + m) return true; }
     return false;
   }
   function inOpenWater(x, y, grow = 0) {
@@ -1654,7 +1719,7 @@
 
   function biomeAt(x, y) {
     if (inOpenWater(x, y)) return inBiome(WATER[2], x, y) ? 'lake' : 'sea';
-    if (nearRiver(x, y, 60)) return 'river';
+    if (nearRiver(x, y, 100)) return 'river';
     for (const i of ISLANDS) if (inBiome(i, x, y)) return i.id;
     for (let i = LAND.length - 1; i >= 0; i--) if (inBiome(LAND[i], x, y)) return LAND[i].id;
     return 'grass';
@@ -1666,6 +1731,13 @@
   }
   function nearRoad(x, y, m) {
     for (const road of layout.roads) for (let i = 1; i < road.length; i++) if (segDist(x, y, road[i - 1][0], road[i - 1][1], road[i][0], road[i][1]) < m) return true;
+    return false;
+  }
+  // Inside the gorge (river + cliff walls + rim margin)?
+  function inGorge(x, y) {
+    const b = gorge.box; if (!b || x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) return false;
+    const rv = rivers[0];
+    for (let i = gorge.i0 + 1; i <= gorge.i1; i++) { const a = rv.pts[i - 1], c = rv.pts[i]; if (segDist(x, y, a[0], a[1], c[0], c[1]) < rv.hw[i] + gorge.W[i] + 40) return true; }
     return false;
   }
   const inHole = (x, y) => holes.some(h => x > h.x && x < h.x + h.w && y > h.y && y < h.y + h.h);
@@ -1721,6 +1793,130 @@
   }
 
   // Part of a river near the view as one sub-path (clamped so long rivers stay cheap).
+  // Index ranges of a river's points near a box.
+  function riverRanges(rv, b, m) {
+    const out = []; let a = -1;
+    for (let i = 0; i < rv.pts.length; i++) {
+      const [x, y] = rv.pts[i], inside = x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m;
+      if (inside && a < 0) a = i;
+      if ((!inside || i === rv.pts.length - 1) && a >= 0) { out.push([Math.max(0, a - 1), Math.min(rv.pts.length - 1, inside ? i : i)]); a = -1; }
+    }
+    return out;
+  }
+  // A ribbon between two offset curves (k0 and k1 are per-point offsets along the left normal; negative = right bank).
+  function ribbon(rv, a, b, k0, k1) {
+    const p = new Path2D();
+    for (let i = a; i <= b; i++) { const o = k0(i), [x, y] = rv.pts[i], [nx, ny] = rv.nrm[i]; i === a ? p.moveTo(x + nx * o, y + ny * o) : p.lineTo(x + nx * o, y + ny * o); }
+    for (let i = b; i >= a; i--) { const o = k1(i), [x, y] = rv.pts[i], [nx, ny] = rv.nrm[i]; p.lineTo(x + nx * o, y + ny * o); }
+    p.closePath(); return p;
+  }
+  function edge(rv, a, b, k) { const p = new Path2D(); for (let i = a; i <= b; i++) { const o = k(i), [x, y] = rv.pts[i], [nx, ny] = rv.nrm[i]; i === a ? p.moveTo(x + nx * o, y + ny * o) : p.lineTo(x + nx * o, y + ny * o); } return p; }
+  function drawRiver(ctx, rv, ri, bounds) {
+    const hw = rv.hw, wob = i => 10 * Math.sin(i * .7 + ri) + 6 * Math.sin(i * 1.9 + ri * 3);
+    const G = ri === 0 ? gorge : null, gW = i => G ? G.W[i] : 0;
+    for (const [a, b] of riverRanges(rv, bounds, 700)) {
+      // sandy, pebbly banks with a soft ink edge where they meet the grass (not in the gorge)
+      const bankL = i => hw[i] + 44 + wob(i), bankR = i => -(hw[i] + 44 - wob(i + 3));
+      ctx.fillStyle = '#d7c38c'; ctx.fill(ribbon(rv, a, b, bankL, bankR));
+      ctx.strokeStyle = 'rgba(96,74,40,.55)'; ctx.lineWidth = 3; ctx.stroke(edge(rv, a, b, bankL)); ctx.stroke(edge(rv, a, b, bankR));
+      ctx.fillStyle = tonePat(ctx, 'rgba(110,84,44,.3)', 6); ctx.fill(ribbon(rv, a, b, i => hw[i] + 30, i => hw[i] + 4)); ctx.fill(ribbon(rv, a, b, i => -hw[i] - 4, i => -hw[i] - 30));
+      // the gorge: cliff walls the river has cut down into
+      if (G && b >= G.i0 && a <= G.i1) drawGorgeWalls(ctx, rv, Math.max(a, G.i0), Math.min(b, G.i1));
+      // water, a pale shallow band, a toned deep channel and ripple lines
+      const water = ribbon(rv, a, b, i => hw[i], i => -hw[i]);
+      ctx.fillStyle = A.river; ctx.fill(water);
+      ctx.fillStyle = 'rgba(170,226,242,.45)'; ctx.fill(water);
+      ctx.fillStyle = A.river; ctx.fill(ribbon(rv, a, b, i => hw[i] * .7, i => -hw[i] * .7));
+      const deep = ribbon(rv, a, b, i => hw[i] * .36 + Math.sin(i * .21 + ri) * hw[i] * .14, i => -hw[i] * .3 + Math.sin(i * .21 + ri) * hw[i] * .14);
+      ctx.fillStyle = 'rgba(16,64,108,.3)'; ctx.fill(deep); ctx.fillStyle = tonePat(ctx, 'rgba(8,30,60,.35)', 6); ctx.fill(deep);
+      if (G && b >= G.i0 && a <= G.i1) { const ga = Math.max(a, G.i0), gb = Math.min(b, G.i1); ctx.fillStyle = 'rgba(10,30,50,.28)'; ctx.fill(ribbon(rv, ga, gb, i => hw[i], i => hw[i] * (1 - Math.min(1, gW(i) / 270) * .75))); ctx.fillStyle = tonePat(ctx, 'rgba(0,10,30,.4)', 6); ctx.fill(ribbon(rv, ga, gb, i => hw[i], i => hw[i] * (1 - Math.min(1, gW(i) / 270) * .75))); }
+      if (G && b >= G.i0 && a <= G.i1) drawGorgeFalls(ctx, rv, Math.max(a, G.i0), Math.min(b, G.i1));
+      ctx.save(); ctx.strokeStyle = 'rgba(246,252,255,.75)'; ctx.lineWidth = 3; ctx.setLineDash([40, 150]); ctx.stroke(edge(rv, a, b, i => hw[i] * .55));
+      ctx.lineDashOffset = 80; ctx.setLineDash([26, 190]); ctx.stroke(edge(rv, a, b, i => -hw[i] * .5)); ctx.restore();
+      ctx.strokeStyle = INK; ctx.lineWidth = 4.5; ctx.stroke(edge(rv, a, b, i => hw[i])); ctx.stroke(edge(rv, a, b, i => -hw[i]));
+      ctx.strokeStyle = 'rgba(250,255,255,.8)'; ctx.lineWidth = 2; ctx.stroke(edge(rv, a, b, i => hw[i] - 7)); ctx.stroke(edge(rv, a, b, i => -hw[i] + 7));
+    }
+    // sand bars, rocks and rapids near the view
+    for (const bit of riverBits) {
+      if (bit.ri !== ri) continue;
+      const i = bit.i, [x, y] = rv.pts[i];
+      if (x < bounds.x - 300 || x > bounds.x + bounds.w + 300 || y < bounds.y - 300 || y > bounds.y + bounds.h + 300) continue;
+      const [nx, ny] = rv.nrm[i], ang = Math.atan2(-ny, -nx);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      // local frame: x across the river (+ = left bank), y downstream
+      if (bit.t === 'bar') {
+        const cx = -bit.side * hw[i] * .62;
+        ctx.beginPath(); ctx.ellipse(cx, 0, hw[i] * .34, bit.len / 2, 0, 0, TAU); ctx.fillStyle = '#e6d39c'; ctx.fill(); ink(ctx, 2.4);
+        ctx.fillStyle = tonePat(ctx, 'rgba(120,90,40,.35)', 5); ctx.beginPath(); ctx.ellipse(cx + hw[i] * .1, bit.len * .12, hw[i] * .22, bit.len * .3, 0, 0, TAU); ctx.fill();
+        for (let k = 0; k < 3; k++) fell(ctx, cx + (hash2(i, k, 7) - .5) * hw[i] * .3, (hash2(i, k, 8) - .5) * bit.len * .6, 5, 3, '#a39c8a');
+      } else if (bit.t === 'rocks') {
+        for (let k = 0; k < 3; k++) { const rx = -bit.side * hw[i] * (.45 + hash2(i, k, 9) * .4), ry = (hash2(i, k, 10) - .5) * 160, r = 12 + hash2(i, k, 11) * 14;
+          fell(ctx, rx, ry + r * .5, r * 1.6, r * .5, 'rgba(255,255,255,.75)'); fell(ctx, rx, ry, r, r * .7, '#8f8878'); ctx.beginPath(); ctx.ellipse(rx, ry, r, r * .7, 0, 0, TAU); ink(ctx, 2); fell(ctx, rx - r * .3, ry - r * .3, r * .35, r * .2, '#cfc8b6'); }
+      } else {
+        for (let k = 0; k < 9; k++) { const rx = (hash2(i, k, 12) - .5) * hw[i] * 1.7, ry = (hash2(i, k, 13) - .5) * 200, r = 10 + hash2(i, k, 14) * 16;
+          fell(ctx, rx, ry, r + 2, r * .45 + 2, 'rgba(30,50,70,.45)'); fell(ctx, rx, ry, r, r * .45, '#ffffff'); }
+        ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5; ctx.beginPath();
+        for (let k = 0; k < 6; k++) { const rx = (k / 5 - .5) * hw[i] * 1.5, ry = -90 + hash2(i, k, 15) * 40; ctx.moveTo(rx - 14, ry); ctx.quadraticCurveTo(rx, ry - 10, rx + 14, ry); } ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  // Cliff walls of the gorge, drawn on the ground on both sides of the water (west face lit, east face in shade).
+  function drawGorgeWalls(ctx, rv, a, b) {
+    const hw = rv.hw, W = gorge.W;
+    for (const side of [1, -1]) {
+      const jag = i => (hash2(i, side, 71) - .5) * 36 + 10 * Math.sin(i * 1.3 + side);
+      const inner = i => side * hw[i], outer = i => side * Math.max(hw[i], hw[i] + W[i] + jag(i) * Math.min(1, W[i] / 120));
+      const wall = ribbon(rv, a, b, outer, inner);
+      ctx.fillStyle = side > 0 ? '#ad9774' : '#7c6a52'; ctx.fill(wall);
+      ctx.save(); ctx.clip(wall);
+      // a lit ledge band, layered strata that follow the river's curve, and fall lines down the face
+      ctx.fillStyle = side > 0 ? '#c6b08a' : '#8d7a5e'; ctx.fill(ribbon(rv, a, b, i => side * (hw[i] + W[i] * .5), i => side * (hw[i] + W[i] * .74)));
+      ctx.fillStyle = side > 0 ? '#d4c09a' : '#9a876a'; ctx.fill(ribbon(rv, a, b, i => side * (hw[i] + W[i] * .86), i => side * (hw[i] + W[i] * .96)));
+      ctx.strokeStyle = 'rgba(43,30,23,.4)'; ctx.lineWidth = 1.3; ctx.beginPath();
+      for (let i = a; i <= b; i++) {
+        const [x, y] = rv.pts[i], [nx, ny] = rv.nrm[i];
+        for (let k = 0; k < 2; k++) { const f0 = .08 + hash2(i, k + side * 3, 72) * .5, f1 = f0 + .12 + hash2(i, k, 73) * .2, o0 = side * (hw[i] + W[i] * f0), o1 = side * (hw[i] + W[i] * f1); ctx.moveTo(x + nx * o0 + ny * k * 20, y + ny * o0 - nx * k * 20); ctx.lineTo(x + nx * o1 + ny * k * 20, y + ny * o1 - nx * k * 20); }
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(30,20,12,.25)'; ctx.fill(ribbon(rv, a, b, i => side * (hw[i] + W[i] * .16), inner));
+      for (const f of [.18, .42, .66, .84]) { ctx.strokeStyle = 'rgba(43,30,23,.5)'; ctx.lineWidth = f === .42 || f === .66 ? 2.4 : 1.6; ctx.stroke(edge(rv, a, b, i => side * (hw[i] + W[i] * f + 6 * Math.sin(i * .9 + f * 10)))); }
+      if (side < 0) { ctx.fillStyle = tonePat(ctx, 'rgba(30,20,12,.45)', 6); ctx.fill(wall); }
+      else { ctx.fillStyle = tonePat(ctx, 'rgba(30,20,12,.35)', 6); ctx.fill(ribbon(rv, a, b, i => side * (hw[i] + W[i] * .2), inner)); }
+      // ink cracks running down the face
+      ctx.strokeStyle = 'rgba(43,30,23,.75)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = a; i <= b; i += 2) {
+        if (hash2(i, side, 51) > .55 || W[i] < 60) continue;
+        const [x, y] = rv.pts[i], [nx, ny] = rv.nrm[i], o0 = side * (hw[i] + W[i] * (.55 + hash2(i, side, 52) * .35)), o1 = side * (hw[i] + W[i] * (.12 + hash2(i, side, 53) * .2)), j = (hash2(i, side, 54) - .5) * 30;
+        ctx.moveTo(x + nx * o0, y + ny * o0); ctx.lineTo(x + nx * (o0 + o1) / 2 + j * ny, y + ny * (o0 + o1) / 2 - j * nx); ctx.lineTo(x + nx * o1, y + ny * o1);
+      }
+      ctx.stroke();
+      ctx.restore();
+      // mossy rim, inked
+      ctx.strokeStyle = '#5f9440'; ctx.lineWidth = 26; ctx.stroke(edge(rv, a, b, i => side * (hw[i] + W[i] - 4)));
+      ctx.strokeStyle = '#86bb54'; ctx.lineWidth = 10; ctx.stroke(edge(rv, a, b, i => side * (hw[i] + W[i] + 2)));
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.4; ctx.stroke(edge(rv, a, b, i => side * (hw[i] + W[i] - 16)));
+      ctx.lineWidth = 2; ctx.stroke(edge(rv, a, b, i => side * (hw[i] + W[i] + 9)));
+    }
+  }
+  // The falls: a rock step across the whole gorge and a white curtain over the water (drawn after the water).
+  function drawGorgeFalls(ctx, rv, a, b) {
+    for (const f of falls) {
+      if (f.big || f.x < Math.min(rv.pts[a][0], rv.pts[b][0]) - 600 || f.x > Math.max(rv.pts[a][0], rv.pts[b][0]) + 600 || f.y < Math.min(rv.pts[a][1], rv.pts[b][1]) - 200 || f.y > Math.max(rv.pts[a][1], rv.pts[b][1]) + 200) continue;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      const X = f.hw + f.W;
+      ctx.fillStyle = '#9d927e'; ctx.fillRect(-X, -30, X * 2, 30);
+      ctx.fillStyle = tonePat(ctx, 'rgba(30,20,12,.35)', 5); ctx.fillRect(-X, -12, X * 2, 12);
+      ctx.beginPath(); ctx.rect(-X, -30, X * 2, 30); ink(ctx, 2.4);
+      for (let x = -X + 16; x < X; x += 34) { const r = 12 + hash2(x | 0, 3, 61) * 10; fell(ctx, x, -30, r, r * .55, '#b3a890'); ctx.beginPath(); ctx.ellipse(x, -30, r, r * .55, 0, 0, TAU); ink(ctx, 1.6); }
+      ctx.fillStyle = '#e2f5fc'; ctx.fillRect(-f.hw, -14, f.hw * 2, f.len);
+      ctx.fillStyle = '#9fd3ea'; for (let x = -f.hw + 6; x < f.hw; x += 13) ctx.fillRect(x, -8, 5, f.len - 16 + hash2(x | 0, 1, 62) * 12);
+      ctx.strokeStyle = 'rgba(43,30,23,.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (let x = -f.hw + 10; x < f.hw; x += 21) { ctx.moveTo(x, -8); ctx.lineTo(x + 1, f.len * (.5 + hash2(x | 0, 2, 62) * .4)); } ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-f.hw, -14); ctx.lineTo(-f.hw, f.len - 10); ctx.moveTo(f.hw, -14); ctx.lineTo(f.hw, f.len - 10); ink(ctx, 2.4);
+      for (let k = 0; k < 14; k++) { const x = (hash2(k, 4, 63) - .5) * f.hw * 2, y = f.len - 6 + hash2(k, 5, 63) * 18, r = 10 + hash2(k, 6, 63) * 14; fell(ctx, x, y, r + 2, r * .55 + 2, 'rgba(43,30,23,.45)'); fell(ctx, x, y, r, r * .55, '#ffffff'); }
+      ctx.restore();
+    }
+  }
   function riverPath(rv, b, m) {
     const p = new Path2D(); let on = false, any = false;
     for (let i = 0; i < rv.pts.length; i++) {
@@ -1776,19 +1972,7 @@
       ctx.strokeStyle = '#f6f1e0'; ctx.lineWidth = 34; ctx.stroke(b.path);
       ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.stroke(b.path);
     }
-    for (const rv of rivers) {
-      if (!boxHit(rv.box, bounds)) continue;
-      const p = riverPath(rv, bounds, rv.w + 120);
-      if (!p) continue;
-      ctx.strokeStyle = '#cdb787'; ctx.lineWidth = rv.w + 80; ctx.stroke(p);
-      ctx.strokeStyle = 'rgba(110,86,52,.55)'; ctx.lineWidth = rv.w + 26; ctx.stroke(p);
-      ctx.strokeStyle = INK; ctx.lineWidth = rv.w + 10; ctx.stroke(p);
-      ctx.strokeStyle = A.river; ctx.lineWidth = rv.w; ctx.stroke(p);
-      ctx.strokeStyle = 'rgba(160,220,240,.35)'; ctx.lineWidth = rv.w * .82; ctx.stroke(p);
-      ctx.strokeStyle = A.river; ctx.lineWidth = rv.w * .6; ctx.stroke(p);
-      ctx.save(); ctx.setLineDash([46, 170]); ctx.strokeStyle = 'rgba(246,252,255,.7)'; ctx.lineWidth = 5; ctx.stroke(p);
-      ctx.setLineDash([22, 210]); ctx.lineDashOffset = 90; ctx.translate(rv.w * .22, 0); ctx.lineWidth = 3.5; ctx.stroke(p); ctx.restore();
-    }
+    rivers.forEach((rv, ri) => { if (boxHit(rv.box, bounds)) drawRiver(ctx, rv, ri, bounds); });
     for (const [b, cv] of wet) {
       ctx.fillStyle = A[b.pat];
       if (cv === 'all') { ctx.fillRect(x, y, w, h); continue; }
@@ -1824,12 +2008,26 @@
     drawBattlefield(ctx, bounds);
     const near = (s, px, py) => px - s.ax < x + w && px - s.ax + s.cv.width > x && py - s.ay < y + h && py - s.ay + s.cv.height > y;
     for (const [s, px, py] of decals) if (near(s, px, py)) ctx.drawImage(s.cv, Math.round(px - s.ax), Math.round(py - s.ay));
+    // ground details on a 170px grid: ink grass tufts, flowers, pebbles; worn earth at the road edges
+    {
+      const D = 170, dx0 = Math.floor((x - 40) / D), dx1 = Math.floor((x + w + 40) / D), dy0 = Math.floor((y - 30) / D), dy1 = Math.floor((y + h + 40) / D);
+      for (let gy = dy0; gy <= dy1; gy++) for (let gx = dx0; gx <= dx1; gx++) {
+        const r = hash2(gx, gy, 61); if (r > .6) continue;
+        const px = gx * D + hash2(gx, gy, 62) * D, py = gy * D + hash2(gx, gy, 63) * D;
+        if (inHole(px, py) || inGorge(px, py)) continue;
+        const road = nearRoad(px, py, 150);
+        if (road && nearRoad(px, py, 96)) continue;
+        const bm = biomeAt(px, py); if (bm !== 'grass' && bm !== 'forest' && bm !== 'hills' && bm !== 'flowers') continue;
+        const k = hash2(gx, gy, 64), sp = road && r < .3 ? A.wear[Math.floor(k * 2)] : r < .34 ? A.tufts[Math.floor(k * 4)] : r < .46 ? A.flowerS[Math.floor(k * 3)] : r < .54 ? A.pebbles[Math.floor(k * 2)] : r < .57 ? A.wear[Math.floor(k * 2)] : null;
+        if (sp) ctx.drawImage(sp.cv, Math.round(px - sp.ax), Math.round(py - sp.ay));
+      }
+    }
     // scattered trees, rocks and props on a 300px grid, plus the big landmarks, back to front
     const G = 300, gx0 = Math.floor((x - 160) / G), gx1 = Math.floor((x + w + 160) / G), gy0 = Math.floor((y - 40) / G), gy1 = Math.floor((y + h + 360) / G);
     const items = [];
     for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
       const roll = hash2(gx, gy, 9), px = gx * G + hash2(gx, gy, 2) * G, py = gy * G + hash2(gx, gy, 3) * G;
-      if (px < 0 || py < 0 || px > layout.world.w || py > layout.world.h || inHole(px, py) || nearRoad(px, py, 130)) continue;
+      if (px < 0 || py < 0 || px > layout.world.w || py > layout.world.h || inHole(px, py) || nearRoad(px, py, 130) || inGorge(px, py)) continue;
       const biome = biomeAt(px, py), k = hash2(gx, gy, 5), pick = arr => arr[Math.floor(k * arr.length)];
       let s = null;
       // tree clumps: some 1200px patches of open land grow dense groves
@@ -1838,7 +2036,7 @@
         // four sub-cells of 150px each, so canopies overlap into a real wood
         for (let q = 0; q < 4; q++) {
           const qx = gx * G + (q & 1) * 150 + hash2(gx, gy, 12 + q) * 150, qy = gy * G + (q >> 1) * 150 + hash2(gx, gy, 20 + q) * 150, k2 = hash2(gx, gy, 30 + q);
-          if (hash2(gx, gy, 40 + q) > (clump ? .78 : .9) || inHole(qx, qy) || nearRoad(qx, qy, 120) || (q && biomeAt(qx, qy) !== biome)) continue;
+          if (hash2(gx, gy, 40 + q) > (clump ? .78 : .9) || inHole(qx, qy) || nearRoad(qx, qy, 120) || inGorge(qx, qy) || (q && biomeAt(qx, qy) !== biome)) continue;
           items.push([k2 < .12 ? pick(A.bushes) : biome === 'forest' && k2 > .8 ? A.pines[Math.floor(k2 * 7) % 3] : A.trees[Math.floor(k2 * A.trees.length)], qx, qy]);
         }
       }
@@ -1895,16 +2093,17 @@
     if (!ready) return;
     // waterfalls: white dashes pouring down; toad oil bubbling
     for (const f of falls) {
-      if (f.x1 < view.x || f.x0 > view.x + view.w || f.y1 + 60 < view.y || f.y0 > view.y + view.h) continue;
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = f.big ? 3 : 2.4; ctx.lineCap = 'round'; ctx.beginPath();
-      const H = f.y1 - f.y0, n = f.big ? 16 : 12;
+      if (f.x + 600 < view.x || f.x - 600 > view.x + view.w || f.y + f.len + 300 < view.y || f.y - 300 > view.y + view.h) continue;
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = f.big ? 3 : 2.6; ctx.lineCap = 'round'; ctx.beginPath();
+      const n = Math.max(8, Math.round(f.hw / 9));
       for (let i = 0; i < n; i++) {
-        const x = f.x0 + 6 + (i + .5) / n * (f.x1 - f.x0 - 12), t = (time * (f.big ? .9 : 1.6) + hash2(i, 3, 17)) % 1, y = f.y0 + t * H, L = f.big ? 46 : 18;
-        ctx.moveTo(x, y); ctx.lineTo(x, Math.min(f.y1, y + L));
+        const x = -f.hw + 6 + (i + .5) / n * (f.hw * 2 - 12), t = (time * (f.big ? .9 : 1.6) + hash2(i, 3, 17)) % 1, y = t * f.len, L = f.big ? 46 : 22;
+        ctx.moveTo(x, y); ctx.lineTo(x, Math.min(f.len, y + L));
       }
       ctx.stroke();
-      for (let i = 0; i < 6; i++) { const t = (time * .8 + i / 6) % 1, x = f.x0 + hash2(i, 5, 17) * (f.x1 - f.x0); ctx.globalAlpha = 1 - t; fell(ctx, x, f.y1 + 6 + t * 10, 8 + t * 14, 4 + t * 6, '#ffffff'); }
-      ctx.globalAlpha = 1;
+      for (let i = 0; i < 8; i++) { const t = (time * .8 + i / 8) % 1, x = (hash2(i, 5, 17) - .5) * f.hw * 2; ctx.globalAlpha = 1 - t; fell(ctx, x, f.len + 6 + t * 12, 8 + t * 14, 4 + t * 6, '#ffffff'); }
+      ctx.globalAlpha = 1; ctx.restore();
     }
     if (oilSpring.x && Math.abs(oilSpring.x - (view.x + view.w / 2)) < view.w / 2 + 200 && Math.abs(oilSpring.y - (view.y + view.h / 2)) < view.h / 2 + 120) {
       for (let i = 0; i < 7; i++) {
@@ -1943,7 +2142,7 @@
         const [x0, y0] = rv.pts[i];
         if (x0 < view.x - 100 || x0 > view.x + view.w + 100 || y0 < view.y - 100 || y0 > view.y + view.h + 100) continue;
         const t = (time * .9 + hash2(i, 4, 6)) % 1, a = rv.pts[i], b = rv.pts[i + 2];
-        const off = (hash2(i, 5, 6) - .5) * rv.w * .6, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * off, ny = dx / d * off;
+        const off = (hash2(i, 5, 6) - .5) * rv.hw[i] * 1.2, dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, nx = -dy / d * off, ny = dx / d * off;
         const sx = a[0] + dx * t + nx, sy = a[1] + dy * t + ny;
         if (inOpenWater(sx, sy)) continue;
         ctx.moveTo(sx, sy); ctx.lineTo(sx + dx / d * 26, sy + dy / d * 26);
@@ -2005,7 +2204,7 @@
     for (const b of bridges) { ctx.fillStyle = '#c4442e'; if (b.h) ctx.fillRect(b.x0, b.y - 130, b.x1 - b.x0, 260); else ctx.fillRect(b.x - 130, b.y0, 260, b.y1 - b.y0); }
     ctx.fillStyle = '#8c7354'; ctx.fill(bfPath);
     // round 3 marks: the gorge walls, the Akatsuki rock, the Iron pass crevasse, the Myōboku falls and oil spring
-    ctx.fillStyle = '#8f846e'; for (const [s, px, py] of landmarks) if (px > 20000 && px < 23500 && py > 17000 && py < 18900) ctx.fillRect(px - 200, py - 260, 400, 260);
+    { const rv = rivers[0]; ctx.beginPath(); for (let i = gorge.i0; i <= gorge.i1; i++) i === gorge.i0 ? ctx.moveTo(...rv.pts[i]) : ctx.lineTo(...rv.pts[i]); ctx.strokeStyle = '#8f846e'; ctx.lineWidth = 900; ctx.stroke(); }
     ctx.fillStyle = '#7d523c'; ctx.beginPath(); ctx.ellipse(30500, 2400, 460, 330, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8382a'; ctx.beginPath(); ctx.arc(30480, 2570, 120, 0, TAU); ctx.fill();
     ctx.fillStyle = '#2a3340'; ctx.fillRect(34900, 8230, 2600, 140); ctx.fillStyle = '#a8794c'; ctx.fillRect(36110, 8150, 180, 300);
     ctx.fillStyle = '#e8f6fc'; ctx.fillRect(3380, 28200, 240, 420); ctx.fillStyle = '#e8a83c'; ctx.beginPath(); ctx.ellipse(7000, 28800, 260, 150, 0, 0, TAU); ctx.fill();
@@ -2029,7 +2228,7 @@
     if (!ready) init();
     for (const b of ISLANDS) if (inBiome(b, x, y)) return b.name;
     if (inBiome(WATER[2], x, y)) return WATER[2].name;
-    for (let i = 0; i < rivers.length; i++) if (nearRiver(x, y, 80)) { for (const [ri, k] of riverGrid.get(Math.floor(x / RG) * 4096 + Math.floor(y / RG)) || []) { const a = rivers[ri].pts[k - 1], b = rivers[ri].pts[k]; if (segDist(x, y, a[0], a[1], b[0], b[1]) < rivers[ri].w / 2 + 80) return RIVERS[ri].name; } }
+    for (let i = 0; i < rivers.length; i++) if (nearRiver(x, y, 80)) { for (const [ri, k] of riverGrid.get(Math.floor(x / RG) * 4096 + Math.floor(y / RG)) || []) { const a = rivers[ri].pts[k - 1], b = rivers[ri].pts[k]; if (segDist(x, y, a[0], a[1], b[0], b[1]) < Math.max(rivers[ri].hw[k - 1], rivers[ri].hw[k]) + 80) return RIVERS[ri].name; } }
     // the sea near Uzushio is its own water; the rest is the Land of Water
     if (inBiome(WATER[1], x, y) && !inBiome(WATER[0], x, y)) return WATER[1].name;
     for (let i = LAND.length - 1; i >= 0; i--) if (inBiome(LAND[i], x, y)) return LAND[i].name;

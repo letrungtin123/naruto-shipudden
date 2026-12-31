@@ -1610,6 +1610,11 @@
       tCone(ctx, f.x, f.y, f.a, f.reach, f.half, p * .6, '255,100,70', time);
     }
     if (lvl <= 0) return;
+    if (window.SusanooArt) {
+      // the shared Susanoo body (susanoo-art.js); arms, Yata mirror and Totsuka come in susO
+      window.SusanooArt.draw(ctx, z.x, z.y, 1.25, { color: 'red', stage: 'armored', facing: fc, time, form: lvl, arms: false, pauldrons: false, layer: 'back' });
+      return;
+    }
     const A = lvl, grow = easeOut(lvl), hy = -238;
     ctx.save(); ctx.translate(z.x, z.y); ctx.scale(fc * 1.25, 1.25);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -1745,6 +1750,19 @@
     const hx = z.x + ca * 76, hy = z.y - 140 + sa * 30;
     const S = 1.25, rise = (1 - easeOut(lvl)) * 30;
     const lx = (hx - z.x) / (S * fc), ly = (hy - z.y) / S - rise;
+    const SA = window.SusanooArt;
+    if (SA) {
+      ctx.save();
+      // far arm raising the Yata mirror, near arm gripping the Totsuka blade's hilt (hand = beam origin)
+      const ak = Math.min(1, Math.max(0, (easeOut(lvl) - .35) / .5)), sh = SA.SHOULDER, ry = (1 - easeOut(lvl)) * 40 * S;
+      const sLx = z.x - fc * sh.x * S, sRx = z.x + fc * sh.x * S, sY = z.y + sh.y * S + ry;
+      const mx = z.x - fc * 96 * S, my = z.y - 120 * S + ry + Math.sin(time * 2) * 3;
+      SA.arm(ctx, sLx, sY, mx, my, S, { color: 'red', pose: 'open', alpha: ak, side: -fc, handAng: -Math.PI / 2 - fc * .3 });
+      SA.shield(ctx, mx - fc * 8 * S, my - 8 * S, S * .9, { color: 'red', alpha: ak * .95 });
+      SA.arm(ctx, sRx, sY, hx, hy + ry, S, { color: 'red', pose: 'fist', alpha: ak, side: fc, handAng: Math.atan2(sa * .6, ca) });
+      SA.pauldron(ctx, sLx, sY, S, -fc, { color: 'red', alpha: ak });
+      SA.pauldron(ctx, sRx, sY, S, fc, { color: 'red', alpha: ak });
+    } else {
     ctx.save(); ctx.translate(z.x, z.y); ctx.scale(fc * S, S); ctx.translate(0, rise);
     ctx.globalAlpha = lvl; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     // far arm raising the Yata mirror
@@ -1770,6 +1788,7 @@
     susArm(ctx, 78, -180, ex, ey, lx, ly, 24);
     const ga = Math.atan2(sa * fc, Math.abs(ca)) ;
     k.hand(ctx, lx - Math.cos(ga) * 20, ly - Math.sin(ga) * 20, 30, ga, { pose: 'fist', fill: 'rgba(240,96,70,.95)', ink: 'rgba(84,6,6,1)', lite: 'rgba(255,220,190,.6)', shade: 'rgba(120,10,10,.4)', lw: 2.4 });
+    }
     ctx.restore();
     let ext = 0, ba = 0;
     const t = f.age - f.w;

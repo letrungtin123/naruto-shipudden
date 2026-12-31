@@ -232,6 +232,7 @@
   }
   function sode(ctx, x, fy, f, s, side, a) {
     if (!(a > .01)) return;
+    if (SA()) { SA().pauldron(ctx, x + f * side * SH_X * s, fy - SH_Y * s, s, f * side, { color: 'purple', alpha: a }); return; }
     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, fy); ctx.scale(f * s, s); blit(ctx, sodeSprite(side), BOX, BOY, BW, BH); ctx.restore();
   }
   // Wings of the Perfect form (ultimate only), facing right, same canvas convention but wider.
@@ -704,10 +705,16 @@
     ctx.restore();
   }
   let NOW = 0;
+  const SA = () => window.SusanooArt;   // shared Susanoo painter (susanoo-art.js)
   // A big armoured chakra arm from shoulder (sx,sy) to hand (hx,hy); bend pushes the elbow sideways.
   // Cel-shaded muscle, a plated vambrace and a jointed fist (VFXKit.hand), flames licking off it.
   function limb(ctx, sx, sy, hx, hy, bend, w, a, fist) {
     if (!(a > .01)) return;
+    if (SA()) {
+      const s = w / 37, r = SA().arm(ctx, sx, sy, hx, hy, s, { color: 'purple', stage: 'armored', pose: fist ? 'fist' : 'open', alpha: a, bend: bend > 0 ? 1 : bend < 0 ? -1 : 0, hand: fist !== 'late' });
+      if (fist === 'late') { LATE.x = hx; LATE.y = hy; LATE.w = s; LATE.an = r ? r.ha : 0; LATE.a = a; }
+      return;
+    }
     const k = K();
     const dx = hx - sx, dy = hy - sy, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
     const ex = (sx + hx) / 2 + nx * bend, ey = (sy + hy) / 2 + ny * bend;
@@ -756,6 +763,7 @@
   // The jointed chakra fist at the end of the last limb (drawn after a held sword so it grips the hilt).
   function lateFist(ctx) {
     if (!(LATE.a > .01)) return;
+    if (SA()) { SA().hand(ctx, LATE.x, LATE.y, LATE.an, LATE.w, { color: 'purple', alpha: LATE.a }); LATE.a = 0; return; }
     ctx.globalAlpha = LATE.a;
     K().hand(ctx, LATE.x, LATE.y, LATE.w * .95, LATE.an,
       { pose: 'fist', fill: SUC.body, ink: SUC.ink, lite: 'rgba(232,214,255,.75)', shade: 'rgba(48,14,120,.55)', nail: SUC.lite, lw: 2.6, flip: Math.cos(LATE.an) < 0 });
@@ -765,6 +773,8 @@
   // or Kagutsuchi's pitch-black one wreathed in black flame. Hand at (hx, hy), blade along ang.
   function sword(ctx, hx, hy, ang, len, w, a, black, time) {
     if (!(a > .01)) return;
+    if (SA()) SA().sword(ctx, hx, hy, ang, len, w / 15, { color: 'purple', alpha: a, black });
+    else {
     ctx.save(); ctx.translate(hx, hy); ctx.rotate(ang);
     const blade = (ww, ll, off = 0) => {
       ctx.beginPath(); ctx.moveTo(10 + off, -ww * .5); ctx.quadraticCurveTo(ll * .6, -ww * .62, ll * .88, -ww * .42); ctx.lineTo(ll, -ww * .05);
@@ -802,6 +812,7 @@
     ctx.stroke();
     ctx.restore();
     ctx.globalAlpha = 1;
+    }
     if (black) {
       // black flames streaming off the edge
       const tick = Math.floor(time * 12), ca = Math.cos(ang), sa = Math.sin(ang);
@@ -1113,9 +1124,12 @@
       const k = K(), t = fx.age / fx.dur, fy = fx.y + 3;
       ctx.save();
       ctx.globalAlpha = .7 * (1 - t);
+      if (SA()) { ctx.restore(); SA().draw(ctx, fx.x, fy - t * 30, 1 + t * .12, { color: 'purple', stage: 'armored', facing: fx.f, time, alpha: .8 * (1 - t), arms: false, pauldrons: false, flames: false, layer: 'back' }); }
+      else {
       ctx.translate(fx.x, fy - t * 30); ctx.scale(fx.f * (1 + t * .12), 1 + t * .12);
       blit(ctx, bodySprite(), BOX, BOY, BW, BH);
       ctx.restore();
+      }
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       k.glow(ctx, fx.x, fy - 140, 170, '150,70,255', .5 * (1 - t));
@@ -1431,6 +1445,20 @@
     const flick = .85 + .15 * Math.sin(time * 13) * Math.sin(time * 7.3);
     const bow = A && isBow(A.k) ? A : null;
     ctx.save();
+    if (!front && SA()) {
+      // the shared Susanoo body (susanoo-art.js): translucent armoured chakra warrior rising out of flame
+      const hot = A && A.k === 'amaterasu' && A.t < AMA_REL + .1;
+      SA().draw(ctx, x, fy, s, { color: 'purple', stage: 'armored', facing: f, time, form: fa / 1.1, arms: false, pauldrons: false, layer: 'back',
+        wings: ult > .01 ? ult : false, flameScale: 1 + ult * .4, eyeFlare: hot ? 1 : 0, eyeRGB: '255,40,70' });
+      const kb = easeOut((fa - .3) / .8);
+      if (!bow && kb > .2) {
+        offPose(x, fy, f, s, A, time);
+        limb(ctx, x - f * SH_X * s, fy - SH_Y * s, OFF.hx, OFF.hy, f * 26 * s, 37 * s, kb, true);
+      }
+      if (!bow) sode(ctx, x, fy, f, s, -1, kb);
+      ctx.restore();
+      return;
+    }
     if (!front) {
       // dark underlay + violet bloom so the giant reads on bright sand
       ctx.globalCompositeOperation = 'lighter';
@@ -1493,10 +1521,13 @@
     }
     // ---- front layer: front ribs round Naruto, the sword arm, the bow
     const kb = easeOut((fa - .3) / .8);
+    if (SA()) SA().draw(ctx, x, fy, s, { color: 'purple', stage: 'armored', facing: f, time, form: fa / 1.1, layer: 'front' });
+    else {
     ctx.save(); ctx.translate(x, fy); ctx.scale(f * s, s);
     ctx.globalAlpha = .5 * flick * easeOut(fa / .55);
     blit(ctx, ribSprite(true), BOX, BOY, BW, BH);
     ctx.restore();
+    }
     ctx.globalAlpha = 1;
     if (bow) {
       const rel = REL[bow.k], dk = bow.t < rel ? easeOut(bow.t / (rel * .85)) : 0;
@@ -1508,7 +1539,7 @@
       limb(ctx, x + f * SH_X * s, fy - SH_Y * s, P.hx, P.hy, -f * 22 * s, 38 * s, kb, 'late');
       sword(ctx, P.hx, P.hy, P.ba, 210 * s, 15 * s, kb, black, time);
       lateFist(ctx);
-      sode(ctx, x, fy, f, s, 1, .95 * kb);
+      sode(ctx, x, fy, f, s, 1, kb);
       if (A && (A.k === 'slash' || A.k === 'kaguken') && A.t > .1 && A.t < .3) {
         ctx.globalCompositeOperation = 'lighter';
         const ca = Math.cos(P.ba), sa = Math.sin(P.ba);
@@ -1519,7 +1550,7 @@
     // embers drifting up off the giant
     ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = '#e2ccff';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < (SA() ? 0 : 12); i++) {
       const ph = (time * .55 + i / 12) % 1, px = x + (hash(i * 3.3) - .5) * 190 * s + Math.sin(i * 5.1 + time * 1.4) * 10, py = fy - 20 - ph * 260 * s;
       ctx.globalAlpha = (1 - ph) * .85 * lvl; ctx.fillRect(px - 1.4, py - 1.4, 2.8, 2.8);
     }
@@ -1549,7 +1580,7 @@
     const black = A.k === 'ult';
     // inked cel bow: ink rim, shadow body, lit inner edge, hot core line
     ctx.globalAlpha = a;
-    ctx.strokeStyle = black ? '#9a1a78' : SUC.ink; ctx.lineWidth = 22 * s + 5; ctx.stroke();
+    ctx.strokeStyle = black ? '#9a1a78' : SA() ? 'rgba(150,98,246,.35)' : SUC.ink; ctx.lineWidth = 22 * s + 5; ctx.stroke();
     ctx.strokeStyle = black ? '#0a000c' : SUC.shade; ctx.lineWidth = 16 * s; ctx.stroke();
     ctx.save(); ctx.translate(-2 * s, -3 * s); bowPath();
     ctx.strokeStyle = black ? '#3a0a34' : SUC.body; ctx.lineWidth = 9 * s; ctx.stroke();

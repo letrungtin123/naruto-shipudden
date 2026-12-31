@@ -883,10 +883,18 @@
       }
     });
   }
+  // Shared Susanoo painter (susanoo-art.js): colour per Uchiha, and its scale per unit of this file's s.
+  const SA_COL = { shisui: 'green', fugaku: 'orange', indra: { fill: '#7a6aff', glow: '120,104,255' } }, SA_K = 1.8;
+  function saKind(P) { for (const k in SUS) if (SUS[k] === P) return k; return 'indra'; }
   // Runtime Susanoo: flames at the waist, the cached body, eye glows. lvl 0..1, s = scale.
   function drawSus(ctx, kind, x, y, lvl, time, f, s = .72) {
     if (!(lvl > .02)) return null;
     const K = Kit(), P = SUS[kind], fy = y + 6 + (1 - lvl) * 70, flick = .82 + .18 * Math.sin(time * 13) * Math.sin(time * 7.3);
+    if (window.SusanooArt) {
+      window.SusanooArt.draw(ctx, x, y + 6, SA_K * s, { color: SA_COL[kind] || 'purple', stage: kind === 'indra' ? 'perfect' : 'armored', facing: f, time, form: lvl,
+        wings: kind === 'indra' ? lvl : false, arms: false, pauldrons: false, layer: 'back' });
+      return { fy, s };
+    }
     ctx.save();
     K.glow(ctx, x, y, 190 * s / .72, P.deep, .4 * lvl, false, .5);
     ctx.globalCompositeOperation = 'lighter';
@@ -912,6 +920,13 @@
     return { fy, s };
   }
   function susArm(ctx, P, sx, sy, hx, hy, s, lvl, bend = 0, fist = 0) {
+    const SA = window.SusanooArt;
+    if (SA) {
+      const kind = saKind(P), side = bend ? Math.sign(bend) : Math.sign(hx - sx) || 1, S = SA_K * s, st = kind === 'indra' ? 'perfect' : 'armored';
+      SA.arm(ctx, sx, sy + 14 * s, hx, hy, S, { color: SA_COL[kind], stage: st, pose: fist ? 'fist' : 'grab', alpha: lvl, side });
+      SA.pauldron(ctx, sx, sy + 14 * s, S, side, { color: SA_COL[kind], stage: st, alpha: lvl });
+      return;
+    }
     const ex = (sx + hx) / 2 + bend, ey = Math.min(sy, hy) + 10 * s;
     for (const [x0, y0, x1, y1, w] of [[sx, sy, ex, ey, 44], [ex, ey, hx, hy, 36]]) {
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);

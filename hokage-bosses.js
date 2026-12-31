@@ -2979,6 +2979,13 @@
     const u = fx.age - fx.boom;
     if (u > 0) { craterG(ctx, fx.tx, fx.ty, 300, .95 * (1 - win(fx.age, fx.dur - .6, fx.dur)), fx.seed); cracks(ctx, fx.tx, fx.ty, 560, easeOut(u * 3), fx.seed, 14, 5); }
     if (a <= .01) return;
+    if (window.SusanooArt) {
+      // the shared Susanoo (susanoo-art.js): Perfect form, right hand raised where the Kamui shuriken spin
+      const out = 1 - easeIn(win(fx.age, fx.dur - .9, fx.dur));
+      window.SusanooArt.draw(ctx, f.bx, f.by, 2.29, { color: 'cyan', stage: 'perfect', facing: f.facing, time, form: Math.min(1, fx.age / .8), alpha: out,
+        arms: { right: { x: f.hx, y: f.hy + 30, angle: -Math.PI / 2 - f.facing * .15, pose: 'grab' }, left: { pose: 'idle' } }, eyeFlare: .55, eyeRGB: '255,60,60' });
+      return;
+    }
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, f.bx, f.by - 360, 460, '60,140,255', .35 * a);
     ctx.globalCompositeOperation = 'source-over';

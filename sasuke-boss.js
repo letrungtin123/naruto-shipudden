@@ -1153,8 +1153,20 @@
       K.hand(ctx, hx - Math.cos(fa) * 40 * s, hy - Math.sin(fa) * 40 * s, 78 * s, fa, { pose: 'fist', bony: true, claw: true, fill: 'rgba(150,96,250,.95)', ink: 'rgba(22,2,50,.95)', lite: 'rgba(240,226,255,.6)', shade: 'rgba(30,0,70,.45)', clawColor: '#efe4ff', flip: side < 0, lw: 2.4 });
       ctx.globalAlpha = 1;
     };
+    const SA = window.SusanooArt;
+    if (SA) {
+      // shared Susanoo arms (susanoo-art.js) from the art's shoulder sockets, plates over the joints
+      const S = s * SA_K, shY = fy + SA.SHOULDER.y * S, shX = SA.SHOULDER.x * S, st = s < PS_SCALE * .9 ? 'half' : 'perfect', al = lvl * .95;
+      SA.arm(ctx, x + side * shX, shY, gx, gy, S, { color: 'purple', stage: st, pose: 'fist', alpha: al, side });
+      SA.arm(ctx, x - side * shX, shY, nx, ny, S, { color: 'purple', stage: st, pose: 'fist', alpha: al, side: -side });
+      if (st === 'perfect') {
+        SA.pauldron(ctx, x - side * shX, shY, S, -side, { color: 'purple', stage: st, alpha: al });
+        SA.pauldron(ctx, x + side * shX, shY, S, side, { color: 'purple', stage: st, alpha: al });
+      }
+    } else {
     arm(x + side * 108 * s, fy - 300 * s, gx, gy, side * 50 * s);
     arm(x - side * 108 * s, fy - 300 * s, nx, ny, -side * 26 * s);
+    }
     const t1x = gx + px * 230 * s - dx * 80 * s, t1y = gy + py * 230 * s - dy * 80 * s;
     const t2x = gx - px * 230 * s - dx * 80 * s, t2y = gy - py * 230 * s - dy * 80 * s;
     ctx.beginPath(); ctx.moveTo(t1x + dx * 26 * s + px * 8 * s, t1y + dy * 26 * s + py * 8 * s);
@@ -1162,7 +1174,7 @@
     ctx.quadraticCurveTo(gx + px * 140 * s + dx * 30 * s, gy + py * 140 * s + dy * 30 * s, gx, gy);
     ctx.quadraticCurveTo(gx - px * 140 * s + dx * 30 * s, gy - py * 140 * s + dy * 30 * s, t2x + dx * 4 * s, t2y + dy * 4 * s);
     ctx.quadraticCurveTo(t2x, t2y, t2x + dx * 26 * s - px * 8 * s, t2y + dy * 26 * s - py * 8 * s);
-    ctx.strokeStyle = `rgba(24,4,54,${.85 * lvl})`; ctx.lineWidth = 20 * s + 2; ctx.stroke();
+    ctx.strokeStyle = SA ? `rgba(150,98,246,${.35 * lvl})` : `rgba(24,4,54,${.85 * lvl})`; ctx.lineWidth = 20 * s + 2; ctx.stroke();
     ctx.strokeStyle = `rgba(150,80,250,${.9 * lvl})`; ctx.lineWidth = 14 * s + 1; ctx.stroke();
     ctx.strokeStyle = `rgba(250,238,255,${lvl})`; ctx.lineWidth = 2.6; ctx.stroke();
     ctx.strokeStyle = `rgba(235,215,255,${.9 * lvl})`; ctx.lineWidth = 2;
@@ -1174,8 +1186,13 @@
   }
   // Ribcage + head of the half-formed Susanoo behind him (arrow volley).
   const HALF_S = .62;
+  const SA_K = 1.76;   // susanoo-art.js units → this Susanoo's scale (Perfect eyes at -364)
   function halfSusanoo(ctx, x, y, lvl, time) {
     if (!(lvl > .02)) return;
+    if (window.SusanooArt) {
+      window.SusanooArt.draw(ctx, x, y + 3, PS_SCALE * HALF_S * SA_K, { color: 'purple', stage: 'half', time, form: lvl, arms: false, layer: 'back' });
+      return;
+    }
     const K = Kit(), flick = .8 + .2 * Math.sin(time * 13) * Math.sin(time * 7.3);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1347,6 +1364,10 @@
   function drawPerfect(ctx, x, y, facing, lvl, time) {
     if (!(lvl > .01)) return;
     const K = Kit(), s = PS_SCALE * (.85 + .15 * lvl), fy = y + 3 + (1 - lvl) * 60;
+    if (window.SusanooArt) {
+      window.SusanooArt.draw(ctx, x, y + 3, s * SA_K, { color: 'purple', stage: 'perfect', facing, time, form: lvl, wings: lvl, arms: false, pauldrons: false, layer: 'back' });
+      return;
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, x, fy - 220 * s, 320 * s, '110,40,240', .4 * lvl);
@@ -1660,6 +1681,11 @@
   function drawRibs(ctx, z, st, time, front) {
     const lvl = st.guardVis;
     if (!(lvl > .03)) return;
+    if (window.SusanooArt) {
+      // shared Susanoo ribcage (susanoo-art.js) round him while he guards
+      window.SusanooArt.draw(ctx, z.x, z.y + 3, .78, { color: 'purple', stage: 'ribs', time, alpha: lvl * (front ? .75 : 1), form: Math.min(1, lvl * 1.4), layer: front ? 'front' : 'back' });
+      return;
+    }
     const K = Kit(), flick = .8 + .2 * Math.sin(time * 13 + (front ? 1 : 0)) * Math.sin(time * 7.3);
     ctx.save();
     if (!front) {

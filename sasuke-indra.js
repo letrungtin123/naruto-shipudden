@@ -880,8 +880,18 @@
         { pose: 'fist', fill: SUC.body, ink: SUC.ink, lite: 'rgba(232,214,255,.75)', shade: 'rgba(48,14,120,.55)', nail: SUC.lite, lw: 2.6, flip: ux < 0 });
       ctx.restore();
     };
+    const SA = window.SusanooArt;
+    if (SA) {
+      // shared Susanoo arms (susanoo-art.js) from the art's shoulder sockets, plates over the joints
+      const S = s * SA_K, shY = fy + SA.SHOULDER.y * S, shX = SA.SHOULDER.x * S, al = lvl * .95;
+      SA.arm(ctx, x + side * shX, shY, gx, gy, S, { color: 'purple', stage: 'perfect', pose: 'fist', alpha: al, side });
+      SA.arm(ctx, x - side * shX, shY, nx, ny, S, { color: 'purple', stage: 'perfect', pose: 'fist', alpha: al, side: -side });
+      SA.pauldron(ctx, x - side * shX, shY, S, -side, { color: 'purple', stage: 'perfect', alpha: al });
+      SA.pauldron(ctx, x + side * shX, shY, S, side, { color: 'purple', stage: 'perfect', alpha: al });
+    } else {
     arm(x + side * 108 * s, fy - 300 * s, gx, gy, side * 50 * s);
     arm(x - side * 108 * s, fy - 300 * s, nx, ny, -side * 26 * s);
+    }
     // Recurved bow: limbs sweep back from the grip and curl forward at the tips.
     const t1x = gx + px * 230 * s - dx * 80 * s, t1y = gy + py * 230 * s - dy * 80 * s;
     const t2x = gx - px * 230 * s - dx * 80 * s, t2y = gy - py * 230 * s - dy * 80 * s;
@@ -894,7 +904,7 @@
     };
     bow();
     ctx.globalAlpha = lvl;
-    ctx.strokeStyle = SUC.ink; ctx.lineWidth = 20 * s + 5; ctx.stroke();
+    ctx.strokeStyle = window.SusanooArt ? 'rgba(150,98,246,.35)' : SUC.ink; ctx.lineWidth = 20 * s + 5; ctx.stroke();
     ctx.strokeStyle = SUC.shade; ctx.lineWidth = 14 * s; ctx.stroke();
     ctx.save(); ctx.translate(-2 * s, -3 * s); bow(); ctx.strokeStyle = SUC.body; ctx.lineWidth = 8 * s; ctx.stroke(); ctx.strokeStyle = SUC.lite; ctx.lineWidth = 3.5 * s; ctx.stroke(); ctx.restore();
     bow(); ctx.strokeStyle = SUC.hot; ctx.lineWidth = 1.6; ctx.stroke();
@@ -1363,9 +1373,16 @@
 
   // ------------------------------------------------------------------ ally drawing
   // Perfect Susanoo behind Sasuke (`k` scales it down for the half-formed Susanoo of the arrow volley).
+  const SA_K = 1.76;   // susanoo-art.js units → this Perfect Susanoo's scale (eyes at -364)
   function drawPerfect(ctx, al, time, lvl, kS = 1, alpha = .92) {
     const k = K(), s = PS_SCALE * kS * (.85 + .15 * lvl);
     const fy = al.y + 3 + (1 - lvl) * 60 * kS, facing = Math.cos(al.angle || 0) >= 0 ? 1 : -1;
+    if (window.SusanooArt) {
+      // the shared Susanoo body (arms come from bowRig while drawing the bow)
+      window.SusanooArt.draw(ctx, al.x, al.y + 3, s * SA_K, { color: 'purple', stage: kS < 1 ? 'half' : 'perfect', facing, time, form: lvl, alpha: Math.min(1, alpha / .92),
+        wings: kS >= 1 ? lvl : false, arms: false, pauldrons: false, layer: 'back' });
+      return;
+    }
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     k.glow(ctx, al.x, fy - 220 * s, 300 * s, '110,40,240', .35 * lvl);
@@ -1392,6 +1409,11 @@
   function drawRibs(ctx, al, time, front) {
     const lvl = al.aura;
     if (!(lvl > .03)) return;
+    if (window.SusanooArt) {
+      if (al.sus > .2 || al.half > .2) return;
+      window.SusanooArt.draw(ctx, al.x, al.y + 3, .6, { color: 'purple', stage: 'ribs', time, alpha: lvl * (front ? .7 : .9), layer: front ? 'front' : 'back', facing: Math.cos(al.angle || 0) >= 0 ? 1 : -1 });
+      return;
+    }
     const flick = .75 + .25 * Math.sin(time * 13 + (front ? 1 : 0)) * Math.sin(time * 7.3);
     ctx.save();
     ctx.globalAlpha = Math.min(1, lvl * flick * (front ? .55 : .7));

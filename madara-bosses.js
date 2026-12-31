@@ -532,8 +532,13 @@
 
   // Edo Madara's skeletal Susanoo, in local coords (origin at his feet, scaled up) so he stands inside the ribcage.
   const SUS_SCALE = 1.3;
+  const SA_S = .95;   // susanoo-art.js scale matching this skeletal Susanoo (skull over Madara's head)
   function drawSusanooBack(ctx, z, lvl, time) {
     const K = Kit(), a = lvl;
+    if (window.SusanooArt) {
+      window.SusanooArt.draw(ctx, z.x, z.y + 3, SA_S, { color: 'blue', stage: 'skeletal', time, form: lvl, arms: false, layer: 'back' });
+      return;
+    }
     ctx.save();
     ctx.translate(z.x, z.y + 3); ctx.scale(SUS_SCALE, SUS_SCALE);
     // blue chakra-flame mantle round his feet and back
@@ -584,6 +589,31 @@
     const a = lvl, slash = st.fx.find(f => f.kind === 'slash');
     const sd = slash ? slash.side : (Math.cos(st.aim) >= 0 ? 1 : -1);
     if (slash) drawSlashTrail(ctx, z.x, z.y - 60, slash, sd, 110, 300, '60,90,235', '215,228,255');
+    const SA = window.SusanooArt;
+    if (SA) {
+      // shared Susanoo bones (susanoo-art.js): off hand resting, sword arm on the same path as before
+      const W = (lx, ly) => [z.x + lx * SUS_SCALE, z.y + 3 + ly * SUS_SCALE], sh = SA.SHOULDER, fy = z.y + 3;
+      const ak = Math.min(1, Math.max(0, (a - .35) / .5));
+      SA.draw(ctx, z.x, fy, SA_S, { color: 'blue', stage: 'skeletal', time, form: lvl, layer: 'front' });
+      const od = -sd, [ohx, ohy] = W(od * 70, -50);
+      SA.arm(ctx, z.x + od * sh.x * SA_S, fy + sh.y * SA_S, ohx, ohy, SA_S, { color: 'blue', stage: 'skeletal', pose: 'open', alpha: ak, side: od, handAng: Math.PI / 2 + od * .35 });
+      let hx, hy, bladeAng, bladeA = a;
+      if (slash) {
+        const p = easeOut(slash.age / .22), th = slash.a - sd * 1.15 + sd * 2.3 * p;
+        hx = Math.cos(th) * 60; hy = -60 + Math.sin(th) * 30;
+        bladeAng = Math.atan2(Math.sin(th) * .55, Math.cos(th));
+        bladeA = a * (1 - win(slash.age, .35, .6));
+      } else {
+        const rise = st.move === 'susanoo' ? easeOut((st.windMax - st.windup) / .6) : 0;
+        hx = sd * (64 + 10 * rise); hy = -146 - 32 * rise;
+        bladeAng = -Math.PI / 2 - sd * (.3 + .5 * rise);
+      }
+      const [whx, why] = W(hx, hy);
+      SA.arm(ctx, z.x + sd * sh.x * SA_S, fy + sh.y * SA_S, whx, why, SA_S, { color: 'blue', stage: 'skeletal', alpha: ak, side: sd, hand: false });
+      SA.sword(ctx, whx, why, bladeAng, 175 * (.4 + .6 * a) * SUS_SCALE, SA_S * .9, { color: 'blue', alpha: bladeA });
+      SA.hand(ctx, whx, why, bladeAng, SA_S, { color: 'blue', stage: 'skeletal', alpha: ak });
+      return;
+    }
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.translate(z.x, z.y + 3); ctx.scale(SUS_SCALE, SUS_SCALE);
     // front halves of the ribs curving round his chest (left open in the middle so he stays visible)
@@ -1102,8 +1132,13 @@
   function perfectFrame(z, lvl) {
     return { x: z.x, fy: z.y + 3 - bodyLift(z) * .5, s: .72 + .28 * easeOut(lvl) };
   }
+  const PS_SA = 1.27;   // susanoo-art.js scale per unit of F.s (eyes at -266)
   function drawPerfectBack(ctx, z, lvl, time) {
     const K = Kit(), a = lvl, F = perfectFrame(z, lvl), f = Math.cos(z.angle || 0) >= 0 ? 1 : -1;
+    if (window.SusanooArt) {
+      window.SusanooArt.draw(ctx, F.x, F.fy, PS_SA * F.s, { color: 'blue', stage: 'perfect', facing: f, time, form: lvl, wings: lvl, arms: false, pauldrons: false, layer: 'back' });
+      return;
+    }
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.translate(F.x, F.fy); ctx.scale(F.s, F.s);
     ctx.globalCompositeOperation = 'lighter';
@@ -1224,9 +1259,11 @@
     const a = lvl, F = perfectFrame(z, lvl), s = F.s;
     const slash = st.fx.find(fx => fx.kind === 'bigslash');
     if (slash) drawSlashTrail(ctx, F.x, F.fy - 70, slash, slash.side, 150, 640, '70,80,235', '220,228,255');
+    const SA = window.SusanooArt;
+    if (SA) SA.draw(ctx, F.x, F.fy, PS_SA * s, { color: 'blue', stage: 'perfect', time, form: lvl, layer: 'front' });
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (const side of [-1, 1]) {
-      const shx = F.x + side * 90 * s, shy = F.fy - 204 * s;
+      const shx = SA ? F.x + side * SA.SHOULDER.x * PS_SA * s : F.x + side * 90 * s, shy = SA ? F.fy + SA.SHOULDER.y * PS_SA * s : F.fy - 204 * s;
       let hx, hy, ang;
       if (slash && side === slash.side) {
         const p = easeOut(slash.age / .28), th = slash.a - side * 1.15 + side * 2.3 * p;
@@ -1240,6 +1277,15 @@
       const ex = (shx + hx) / 2 + side * 30 * s, ey = (shy + hy) / 2 + 26 * s;
       // armoured arm: tapered upper arm and forearm with brush outline, a bracer at the wrist
       const K = Kit(), wx = hx - Math.cos(ang) * 22 * s, wy = hy - Math.sin(ang) * 22 * s;
+      if (SA) {
+        // shared Susanoo arm, blade and gauntlet (susanoo-art.js); same hand path and blade as before
+        const S = PS_SA * s, ak = Math.min(1, Math.max(0, (a - .3) / .5)), fade = slash && side === slash.side ? 1 - win(slash.age, .5, slash.dur) : 1;
+        SA.arm(ctx, shx, shy, wx, wy, S, { color: 'blue', stage: 'perfect', alpha: ak, side, hand: false });
+        SA.sword(ctx, wx, wy, ang, 312 * s, S * 1.25, { color: 'blue', alpha: a * fade });
+        SA.hand(ctx, wx, wy, ang, S, { color: 'blue', stage: 'perfect', alpha: ak });
+        SA.pauldron(ctx, shx, shy, S, side, { color: 'blue', stage: 'perfect', alpha: ak });
+        continue;
+      }
       ctx.globalAlpha = a;
       // muscled segments: bulging mid-length (bowed control point), ink pass first so joints read as one limb
       const segs = [[shx, shy, ex, ey, 34 * s, 24 * s], [ex, ey, wx, wy, 30 * s, 18 * s]];

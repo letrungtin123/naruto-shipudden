@@ -72,6 +72,7 @@
       [P([3640, 7875]), [3900, ROW3], [3900, 12900]]              // 17 west into the forest, to the ruined Uchiha hideout
     ],
     signs: [
+      { x: 21420, y: 17180, lines: ['↓ THUNG LŨNG TẬN CÙNG', '終末の谷'] },
       { x: KONOHA.x - 230, y: ROW3 - 115, lines: ['岩 LÀNG ĐÁ ←'] },
       { x: KONOHA.x + KONOHA.size + 230, y: ROW3 - 115, lines: ['→ LÀNG MÂY 雲', '→ ĐẤT NƯỚC SẮT 鉄'] },
       { x: 14320 + OX, y: 16000 + OY, lines: ['← LÀNG CÁT 砂', 'LÀNG SƯƠNG MÙ 霧 →'] },
@@ -151,7 +152,11 @@
     { name: 'Đồi đá', x: 29600, y: 10600, w: 3400, h: 3400 },
     { name: 'Hẻm núi đỏ', x: 28100, y: 0, w: 4600, h: 4300 },
     { name: 'Đồng hoa', x: 13900, y: 22100, w: 2400, h: 2400 },
-    { name: 'Rừng rậm phía Nam', x: 11900, y: 29400, w: 14400, h: 2840 }
+    { name: 'Rừng rậm phía Nam', x: 11900, y: 29400, w: 14400, h: 2840 },
+    { name: 'Hẻm sông · lối vào Thung Lũng Tận Cùng', x: 21000, y: 16900, w: 2200, h: 2300 },
+    { name: 'Hang ổ Akatsuki', x: 29900, y: 1900, w: 1200, h: 1000 },
+    { name: 'Đèo Đất Sắt · Cầu vực băng', x: 34900, y: 7600, w: 2600, h: 1100 },
+    { name: 'Thác Diệu Mộc · Suối dầu cóc', x: 2900, y: 27900, w: 4600, h: 1300 }
   ];
   // Names on the big map (M) for the lands and landmarks that are not villages.
   const labels = [
@@ -159,7 +164,7 @@
     ['NÚI DIỆU MỘC · 妙木山', 5400, 31300], ['ĐẠI HỒ · 大湖', 19500, 30900],
     ['TÀN TÍCH XOÁY NƯỚC · 渦潮', 35900, 30700], ['BIỂN XOÁY NƯỚC', 31500, 24400],
     ['RỪNG TRÚC · 竹林', 13300, 16700], ['RỪNG ANH ĐÀO · 桜', 27900, 32000],
-    ['SÔNG NAKA', 23900, 22200], ['TÀN TÍCH UCHIHA', 3900, 12100], ['RUỘNG LÚA', 12800, 8700], ['RUỘNG LÚA', 24700, 12700], ['HẺM NÚI ĐỎ', 30400, 600], ['ĐỒI ĐÁ', 31300, 13700], ['ĐỒNG HOA', 15100, 22300], ['RỪNG RẬM', 3600, 17400], ['RỪNG RẬM', 14600, 32000], ['ĐẤT NƯỚC GIÓ · 風', 4000, 21200], ['ĐẤT NƯỚC ĐÁ · 土', 5600, 1500], ['ĐẤT NƯỚC SẤM · 雷', 26200, 4200]
+    ['SÔNG NAKA', 23900, 22200], ['TÀN TÍCH UCHIHA', 3900, 12100], ['RUỘNG LÚA', 12800, 8700], ['RUỘNG LÚA', 24700, 12700], ['HẺM NÚI ĐỎ', 30400, 600], ['ĐỒI ĐÁ', 31300, 13700], ['ĐỒNG HOA', 15100, 22300], ['RỪNG RẬM', 3600, 17400], ['RỪNG RẬM', 14600, 32000], ['ĐẤT NƯỚC GIÓ · 風', 4000, 21200], ['ĐẤT NƯỚC ĐÁ · 土', 5600, 1500], ['ĐẤT NƯỚC SẤM · 雷', 26200, 4200], ['HANG Ổ AKATSUKI', 30500, 1650], ['ĐÈO SẮT', 37700, 8300], ['THÁC DIỆU MỘC', 3500, 29100], ['HẺM TẬN CÙNG', 21000, 18100]
   ];
 
   // ------------------------------------------------------------------ helpers
@@ -1103,6 +1108,201 @@
       for (let i = 0; i < 10; i++) { const x = ax - 280 + R() * 560, y = ay - R() * 10, r = 8 + R() * 14; fpoly(c, [[x - r, y], [x - r * .5, y - r], [x + r * .6, y - r * .8], [x + r, y]], '#a8a394'); poly(c, [[x - r, y], [x - r * .5, y - r], [x + r * .6, y - r * .8], [x + r, y]]); ink(c, 1.4); }
     });
   }
+  // ---------------------------------------------------------------- round 3 landmarks
+  // Rock columns of the gorge that leads to the Valley of the End: flat-topped pillars, strata, moss and pines.
+  function makeGorgeWall(seed) {
+    return sprite(480, 380, 240, 360, (c, ax, ay) => {
+      const R = rng(seed);
+      fell(c, ax + 20, ay - 4, 230, 26, 'rgba(20,30,16,.35)');
+      const cols = [[-180, 120, 170], [-95, 130, 270], [0, 120, 215], [95, 135, 300], [185, 110, 185]].map(([dx, w, h]) => [dx + (R() - .5) * 20, w, h * (.8 + R() * .35)]).sort((p, q) => q[2] - p[2]);
+      for (const [dx, w, h0] of cols) {
+        const h = h0, x = ax + dx, top = ay - h, sl = R() * 22 - 11;
+        const face = () => poly(c, [[x - w / 2, ay], [x - w / 2 + 4, top + 10], [x - w / 2 + 14, top + sl], [x + w / 2 - 10, top - sl], [x + w / 2, top + 12], [x + w / 2 + 2, ay]]);
+        face(); c.fillStyle = '#b7ab94'; c.fill();
+        c.save(); face(); c.clip();
+        c.fillStyle = '#93866e'; c.fillRect(x + w * .12, top - 20, w, h + 30);
+        hatchIn(c, () => { c.beginPath(); c.rect(x + w * .2, top - 20, w, h + 30); }, x + w * .4, ay - h / 2, h, 5, 'rgba(30,20,10,.45)', 1);
+        c.fillStyle = tonePat(c, 'rgba(30,22,18,.3)', 6); c.fillRect(x - w / 2, ay - 40, w, 40);
+        // strata
+        for (let y = top + 26 + R() * 10; y < ay - 6; y += 26 + R() * 18) brush(c, [[x - w / 2, y], [x - w * .1, y + R() * 6 - 3], [x + w / 2, y + R() * 6 - 3]], 2, 'rgba(43,30,23,.55)', .2, .2);
+        for (let i = 0; i < 3; i++) { const cx = x - w * .3 + R() * w * .6, cy = top + 30 + R() * (h - 60); brush(c, [[cx, cy], [cx + 6, cy + 14], [cx + 2, cy + 26]], 1.6, 'rgba(43,30,23,.6)', .4, .05); }
+        c.restore();
+        face(); ink(c, 2.6);
+        // a mossy cap, sometimes a little pine on top
+        fell(c, x, top + 4, w * .5, 9, '#6f9e45'); c.beginPath(); c.ellipse(x, top + 4, w * .5, 9, 0, 0, TAU); ink(c, 1.6);
+        fell(c, x - w * .14, top + 1, w * .22, 4, '#9cc867');
+        for (let i = 0; i < 2; i++) { const vx = x - w * .3 + R() * w * .6; brush(c, qPts(vx, top + 8, vx + 6, top + 40, vx - 2, top + 70 + R() * 40, 8), 3, '#4f8a3a', .5, .05); }
+        if (R() < .6) { const px = x + (R() - .5) * w * .4, py = top + 4; for (let k = 0; k < 3; k++) { const ww = 22 - k * 6, yy = py - 10 - k * 14; fpoly(c, [[px - ww, yy + 12], [px, yy - 12], [px + ww, yy + 12]], k ? '#3f7a3a' : '#2f6a32'); poly(c, [[px - ww, yy + 12], [px, yy - 12], [px + ww, yy + 12]]); ink(c, 1.4); } }
+      }
+      for (let i = 0; i < 9; i++) { const x = ax - 220 + R() * 440, y = ay - R() * 8, r = 14 + R() * 20; fell(c, x, y - r * .4, r, r * .6, "#a39780"); c.beginPath(); c.ellipse(x, y - r * .4, r, r * .6, 0, 0, TAU); ink(c, 1.8); fell(c, x - r * .3, y - r * .6, r * .4, r * .2, "#cfc4ac"); }
+    });
+  }
+  // A step in the river: a ledge of rock and a foaming white drop (drawn over the water, ground level).
+  function makeCascade(w) {
+    const W = w + 140;
+    return sprite(W, 150, W / 2, 40, (c, ax, ay) => {
+      const R = rng(w);
+      // falling water curtain
+      c.fillStyle = '#d9f1fb'; c.fillRect(ax - w / 2 - 4, ay, w + 8, 70);
+      c.fillStyle = '#9fd3ea'; for (let x = ax - w / 2; x < ax + w / 2; x += 14) c.fillRect(x + R() * 4, ay + 6, 5, 56 + R() * 10);
+      c.strokeStyle = 'rgba(43,30,23,.55)'; c.lineWidth = 1.3; c.beginPath(); for (let x = ax - w / 2 + 8; x < ax + w / 2; x += 18 + R() * 10) { c.moveTo(x, ay + 8); c.lineTo(x + 1, ay + 40 + R() * 22); } c.stroke();
+      // foam at the foot
+      for (let i = 0; i < 16; i++) { const x = ax - w / 2 + R() * w, y = ay + 70 + R() * 18, r = 10 + R() * 14; fell(c, x, y, r + 2, r * .6 + 2, 'rgba(43,30,23,.5)'); fell(c, x, y, r, r * .6, '#ffffff'); }
+      // the rock ledge across the river and both banks
+      for (let x = ax - W / 2 + 14; x < ax + W / 2 - 10; x += 26 + R() * 10) { const r = 16 + R() * 12, y = ay - 2 + R() * 6; fell(c, x, y, r, r * .55, '#8f8676'); c.beginPath(); c.ellipse(x, y, r, r * .55, 0, 0, TAU); ink(c, 1.6); fell(c, x - r * .3, y - r * .2, r * .4, r * .18, '#bab09c'); }
+    });
+  }
+  // The Akatsuki hideout: a giant rock with a round boulder door, sealed with a 封 tag.
+  function makeAkatsukiLair() {
+    return sprite(940, 660, 470, 630, (c, ax, ay) => {
+      const R = rng(737);
+      fell(c, ax + 40, ay - 10, 450, 44, 'rgba(30,14,8,.4)');
+      const out = [[-440, 0], [-420, -150], [-360, -300], [-300, -380], [-200, -470], [-90, -520], [10, -600], [120, -560], [210, -590], [300, -470], [380, -360], [430, -200], [450, 0]];
+      const rock = () => poly(c, out.map(([x, y]) => [ax + x, ay + y]));
+      rock(); c.fillStyle = '#a7765a'; c.fill();
+      c.save(); rock(); c.clip();
+      // cel shade: lit left faces, dark right faces, tone in the deep shade
+      fpoly(c, [[ax + 40, ay - 620], [ax + 470, ay - 620], [ax + 470, ay], [ax + 120, ay], [ax + 160, ay - 260]], '#7d523c');
+      hatchIn(c, () => poly(c, [[ax + 160, ay - 620], [ax + 470, ay - 620], [ax + 470, ay], [ax + 200, ay], [ax + 230, ay - 260]]), ax + 300, ay - 300, 400, 6, 'rgba(30,12,6,.5)', 1.1);
+      fpoly(c, [[ax - 440, ay - 120], [ax - 300, ay - 380], [ax - 160, ay - 300], [ax - 250, ay - 90]], '#c48d68');
+      c.fillStyle = tonePat(c, 'rgba(40,16,8,.35)', 7); c.fillRect(ax - 460, ay - 90, 920, 90);
+      for (let i = 0; i < 16; i++) { const x = ax - 380 + R() * 760, y = ay - 480 + R() * 420; brush(c, [[x, y], [x + 10 - R() * 20, y + 20], [x + 4, y + 40 + R() * 30], [x + 16, y + 60 + R() * 30]], 2.2, 'rgba(43,22,12,.75)', .5, .05); }
+      for (let y = ay - 520; y < ay - 40; y += 60 + R() * 30) brush(c, [[ax - 440, y], [ax - 100, y + 16], [ax + 200, y - 6], [ax + 460, y + 20]], 2, 'rgba(60,28,14,.35)', .3, .3);
+      c.restore();
+      rock(); ink(c, 3.4);
+      // the recess and the great boulder sealing it
+      const dx = ax - 20, dy = ay - 130, r = 128;
+      c.beginPath(); c.arc(dx, dy, r + 26, Math.PI, 0); c.lineTo(dx + r + 26, ay); c.lineTo(dx - r - 26, ay); c.closePath(); c.fillStyle = '#1e120c'; c.fill(); ink(c, 3);
+      fell(c, dx + 8, dy + 10, r, r, 'rgba(0,0,0,.5)');
+      fell(c, dx, dy, r, r, '#958a7c');
+      c.save(); c.beginPath(); c.arc(dx, dy, r, 0, TAU); c.clip();
+      fell(c, dx + r * .45, dy + r * .4, r, r, '#6f665a');
+      c.fillStyle = tonePat(c, 'rgba(20,16,12,.4)', 6); c.beginPath(); c.arc(dx + r * .6, dy + r * .55, r * .8, 0, TAU); c.fill();
+      fell(c, dx - r * .45, dy - r * .45, r * .3, r * .18, 'rgba(255,250,235,.45)');
+      for (let i = 0; i < 5; i++) { const a = R() * TAU, k = R() * .6; brush(c, [[dx + Math.cos(a) * r * k, dy + Math.sin(a) * r * k], [dx + Math.cos(a + .2) * r * (k + .25), dy + Math.sin(a + .2) * r * (k + .25)]], 1.6, 'rgba(43,30,23,.6)', .4, .05); }
+      c.restore();
+      c.beginPath(); c.arc(dx, dy, r, 0, TAU); ink(c, 3.4);
+      // the seal tag
+      c.save(); c.translate(dx, dy - 10); c.rotate(-.06);
+      c.fillStyle = '#fbf3dc'; c.fillRect(-26, -60, 52, 120); c.beginPath(); c.rect(-26, -60, 52, 120); ink(c, 2);
+      c.strokeStyle = '#b82a20'; c.lineWidth = 2; c.strokeRect(-20, -54, 40, 108);
+      c.fillStyle = '#1c120c'; c.font = '900 38px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('封', 0, -14);
+      c.fillStyle = '#b82a20'; c.font = '900 14px serif'; c.fillText('印', 0, 30);
+      c.restore();
+      // shimenawa rope with paper streamers over the recess
+      brush(c, qPts(dx - r - 30, dy - r + 10, dx, dy - r - 40, dx + r + 30, dy - r + 10, 16), 10, '#d8b878', .8, .8);
+      brush(c, qPts(dx - r - 30, dy - r + 10, dx, dy - r - 40, dx + r + 30, dy - r + 10, 16), 3, 'rgba(43,30,23,.6)', .8, .8);
+      for (const t of [.2, .5, .8]) { const x = dx - r - 30 + (2 * r + 60) * t, y = dy - r + 10 - Math.sin(t * Math.PI) * 25; fpoly(c, [[x - 5, y], [x + 5, y], [x + 8, y + 14], [x, y + 14], [x + 4, y + 28], [x - 6, y + 28]], '#ffffff'); poly(c, [[x - 5, y], [x + 5, y], [x + 8, y + 14], [x, y + 14], [x + 4, y + 28], [x - 6, y + 28]]); ink(c, 1.2); }
+      // rubble at the foot
+      for (let i = 0; i < 14; i++) { const x = ax - 420 + R() * 840, y = ay - R() * 12, rr = 8 + R() * 18; if (Math.abs(x - dx) < r + 30) continue; fpoly(c, [[x - rr, y], [x - rr * .4, y - rr], [x + rr * .7, y - rr * .7], [x + rr, y]], '#9c6c50'); poly(c, [[x - rr, y], [x - rr * .4, y - rr], [x + rr * .7, y - rr * .7], [x + rr, y]]); ink(c, 1.4); }
+    });
+  }
+  // The Land of Iron pass: a crevasse in the snow, a plank bridge over it and a samurai checkpoint gate.
+  function makeChasm(w) {
+    return sprite(w, 300, w / 2, 150, (c, ax, ay) => {
+      const R = rng(w + 3), top = [], bot = [];
+      for (let x = 0; x <= w; x += 40) { const e = Math.min(x, w - x) < 160 ? Math.min(x, w - x) / 160 : 1; top.push([x, ay - 70 * e - R() * 26 * e]); bot.push([x, ay + 50 * e + R() * 22 * e]); }
+      const hole = () => { c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = bot.length - 1; i >= 0; i--) c.lineTo(bot[i][0], bot[i][1]); c.closePath(); };
+      hole(); c.fillStyle = '#1a222c'; c.fill();
+      c.save(); hole(); c.clip();
+      // the far wall: blue-grey rock with strata, falling into darkness
+      c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); for (let i = top.length - 1; i >= 0; i--) c.lineTo(top[i][0], top[i][1] + 70); c.closePath(); c.fillStyle = '#6d7f94'; c.fill();
+      for (let k = 1; k < 4; k++) { c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y + k * 18) : c.moveTo(x, y + k * 18)); c.strokeStyle = 'rgba(20,28,40,.5)'; c.lineWidth = 1.5; c.stroke(); }
+      c.fillStyle = tonePat(c, 'rgba(0,0,0,.55)', 6); c.fillRect(0, ay - 30, w, 140);
+      // icicles off the near lip
+      for (let x = 10; x < w; x += 22 + R() * 20) { const i = Math.min(bot.length - 1, Math.round(x / 40)), y = bot[i][1]; fpoly(c, [[x - 5, y + 2], [x + 5, y + 2], [x, y - 18 - R() * 16]], '#dfeefb'); }
+      c.restore();
+      // snow lips with ink
+      c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); ink(c, 3);
+      c.beginPath(); bot.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); ink(c, 3);
+      for (let i = 0; i < top.length; i += 2) fell(c, top[i][0], top[i][1] - 3, 22, 6, 'rgba(255,255,255,.9)');
+    });
+  }
+  function makePassBridge(len) {
+    return sprite(300, len + 60, 150, len / 2 + 30, (c, ax, ay) => {
+      const y0 = ay - len / 2, y1 = ay + len / 2;
+      fell(c, ax + 14, ay + 10, 120, len / 2, 'rgba(0,0,0,.25)');
+      // planks
+      for (let y = y0; y < y1; y += 16) { c.fillStyle = (y / 16) % 2 < 1 ? '#a8794c' : '#946840'; c.fillRect(ax - 90, y, 180, 14); c.beginPath(); c.rect(ax - 90, y, 180, 14); ink(c, 1.2); }
+      // side beams and rope rails
+      for (const sx of [-1, 1]) {
+        c.fillStyle = '#6a4428'; c.fillRect(ax + sx * 96 - 8, y0 - 6, 16, len + 12); c.beginPath(); c.rect(ax + sx * 96 - 8, y0 - 6, 16, len + 12); ink(c, 1.8);
+        for (let y = y0; y <= y1; y += len / 4) { fell(c, ax + sx * 96, y, 11, 11, '#4a3020'); c.beginPath(); c.arc(ax + sx * 96, y, 11, 0, TAU); ink(c, 1.6); fell(c, ax + sx * 96 - 3, y - 3, 4, 3, '#8a6040'); }
+        brush(c, [[ax + sx * 104, y0], [ax + sx * 110, ay], [ax + sx * 104, y1]], 4, '#d8c088', .8, .8);
+      }
+      // snow on the deck edges
+      for (let y = y0; y < y1; y += 30) fell(c, ax - 80 + (y % 7) * 3, y + 6, 14, 4, 'rgba(255,255,255,.85)');
+    });
+  }
+  function makePassGate() {
+    return sprite(420, 330, 210, 310, (c, ax, ay) => {
+      fell(c, ax + 10, ay - 2, 200, 16, 'rgba(30,40,60,.3)');
+      for (const sx of [-1, 1]) {
+        const px = ax + sx * 150;
+        c.fillStyle = '#5a3a24'; c.fillRect(px - 12, ay - 230, 24, 230); c.beginPath(); c.rect(px - 12, ay - 230, 24, 230); ink(c, 2);
+        c.fillStyle = '#8a8478'; c.fillRect(px - 20, ay - 18, 40, 18); c.beginPath(); c.rect(px - 20, ay - 18, 40, 18); ink(c, 1.6);
+        // stone lantern beside each post
+        const lx = ax + sx * 190; c.fillStyle = '#a8a294'; c.fillRect(lx - 6, ay - 60, 12, 60); fpoly(c, [[lx - 18, ay - 60], [lx + 18, ay - 60], [lx + 12, ay - 88], [lx - 12, ay - 88]], '#bdb7a8'); poly(c, [[lx - 18, ay - 60], [lx + 18, ay - 60], [lx + 12, ay - 88], [lx - 12, ay - 88]]); ink(c, 1.6);
+        c.fillStyle = '#ffd77a'; c.fillRect(lx - 6, ay - 82, 12, 14); fpoly(c, [[lx - 24, ay - 88], [lx + 24, ay - 88], [lx, ay - 108]], '#8a8478'); poly(c, [[lx - 24, ay - 88], [lx + 24, ay - 88], [lx, ay - 108]]); ink(c, 1.6);
+        fell(c, lx, ay - 106, 16, 5, '#ffffff');
+      }
+      // cross beams, a roof with snow and the 関 (checkpoint) plaque
+      c.fillStyle = '#6a4428'; c.fillRect(ax - 175, ay - 200, 350, 20); c.beginPath(); c.rect(ax - 175, ay - 200, 350, 20); ink(c, 2);
+      roofTier(c, ax, ay - 236, 400, 50, true);
+      c.fillStyle = '#2b1e17'; c.fillRect(ax - 34, ay - 186, 68, 56); c.fillStyle = '#f4ead2'; c.fillRect(ax - 28, ay - 180, 56, 44);
+      c.fillStyle = '#1c120c'; c.font = '900 34px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('関', ax, ay - 157);
+      nobori(c, ax - 130, ay - 8, 150, '#e8e4dc', '鉄'); nobori(c, ax + 120, ay - 8, 150, '#e8e4dc', '侍');
+    });
+  }
+  // Mount Myōboku: a mossy cliff with a waterfall into a pool, and the spring of toad oil.
+  function makeFallsCliff() {
+    return sprite(640, 560, 320, 540, (c, ax, ay) => {
+      const R = rng(919);
+      fell(c, ax, ay - 30, 300, 50, 'rgba(10,40,20,.35)');
+      const cliff = () => poly(c, [[ax - 300, ay - 70], [ax - 280, ay - 330], [ax - 200, ay - 450], [ax - 90, ay - 500], [ax + 40, ay - 520], [ax + 170, ay - 470], [ax + 270, ay - 360], [ax + 300, ay - 70]]);
+      cliff(); c.fillStyle = '#6c9a6a'; c.fill();
+      c.save(); cliff(); c.clip();
+      c.fillStyle = '#4c7a56'; c.fillRect(ax + 90, ay - 540, 240, 480);
+      hatchIn(c, () => { c.beginPath(); c.rect(ax + 120, ay - 540, 220, 480); }, ax + 220, ay - 300, 300, 6, 'rgba(10,30,20,.5)', 1);
+      for (let y = ay - 460; y < ay - 80; y += 40 + R() * 20) brush(c, [[ax - 300, y], [ax - 100, y + 10], [ax + 300, y - 4]], 2, 'rgba(20,40,30,.4)', .3, .3);
+      for (let i = 0; i < 14; i++) fell(c, ax - 280 + R() * 560, ay - 480 + R() * 380, 24 + R() * 20, 10, 'rgba(140,200,90,.7)');
+      c.restore();
+      cliff(); ink(c, 3);
+      // the fall: a white curtain with blue streaks and ink lines
+      const fx0 = ax - 60, fx1 = ax + 60;
+      poly(c, [[fx0, ay - 510], [fx1, ay - 512], [fx1 + 16, ay - 100], [fx0 - 16, ay - 100]]); c.fillStyle = '#e4f6fc'; c.fill(); ink(c, 2.2);
+      c.fillStyle = '#9fd3ea'; for (let x = fx0; x < fx1; x += 12) c.fillRect(x + R() * 4, ay - 500 + R() * 30, 4, 300 + R() * 90);
+      c.strokeStyle = 'rgba(43,30,23,.45)'; c.lineWidth = 1.2; c.beginPath(); for (let x = fx0 + 10; x < fx1; x += 22) { c.moveTo(x, ay - 480 + R() * 40); c.lineTo(x + 3, ay - 180 - R() * 80); } c.stroke();
+      // the pool below, with foam, and giant leaves at the sides
+      fell(c, ax, ay - 60, 230, 62, INK); fell(c, ax, ay - 60, 226, 58, '#4aa6cf');
+      fell(c, ax - 40, ay - 70, 150, 30, '#7cc4e2');
+      for (let i = 0; i < 18; i++) { const x = ax - 90 + R() * 180, y = ay - 100 + R() * 30, r = 12 + R() * 14; fell(c, x, y, r + 2, r * .55 + 2, 'rgba(43,30,23,.45)'); fell(c, x, y, r, r * .55, '#ffffff'); }
+      for (const [x, y, a, s] of [[ax - 270, ay - 40, -.5, 1], [ax + 260, ay - 50, .5, -1], [ax - 210, ay - 10, -.2, 1], [ax + 210, ay - 6, .2, -1]]) {
+        c.save(); c.translate(x, y); c.rotate(a); c.scale(s, 1);
+        c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40, -70, 0, -130); c.quadraticCurveTo(-40, -70, 0, 0); c.fillStyle = '#3f8a3a'; c.fill(); ink(c, 2);
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -126); ink(c, 1.2, 'rgba(20,40,20,.7)');
+        c.restore();
+      }
+    });
+  }
+  function makeOilSpring() {
+    return sprite(520, 320, 260, 170, (c, ax, ay) => {
+      const R = rng(929);
+      // mossy stone ring
+      for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, x = ax + Math.cos(a) * 200, y = ay + Math.sin(a) * 100, r = 20 + R() * 8; fell(c, x, y, r, r * .6, '#7f8a74'); c.beginPath(); c.ellipse(x, y, r, r * .6, 0, 0, TAU); ink(c, 1.6); fell(c, x - 4, y - 5, r * .5, r * .22, '#7fb05a'); }
+      // the oil: amber, a lighter heart and shine, screentone at the far rim
+      fell(c, ax, ay, 186, 90, INK); fell(c, ax, ay, 182, 86, '#d48c2a');
+      fell(c, ax + 10, ay + 10, 140, 60, '#eaa83c'); fell(c, ax - 30, ay - 10, 80, 30, '#f8d27a');
+      c.save(); c.beginPath(); c.ellipse(ax, ay, 182, 86, 0, 0, TAU); c.clip(); c.fillStyle = tonePat(c, 'rgba(90,40,0,.35)', 6); c.fillRect(ax - 190, ay - 90, 380, 34); c.restore();
+      for (const [x, y, r] of [[ax - 60, ay - 20, 7], [ax + 40, ay + 14, 5], [ax + 90, ay - 24, 6], [ax - 110, ay + 20, 4]]) { c.beginPath(); c.arc(x, y, r, 0, TAU); ink(c, 1.4, 'rgba(90,40,0,.7)'); fell(c, x - r * .3, y - r * .3, r * .3, r * .3, '#fff4c8'); }
+      // a stone toad spout on the far rim
+      const tx = ax + 10, ty = ay - 96;
+      fell(c, tx, ty, 46, 30, '#8e9480'); c.beginPath(); c.ellipse(tx, ty, 46, 30, 0, 0, TAU); ink(c, 2.2);
+      for (const sx of [-1, 1]) { fell(c, tx + sx * 24, ty - 24, 13, 12, '#a3a894'); c.beginPath(); c.arc(tx + sx * 24, ty - 24, 13, 0, TAU); ink(c, 1.8); fell(c, tx + sx * 24, ty - 24, 5, 6, INK); }
+      brush(c, qPts(tx - 22, ty + 4, tx, ty + 16, tx + 22, ty + 4, 8), 2.4, INK, .3, .3);
+      brush(c, [[tx, ty + 14], [tx + 2, ty + 40], [tx - 1, ty + 62]], 9, '#eaa83c', .6, .4);
+    });
+  }
   function makeSnowDrift(w, seed) {
     return sprite(w + 20, w * .4, (w + 20) / 2, w * .34, (c, ax, ay) => {
       const R = rng(seed), h = w * .2;
@@ -1285,6 +1485,8 @@
   const bridges = [];        // {x0, y0, x1, y1, h}: road spans over water
   const landmarks = [];      // big fixed sprites: [sprite, x, y]
   const decals = [];         // ground-level sprites under everything else: [sprite, x, y]
+  const falls = [];          // waterfalls animated by drawAmbient: { x0, x1, y0, y1, big }
+  const oilSpring = { x: 0, y: 0 };
   const rivers = [];         // smoothed: { pts, w, box }
   const riverGrid = new Map();
   const RG = 1200;
@@ -1380,6 +1582,28 @@
     const tea = makeTeahouse(231);
     for (const [x, y] of [[12000, ROW3 - 100], [26900, ROW3 - 100], [32000, ROW3 - 100], [16600, 20180], [21300, 19140], [10300, 24900]]) lm(tea, x, y, [170, 230, 100]);
     lm(makeTorii(110, 130, false, false), 13300, 13640, [80, 160]);
+    // round 3: the gorge on the Naka River leading up to the Valley of the End
+    falls.length = 0;
+    const rv0 = rivers[0], gw = [makeGorgeWall(301), makeGorgeWall(302), makeGorgeWall(303)], cas = makeCascade(RIVERS[0].w);
+    const atY = y => { let best = rv0.pts[0]; for (const p of rv0.pts) if (Math.abs(p[1] - y) < Math.abs(best[1] - y)) best = p; return best; };
+    [17420, 18060, 18700].forEach((gy, i) => {
+      const [rx, ry] = atY(gy);
+      lm(gw[i % 3], rx - 350, ry, [260, 380, 120]); lm(flip(gw[(i + 1) % 3]), rx + 350, ry + 40, [260, 380, 120]);
+      if (i < 2) { const [cx, cy] = atY(gy + 280); decals.push([cas, cx, cy]); falls.push({ x0: cx - RIVERS[0].w / 2, x1: cx + RIVERS[0].w / 2, y0: cy, y1: cy + 66 }); }
+    });
+    // the Akatsuki hideout in the red canyon
+    lm(makeAkatsukiLair(), 30500, 2700, [500, 680, 200]);
+    // the Land of Iron pass: crevasse, bridge and checkpoint gate on the castle road
+    decals.push([makeChasm(2600), 36200, 8300]);
+    holes.push({ x: 34900, y: 8100, w: 2600, h: 360 });
+    decals.push([makePassBridge(300), 36200, 8300]);
+    lm(makePassGate(), 36200, 8000, [230, 340, 80]);
+    // Mount Myōboku: the waterfall and the toad-oil spring
+    lm(makeFallsCliff(), 3500, 28700, [340, 560, 120]);
+    falls.push({ x0: 3440, x1: 3560, y0: 28190, y1: 28600, big: true });
+    decals.push([makeOilSpring(), 7000, 28800]);
+    holes.push({ x: 6740, y: 28620, w: 520, h: 360 });
+    oilSpring.x = 7000; oilSpring.y = 28800;
     // Uzushio: the spiral plaza and ruins around it
     decals.push([makeSpiralPlaza(), 35900, 27900]);
     holes.push({ x: 35480, y: 27620, w: 840, h: 560 });
@@ -1669,6 +1893,26 @@
   const viewHits = (b, v, m) => { const sy = b.sy || 1, r = b.r * 1.17 + m; return v.x + v.w > b.x - r && v.x < b.x + r && v.y + v.h > b.y - r * sy && v.y < b.y + r * sy; };
   function drawAmbient(ctx, view, time) {
     if (!ready) return;
+    // waterfalls: white dashes pouring down; toad oil bubbling
+    for (const f of falls) {
+      if (f.x1 < view.x || f.x0 > view.x + view.w || f.y1 + 60 < view.y || f.y0 > view.y + view.h) continue;
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = f.big ? 3 : 2.4; ctx.lineCap = 'round'; ctx.beginPath();
+      const H = f.y1 - f.y0, n = f.big ? 16 : 12;
+      for (let i = 0; i < n; i++) {
+        const x = f.x0 + 6 + (i + .5) / n * (f.x1 - f.x0 - 12), t = (time * (f.big ? .9 : 1.6) + hash2(i, 3, 17)) % 1, y = f.y0 + t * H, L = f.big ? 46 : 18;
+        ctx.moveTo(x, y); ctx.lineTo(x, Math.min(f.y1, y + L));
+      }
+      ctx.stroke();
+      for (let i = 0; i < 6; i++) { const t = (time * .8 + i / 6) % 1, x = f.x0 + hash2(i, 5, 17) * (f.x1 - f.x0); ctx.globalAlpha = 1 - t; fell(ctx, x, f.y1 + 6 + t * 10, 8 + t * 14, 4 + t * 6, '#ffffff'); }
+      ctx.globalAlpha = 1;
+    }
+    if (oilSpring.x && Math.abs(oilSpring.x - (view.x + view.w / 2)) < view.w / 2 + 200 && Math.abs(oilSpring.y - (view.y + view.h / 2)) < view.h / 2 + 120) {
+      for (let i = 0; i < 7; i++) {
+        const t = (time * .5 + hash2(i, 1, 23)) % 1, x = oilSpring.x - 140 + hash2(i, 2, 23) * 280, y = oilSpring.y - 50 + hash2(i, 3, 23) * 100, r = 3 + t * 9;
+        ctx.globalAlpha = Math.sin(t * Math.PI) * .9; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = 'rgba(110,50,0,.8)'; ctx.lineWidth = 1.5; ctx.stroke(); fell(ctx, x - r * .3, y - r * .3, r * .3, r * .3, '#fff4c8');
+      }
+      ctx.globalAlpha = 1;
+    }
     // Manga wave marks glint and drift over open water.
     if (WATER.some(b => viewHits(b, view, 100))) {
       ctx.lineCap = 'round';
@@ -1738,6 +1982,21 @@
     ctx.fillStyle = '#78ad42'; ctx.fillRect(0, 0, layout.world.w, layout.world.h);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const b of LAND) { ctx.fillStyle = b.mini; ctx.fill(b.path); }
+    // forests, bamboo and sakura woods as clustered tree crowns with ink rims (each crown overlaps the one behind it)
+    const crowns = { forest: [['#2f6a32', '#4f8a3a', '#7cb455'], ['#3a7636', '#5c9a40', '#8cc45e']], bamboo: [['#4f7a2c', '#7aa83c', '#a8d060']], sakura: [['#c97a96', '#eaa3bb', '#fcd6e2']] };
+    for (const b of LAND) {
+      const pal = crowns[b.id]; if (!pal) continue;
+      const sy = b.sy || 1, R0 = b.r * 1.2, step = b.id === 'forest' ? 230 : 260;
+      for (let gy = b.y - R0 * sy, j = 0; gy < b.y + R0 * sy; gy += step * .8, j++) for (let gx = b.x - R0 + (j % 2) * step / 2; gx < b.x + R0; gx += step) {
+        const h = hash2(Math.round(gx), Math.round(gy), b.seed), px = gx + (h - .5) * step * .5, py = gy + (hash2(Math.round(gy), Math.round(gx), 7) - .5) * step * .4;
+        if (!inBiome(b, px, py, -60)) continue;
+        const r = step * (.55 + h * .25), p = pal[Math.floor(h * 7) % pal.length];
+        ctx.fillStyle = '#1f2a14'; ctx.beginPath(); ctx.arc(px, py, r + 26, 0, TAU); ctx.fill();
+        ctx.fillStyle = p[0]; ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = p[1]; ctx.beginPath(); ctx.arc(px - r * .18, py - r * .2, r * .68, 0, TAU); ctx.fill();
+        ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(px - r * .34, py - r * .38, r * .26, 0, TAU); ctx.fill();
+      }
+    }
     for (const b of WATER) { ctx.strokeStyle = '#e8d6a2'; ctx.lineWidth = 260; ctx.stroke(b.path); }
     for (const rv of rivers) { ctx.beginPath(); rv.pts.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.strokeStyle = '#3f8fbd'; ctx.lineWidth = Math.max(260, rv.w * 1.3); ctx.stroke(); }
     for (const b of WATER) { ctx.fillStyle = b.id === 'lake' ? '#4a9cc6' : '#2f7ea6'; ctx.fill(b.path); }
@@ -1745,6 +2004,11 @@
     for (const road of layout.roads) { ctx.beginPath(); road.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.strokeStyle = '#e8d3a0'; ctx.lineWidth = 220; ctx.stroke(); }
     for (const b of bridges) { ctx.fillStyle = '#c4442e'; if (b.h) ctx.fillRect(b.x0, b.y - 130, b.x1 - b.x0, 260); else ctx.fillRect(b.x - 130, b.y0, 260, b.y1 - b.y0); }
     ctx.fillStyle = '#8c7354'; ctx.fill(bfPath);
+    // round 3 marks: the gorge walls, the Akatsuki rock, the Iron pass crevasse, the Myōboku falls and oil spring
+    ctx.fillStyle = '#8f846e'; for (const [s, px, py] of landmarks) if (px > 20000 && px < 23500 && py > 17000 && py < 18900) ctx.fillRect(px - 200, py - 260, 400, 260);
+    ctx.fillStyle = '#7d523c'; ctx.beginPath(); ctx.ellipse(30500, 2400, 460, 330, 0, 0, TAU); ctx.fill(); ctx.fillStyle = '#c8382a'; ctx.beginPath(); ctx.arc(30480, 2570, 120, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a3340'; ctx.fillRect(34900, 8230, 2600, 140); ctx.fillStyle = '#a8794c'; ctx.fillRect(36110, 8150, 180, 300);
+    ctx.fillStyle = '#e8f6fc'; ctx.fillRect(3380, 28200, 240, 420); ctx.fillStyle = '#e8a83c'; ctx.beginPath(); ctx.ellipse(7000, 28800, 260, 150, 0, 0, TAU); ctx.fill();
     // landmark marks: the castle, the toad hall, the torii and the Uzumaki spiral
     ctx.fillStyle = '#3f4a58'; ctx.fillRect(36200 - 420, 6880 - 640, 840, 640);
     ctx.fillStyle = '#e46a3a'; ctx.beginPath(); ctx.arc(5600, 27900, 380, 0, TAU); ctx.fill();

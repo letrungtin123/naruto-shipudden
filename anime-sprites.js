@@ -814,8 +814,8 @@
 
   const HAIR_LINE = [[-5.6, 6], [-4.6, 1], [-2.2, -4.4], [3.4, -6.2], [9.4, -5.6]];
   // Naruto's spikes: a short one over the brow, tall ones on the crown, long ones streaming back.
-  const NARUTO_TIPS = [[-28, 17.8], [-57, 22], [-87, 23.6], [-117, 23.2], [-145, 22.2], [-171, 20.6], [-196, 17.8], [-218, 14.6]];
-  const NARUTO_BACK_TIPS = [[-72, 21.4], [-102, 22.2], [-131, 21.6], [-158, 20.2], [-184, 17.8], [-207, 15.2]];
+  const NARUTO_TIPS = [[-28, 18.6], [-57, 23.8], [-87, 25.8], [-117, 25.6], [-145, 24.4], [-171, 22.4], [-196, 19.2], [-218, 15.4]];
+  const NARUTO_BACK_TIPS = [[-72, 23.2], [-102, 24.2], [-131, 23.6], [-158, 22], [-184, 19.4], [-207, 16.4]];
   const HAIR = {
     // Naruto: big spiky blond mop.
     // Naruto: the big swept-back spiky blond mop (Shippuden silhouette).
@@ -2802,6 +2802,7 @@
         // Tall stand-up collar behind the neck.
         paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-6.4, -12); ctx.lineTo(-7.4, -20.4); ctx.quadraticCurveTo(-2, -18.6, 2.6, -17.6); ctx.lineTo(5, -12.4); ctx.closePath(); },
           SHIRT_D, O, 1, () => { ctx.fillStyle = 'rgba(40,30,70,.3)'; ctx.fillRect(-9, -22, 6, 12); });
+        uchihaFan(ctx, -6.2, -15.6, .82, O);
       },
       collar(ctx) {
         // The collar wings standing up on both sides of the neck, open over the throat.
@@ -4293,7 +4294,8 @@
       head: {
         back(ctx, spec) { sweptBack(ctx, spec, HAIR, [[-84, 20], [-112, 23], [-140, 23.4], [-166, 20.4], [-192, 16.4], [-212, 13.4]], { valley: 12.4, sweep: .3 }); },
         // The tall silver shock, leaning up and back.
-        hair: (ctx, sp) => sweptHair(ctx, sp, HAIR, [[-36, 14.6], [-64, 19.4], [-92, 23], [-118, 25.4], [-142, 25], [-166, 21.6], [-190, 17.2], [-214, 13.4]], { valley: 13.2, sweep: .32, gloss: '#ffffff' }),
+        // The tilted silver flame: the whole mop leans back and up, longest locks behind the crown.
+        hair: (ctx, sp) => sweptHair(ctx, sp, HAIR, [[-38, 15], [-66, 20.6], [-94, 25], [-119, 28.2], [-143, 28.4], [-166, 24.6], [-189, 19], [-213, 14]], { valley: 13.2, sweep: .4, gloss: '#ffffff' }),
         noEyes: true, cuEyes: [{ type: 'sharingan' }, { type: 'normal', iris: '#2c2c34' }], browColor: '#9aa0aa', blush: false,
         mask(ctx, spec) {
           // Fitted mask from just under the eyes over the nose and jaw, clipped to the face.
@@ -4889,11 +4891,13 @@
       },
       back(ctx) {
         // Samehada: bandaged scale-covered great sword over the shoulder.
-        ctx.save(); ctx.translate(-4, -8); ctx.rotate(-.95);
-        paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-2, -4.6); ctx.lineTo(30, -6); ctx.quadraticCurveTo(34, 0, 30, 6); ctx.lineTo(-2, 4.6); ctx.closePath(); }, '#3f5d86', '#0c0a10', 1, () => {
+        ctx.save(); ctx.translate(-2.6, -12); ctx.rotate(2.25); ctx.scale(.86, .86);
+        paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-2, -4.2); ctx.lineTo(28, -6.6); ctx.quadraticCurveTo(33.5, 0, 28, 6.6); ctx.lineTo(-2, 4.2); ctx.closePath(); }, '#3f5d86', '#0c0a10', 1, () => {
           ctx.fillStyle = SHADE; ctx.fillRect(-4, 1, 40, 6);
-          ctx.strokeStyle = '#e6e2d6'; ctx.lineWidth = 1.3;
-          for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(i * 3.6, -6); ctx.lineTo(i * 3.6 + 2, 6); ctx.stroke(); }
+          // Bandage wraps (cream, cel-shaded) leaving the blue scales showing between turns.
+          ctx.strokeStyle = '#cfc6ae'; ctx.lineWidth = 1.5;
+          for (let i = 0; i < 8; i++) { ctx.beginPath(); ctx.moveTo(i * 3.9, -7); ctx.lineTo(i * 3.9 + 2.4, 7); ctx.stroke(); }
+          ctx.fillStyle = 'rgba(20,30,60,.35)'; ctx.fillRect(-4, 1.6, 40, 6);
           ctx.strokeStyle = 'rgba(150,140,120,.6)'; ctx.lineWidth = .4;
           for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.moveTo(i * 3.6 + .6, -6); ctx.lineTo(i * 3.6 + 2.6, 6); ctx.stroke(); }
         });
@@ -5328,7 +5332,7 @@
       }
     },
     guy: {
-      outline: '#3a0c08', skin: '#e46a48', skinShade: '#b8402c',
+      outline: '#2a1408', skin: '#efc39c', skinShade: '#d4987a',
       legs: { thigh: '#2f8a3e', shin: '#2f8a3e', warmer: '#f28a2e', foot: '#25304a', w1: 5.6, w2: 5 },
       arms: { upper: '#2f8a3e', lower: '#2f8a3e', w1: 4.8, w2: 4.4 },
       torso: {
@@ -5338,9 +5342,15 @@
           ctx.fillStyle = '#cdd5de'; ctx.fillRect(2.4, -3.1, 3.8, 3);
           plateSymbol(ctx, 'leaf', 4.3, -1.6, .55, '#5a6470');
           ctx.strokeStyle = 'rgba(20,60,30,.5)'; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(3.4, -13); ctx.lineTo(3.4, -3); ctx.stroke();
+        },
+        over(ctx, pose) {
+          // Jōnin flak vest over the jumpsuit; the forehead-protector belt shows below its hem.
+          flakVest('#5f7d3a', { outline: '#2a1408' })(ctx, pose);
+          paint(ctx, () => { ctx.beginPath(); ctx.rect(-6.4, -1.6, 13.4, 2.2); }, '#c42a2e', '#2a1408', .7, () => { ctx.fillStyle = 'rgba(60,0,10,.35)'; ctx.fillRect(-7, -.2, 15, 1); });
+          paint(ctx, () => { ctx.beginPath(); ctx.rect(2.2, -2, 3.8, 2.9); }, '#cdd5de', '#2a1408', .5);
+          plateSymbol(ctx, 'leaf', 4.1, -.6, .5, '#5a6470');
         }
       },
-      collar(ctx) { paint(ctx, () => { ctx.beginPath(); ctx.ellipse(1.6, -13.2, 4.4, 1.7, 0, 0, TAU); }, '#2f8a3e', '#3a0c08', .8); },
       head: {
         hair(ctx, spec) {
           // The famous glossy bowl cut: a smooth dome, dead-straight fringe, sides cut level at the jaw.
@@ -5366,7 +5376,7 @@
             ctx.beginPath(); ctx.ellipse(.4, -5.2, 9.6, 6.2, -.08, Math.PI * 1.32, Math.PI * 1.6); ctx.stroke();
           });
         },
-        eyes: { type: 'small' }, brows: 'thick', browW: 2.3, browColor: '#121216', browAngle: 'angry', mouth: 'grin', attackMouth: 'shout', blush: false
+        eyes: { type: 'normal', iris: '#1a1a20' }, brows: 'thick', browW: 2.4, browColor: '#121216', browAngle: 'angry', mouth: 'grin', attackMouth: 'shout', blush: false
       }
     },
 
@@ -5395,14 +5405,28 @@
         });
       },
       back(ctx) {
-        // Sand gourd, cork on top, rope round its waist.
+        // Sand gourd: two-lobed, hard cel shadow, dark lacquered neck band, cork, red cord lashed round the waist.
         ctx.save(); ctx.translate(-7.6, -8); ctx.rotate(-.2);
-        const g = '#d9c094', O = '#2a1214';
-        const sh = () => { ctx.fillStyle = 'rgba(120,70,40,.32)'; ctx.fillRect(-12, -20, 8.6, 32); ctx.fillStyle = 'rgba(255,255,255,.28)'; ell(ctx, 2.6, -2, 1.4, 4, .1); ctx.fill(); };
-        paint(ctx, () => ell(ctx, .6, -10, 4.4, 5), g, O, 1, sh);
-        paint(ctx, () => ell(ctx, 0, 3.6, 6.8, 8.2), g, O, 1.05, sh);
-        paint(ctx, () => { ctx.beginPath(); ctx.rect(-2.4, -6.2, 5.6, 1.8); }, '#7a5634', O, .7);
-        paint(ctx, () => { ctx.beginPath(); ctx.rect(-.4, -16.6, 2.4, 2.4); }, '#8a6a44', O, .7);
+        const g = '#dcc296', gs = '#b08a5c', O = '#2a1214';
+        const sh = (cx, cy, r) => {
+          ctx.fillStyle = gs; ctx.beginPath(); ctx.ellipse(cx - r * .45, cy + r * .2, r * 1.05, r * 1.25, -.2, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(80,40,20,.28)'; ctx.beginPath(); ctx.ellipse(cx - r * .9, cy + r * .5, r * .6, r * 1.1, -.2, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(255,250,230,.75)'; ell(ctx, cx + r * .42, cy - r * .38, r * .2, r * .48, .25); ctx.fill();
+          // Sand-grain stipple on the shadow side.
+          ctx.fillStyle = 'rgba(70,40,20,.35)'; for (let i = 0; i < 9; i++) { const a = i * 2.4, d = r * (.35 + (i % 3) * .2); dot(ctx, cx - r * .5 + Math.cos(a) * d * .5, cy + Math.sin(a) * d, .22, ctx.fillStyle); }
+        };
+        paint(ctx, () => ell(ctx, .6, -10, 4.4, 5), g, O, 1, () => sh(.6, -10, 4.4));
+        paint(ctx, () => ell(ctx, 0, 3.6, 6.8, 8.2), g, O, 1.05, () => sh(0, 3.6, 6.8));
+        // Lacquered band where the two lobes meet.
+        paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-3.6, -6.6); ctx.quadraticCurveTo(.4, -7.4, 4.4, -6.4); ctx.lineTo(4.6, -4.2); ctx.quadraticCurveTo(.4, -3.4, -3.8, -4.4); ctx.closePath(); }, '#5a2a1a', O, .7, () => {
+          ctx.fillStyle = 'rgba(255,200,160,.35)'; ctx.fillRect(-3, -6.8, 7, .5);
+        });
+        // Red cord lashed round the waist of the big lobe, knot and tails.
+        ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(0, 1.6, 6.9, 1.6, 0, .05 * Math.PI, .95 * Math.PI); ctx.stroke();
+        ctx.strokeStyle = '#b8282c'; ctx.lineWidth = .8; ctx.stroke();
+        paint(ctx, () => ell(ctx, 3.6, 3, 1, .8), '#b8282c', O, .5);
+        brush(ctx, 3.6, 3.4, 4.4, 5.4, 3.8, 7.4, .7, '#8e1a20'); brush(ctx, 3.8, 3.4, 5.4, 4.8, 5.6, 6.6, .6, '#8e1a20');
+        paint(ctx, () => { ctx.beginPath(); ctx.rect(-.6, -16.8, 2.6, 2.6); }, '#8a6a44', O, .7, () => { ctx.fillStyle = 'rgba(40,20,10,.35)'; ctx.fillRect(-1, -15.4, 4, 2); });
         ctx.restore();
       },
       head: {

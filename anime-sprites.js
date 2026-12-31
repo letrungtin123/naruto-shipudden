@@ -6585,21 +6585,43 @@
   }
 
   // Shadow-clone smoke puff (white cartoon cloud).
+  // Shadow-clone poof, manga style: one inked cloud silhouette (all lobes filled as a single path so
+  // the outline runs round the whole cloud), a cool cel shade, a lit side up-left and curl strokes,
+  // with ink burst lines and little puffs spat out in the first instant.
   function drawSmoke(ctx, x, y, progress, radius = 30) {
     if (progress <= 0 || progress >= 1) return;
-    const a = 1 - progress, r = radius * (.55 + progress * .7);
-    ctx.save(); ctx.translate(x, y);
-    for (let i = 0; i < 9; i++) {
-      const ang = i * TAU / 9 + progress;
-      const d = r * (.55 + (i % 3) * .12);
-      const br = r * (.42 + (i % 2) * .12);
-      ctx.fillStyle = `rgba(${i % 2 ? 236 : 250},${i % 2 ? 238 : 250},${i % 2 ? 244 : 252},${a * .92})`;
-      ctx.beginPath(); ctx.arc(Math.cos(ang) * d, Math.sin(ang) * d * .7 - r * .3, br, 0, TAU); ctx.fill();
+    const p = progress, e = 1 - (1 - Math.min(1, p * 1.8)) ** 3;
+    const a = p < .55 ? 1 : 1 - (p - .55) / .45, r = radius * (.5 + e * .7), lift = r * .3 + p * r * .25;
+    ctx.save(); ctx.translate(x, y - lift); ctx.globalAlpha *= a;
+    ctx.lineCap = 'round';
+    if (p < .35) {
+      const k = 1 - p / .35;
+      ctx.strokeStyle = 'rgba(20,24,40,' + (k * .85) + ')'; ctx.lineWidth = Math.max(1.4, r * .07);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const an = i * TAU / 10 + (i % 3) * .2, c = Math.cos(an), sn = Math.sin(an) * .75, r0 = r * (1.05 + (i % 2) * .15), r1 = r0 + r * .45 * k;
+        ctx.moveTo(c * r0, sn * r0); ctx.lineTo(c * r1, sn * r1);
+      }
+      ctx.stroke();
     }
-    ctx.fillStyle = `rgba(255,255,255,${a})`;
-    ctx.beginPath(); ctx.arc(0, -r * .3, r * .55, 0, TAU); ctx.fill();
-    ctx.strokeStyle = `rgba(150,160,180,${a * .6})`; ctx.lineWidth = 1.4;
-    for (let i = 0; i < 5; i++) { const ang = i * TAU / 5 - progress * 2; ctx.beginPath(); ctx.arc(Math.cos(ang) * r * .5, Math.sin(ang) * r * .35 - r * .3, r * .22, ang, ang + 2.2); ctx.stroke(); }
+    const lobes = (grow, dx, dy, k) => {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = i * TAU / 8 + p * .8, d = r * (.5 + (i % 3) * .1), br = r * (.4 + (i % 2) * .12) * k + grow;
+        const cx = Math.cos(ang) * d + dx * br, cy = Math.sin(ang) * d * .68 + dy * br;
+        ctx.moveTo(cx + br, cy); ctx.arc(cx, cy, br, 0, TAU);
+      }
+      const cr = r * .58 * k + grow; ctx.moveTo(dx * cr + cr, -r * .1 + dy * cr); ctx.arc(dx * cr, -r * .1 + dy * cr, cr, 0, TAU);
+      ctx.fill();
+    };
+    ctx.fillStyle = '#20263a'; lobes(Math.max(1.2, r * .07), 0, 0, 1);
+    ctx.fillStyle = '#b4bfd4'; lobes(0, 0, 0, 1);
+    ctx.fillStyle = '#e2e7f0'; lobes(0, -.12, -.16, .82);
+    ctx.fillStyle = '#ffffff'; lobes(0, -.24, -.32, .46);
+    ctx.strokeStyle = 'rgba(70,82,110,.85)'; ctx.lineWidth = Math.max(1, r * .045);
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) { const ang = 1 + i * 1.6 - p * 3, cx = Math.cos(i * 1.9) * r * .45, cy = Math.sin(i * 1.9) * r * .3, rr = r * .2; ctx.moveTo(cx + Math.cos(ang) * rr, cy + Math.sin(ang) * rr); ctx.arc(cx, cy, rr, ang, ang + 2.2); }
+    ctx.stroke();
     ctx.restore();
   }
 

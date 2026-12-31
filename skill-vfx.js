@@ -694,7 +694,27 @@
       }
     }),
     groundSpiral: () => Kit.swirl('gSpiral', ['rgba(150,225,255,.95)', 'rgba(255,255,255,.85)', 'rgba(70,160,255,.8)'], 7, .85, .1, 256, 3.4),
-    beastSphere: () => Kit.sphere('beast', [[0, '#5a2378'], [.3, '#1c0828'], [.7, '#07020b'], [.88, '#2c0a44'], [.95, 'rgba(214,124,255,.95)'], [1, 'rgba(214,124,255,0)']]),
+    beastSphere: () => Kit.sprite('beastM', 256, 256, g => {
+      g.translate(128, 128); const R = 120;
+      g.fillStyle = '#c070ff'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      g.fillStyle = '#7a2ad8'; g.beginPath(); g.arc(R * .03, R * .03, R * .92, 0, TAU); g.fill();
+      g.fillStyle = '#0a0310'; g.beginPath(); g.arc(R * .02, R * .02, R * .84, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.arc(R * .02, R * .02, R * .84, 0, TAU); g.clip();
+      g.fillStyle = '#2a0c44'; g.beginPath(); g.arc(-R * .2, -R * .22, R * .55, 0, TAU); g.fill();
+      for (let k = 0; k < 3; k++) {
+        const pts = [];
+        for (let i = 0; i <= 10; i++) { const t = i / 10, a = k * TAU / 3 + t * 2.8, rr = R * (.12 + t * .66); pts.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
+        Kit.inkStroke(g, pts, R * .07, { color: 'rgba(200,110,255,.7)', taper0: .3, taper1: .05, swell: .3 });
+      }
+      g.beginPath(); g.arc(R * .02, R * .02, R * .84, 0, TAU); g.arc(-R * .2, -R * .22, R * .7, 0, TAU, true);
+      g.fillStyle = Kit.tonePattern(g, 6, 'rgba(150,70,220,.35)'); g.fill('evenodd');
+      g.restore();
+      g.strokeStyle = '#14041e'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, R - 3, 0, TAU); g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.arc(R * .02, R * .02, R * .84, 0, TAU); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.92)';
+      g.beginPath(); g.ellipse(-R * .38, -R * .42, R * .2, R * .09, -.75, 0, TAU); g.fill();
+      g.beginPath(); g.arc(-R * .14, -R * .58, R * .04, 0, TAU); g.fill();
+    }),
     beastSwirl: () => Kit.swirl('beast', ['rgba(220,120,255,.9)', 'rgba(255,170,230,.7)', 'rgba(140,60,255,.85)'], 8, .7, .12),
     windRing: () => Kit.sprite('windRing', 256, 256, g => {
       g.translate(128, 128); g.lineCap = 'round';
@@ -708,7 +728,7 @@
     // The four great blades of wind: thin swept-back sickles, white on the leading edge and
     // thinning to pale blue behind, inked with a deep-blue leading edge so they read on sand.
     // The blades spin toward +angle (clockwise on screen), so each one's smear trails at -angle.
-    blades: () => Kit.sprite('rsBlades2', 256, 256, g => {
+    blades: () => Kit.sprite('rsBlades3', 256, 256, g => {
       g.translate(128, 128);
       const R = 124;
       g.lineJoin = 'round'; g.lineCap = 'round';
@@ -725,8 +745,12 @@
         const lg = g.createLinearGradient(0, R * .12, 0, -R * .48);
         lg.addColorStop(0, 'rgba(255,255,255,.97)'); lg.addColorStop(.35, 'rgba(226,246,255,.9)');
         lg.addColorStop(.75, 'rgba(160,214,255,.62)'); lg.addColorStop(1, 'rgba(120,190,255,.35)');
-        blade(); g.fillStyle = lg; g.fill();
-        g.strokeStyle = 'rgba(110,190,255,.6)'; g.lineWidth = 1.2; g.stroke();
+        blade(); g.strokeStyle = '#0a2c6a'; g.lineWidth = 4.5; g.stroke();
+        g.fillStyle = lg; g.fill();
+        // cel shadow on the trailing half of the blade
+        g.save(); blade(); g.clip();
+        g.fillStyle = 'rgba(40,110,220,.35)'; g.beginPath(); g.moveTo(R * .2, -R * .02); g.quadraticCurveTo(R * .6, -R * .05, R * .99, -R * .06); g.lineTo(R, -R * .6); g.lineTo(R * .1, -R * .6); g.closePath(); g.fill();
+        g.restore();
         // inked leading edge
         g.beginPath(); g.moveTo(R * .18, R * .12); g.quadraticCurveTo(R * .62, R * .12, R * .99, -R * .06);
         g.strokeStyle = 'rgba(20,84,200,.9)'; g.lineWidth = 4; g.stroke();
@@ -801,6 +825,10 @@
     ctx.globalCompositeOperation = 'lighter';
     Kit.glow(ctx, x - ca * r * .7, y - sa * r * .7, r * 3.4, '255,92,22', .38);
     ctx.globalCompositeOperation = 'source-over';
+    // manga motion streaks behind the ball
+    ctx.save(); ctx.globalAlpha *= .6 * tail;
+    Kit.dashLines(ctx, x - ca * r * 1.2, y - sa * r * 1.2, ang, r * 5, r * 2.4, 8, Math.floor(time * 14) + Math.floor(seed), { w: Math.max(2.5, r * .1), color: '#3a0602' });
+    ctx.restore();
     // Dark smoke peeling off far behind, rising as it cools.
     const smoke = Kit.puff('smoke'), firePuff = Kit.puff('fire'), ember = Kit.puff('ember');
     const sflow = time * 3.2;
@@ -853,6 +881,7 @@
       Kit.stamp(ctx, smoke, Math.cos(a) * d, Math.sin(a) * d - r * .1, r * (.42 + .1 * Kit.wobble(seed + i, time, 4)), .55);
     }
     ctx.fillStyle = '#7a1405'; blob(ctx, r * 1.0, time, .1, 16, 1 + seed); ctx.fill();
+    ctx.strokeStyle = '#2a0402'; ctx.lineWidth = Math.max(2, r * .09); ctx.lineJoin = 'round'; ctx.stroke();
     // rolling billows: the outer ring turns over the top toward the front
     for (let i = 0; i < 10; i++) {
       const a = i * TAU / 10 + time * 5.5, d = r * (.72 + .06 * Math.sin(time * 7 + i * 2));
@@ -863,7 +892,9 @@
       Kit.stamp(ctx, firePuff, Math.cos(a) * d, Math.sin(a) * d * .9, r * (.5 + .08 * Math.sin(time * 9 + i)), .92);
     }
     ctx.fillStyle = '#ff7a18'; blob(ctx, r * .58, time * 1.3, .12, 12, 3 + seed); ctx.fill();
+    ctx.strokeStyle = '#8a1a04'; ctx.lineWidth = Math.max(1.2, r * .05); ctx.stroke();
     ctx.fillStyle = '#ffc23a'; blob(ctx, r * .4, time * 1.7, .12, 10, 5 + seed); ctx.fill();
+    ctx.fillStyle = '#fff6d8'; blob(ctx, r * .2, time * 2.1, .14, 8, 7 + seed); ctx.fill();
     // crimson licks curling over the surface sell the roll
     ctx.strokeStyle = 'rgba(150,24,6,.55)'; ctx.lineWidth = Math.max(1.2, r * .06); ctx.lineCap = 'round';
     for (let i = 0; i < 3; i++) {
@@ -877,6 +908,11 @@
     Kit.glow(ctx, x + ca * r * .12, y + sa * r * .12, r * .62, '255,200,90', .95, true);
     // Ignition flash at the caster's mouth.
     if (age < .14) Kit.glow(ctx, x - ca * r * .6, y - sa * r * .6, r * (2 + age * 14), '255,230,170', 1 - age / .14, true);
+    if (age < .1) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.save(); ctx.globalAlpha *= 1 - age / .1;
+      Kit.burst(ctx, x - ca * r * .6, y - sa * r * .6, r * (1.4 + age * 10), Math.floor(seed) + 1, { spikes: 11, fill: '#fff4d0', ink: '#5a0a02', lw: Math.max(2, r * .08) });
+      ctx.restore(); ctx.globalCompositeOperation = 'lighter';
+    }
     // Embers peeling off the wake.
     ctx.fillStyle = '#ffd36a';
     for (let i = 0; i < 10; i++) {
@@ -925,11 +961,16 @@
     // afterimage smear: a tapered blue band at chest height, thick at the arrival end
     if (len > 4) {
       const w = 13 * (.4 + alpha * .6);
-      ctx.fillStyle = `rgba(60,140,255,${.28 * alpha})`;
+      ctx.fillStyle = `rgba(60,140,255,${.34 * alpha})`;
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2 + nx * w, y2 + ny * w); ctx.lineTo(x2 + ux * w * .8, y2 + uy * w * .8); ctx.lineTo(x2 - nx * w, y2 - ny * w);
       ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(8,30,110,${.6 * alpha})`; ctx.lineWidth = 1.6; ctx.stroke();
+      // inked manga dash lines along the path
+      const ga0 = ctx.globalAlpha; ctx.globalAlpha = ga0 * alpha * .85;
+      Kit.dashLines(ctx, x2 - ux * 16, y2 - uy * 16, Math.atan2(dy, dx), Math.min(len, 300), 54, 9, Math.floor(seed) + Math.floor(time * 12), { w: 3.4, color: '#061c50' });
+      ctx.globalAlpha = ga0;
       // speed lines
       ctx.strokeStyle = `rgba(235,248,255,${.55 * alpha})`; ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -958,6 +999,13 @@
       ctx.strokeStyle = `rgba(200,240,255,${(1 - ph) * alpha})`;
       ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * d, py + Math.sin(a) * d);
       ctx.lineTo(px + Math.cos(a) * (d + 7), py + Math.sin(a) * (d + 7)); ctx.stroke();
+    }
+    // arrival impact frame
+    if (age < .14) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.save(); ctx.globalAlpha *= 1 - age / .14;
+      Kit.speedLines(ctx, x2, y2, 30, 120, 22, Math.floor(seed) + 3, { color: '#061c50', w: .014 });
+      Kit.burst(ctx, x2 + ux * 6, y2 + uy * 3, 26 + age * 120, Math.floor(seed) + 7, { spikes: 12, fill: '#f0f8ff', ink: '#0a2c8a', lw: 2.6 });
+      ctx.restore(); ctx.globalCompositeOperation = 'lighter';
     }
     // The Chidori still crackling in the hand at the arrival point, guttering out.
     Kit.chidoriBall(ctx, x2 + ux * 8, y2 + uy * 4, 9 + 13 * alpha, time, seed, { pal: BLUE_PAL, body: '30,80,220',
@@ -1016,34 +1064,71 @@
     }
   }
 
+  // Manga Rasengan, cached in two layers: a static inked body (deep-blue ink rim, saturated blue,
+  // lit crescent and screentone shadow) and a spiral layer (tapered white arms with blue under-strokes
+  // and a white-hot core) that is spun live. The highlight and rim ink are drawn live on top.
+  const RASM = {
+    body: () => Kit.sprite('rasM-body', 256, 256, g => {
+      g.translate(128, 128); const R = 118;
+      g.fillStyle = 'rgba(120,200,255,.28)'; g.beginPath(); g.arc(0, 0, R * 1.07, 0, TAU); g.fill();
+      g.fillStyle = '#0a2a6a'; g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+      g.fillStyle = '#1f68e0'; g.beginPath(); g.arc(0, 0, R * .93, 0, TAU); g.fill();
+      g.save(); g.beginPath(); g.arc(0, 0, R * .93, 0, TAU); g.clip();
+      g.fillStyle = '#4aa6ff'; g.beginPath(); g.arc(-R * .12, -R * .14, R * .8, 0, TAU); g.fill();
+      g.fillStyle = '#9ad8ff'; g.beginPath(); g.arc(-R * .16, -R * .2, R * .56, 0, TAU); g.fill();
+      // screentone on the shadow side
+      g.beginPath(); g.arc(0, 0, R * .93, 0, TAU); g.arc(-R * .12, -R * .14, R * .8, 0, TAU, true);
+      g.fillStyle = Kit.tonePattern(g, 6, 'rgba(6,24,80,.55)'); g.fill('evenodd');
+      g.restore();
+    }),
+    spiral: () => Kit.sprite('rasM-spiral', 256, 256, g => {
+      g.translate(128, 128); const R = 112;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let k = 0; k < 4; k++) {
+          const pts = [];
+          for (let i = 0; i <= 12; i++) {
+            const t = i / 12, a = k * TAU / 4 + t * 2.6, rr = R * (.12 + t * .84);
+            pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+          }
+          Kit.inkStroke(g, pts, pass ? R * .085 : R * .15, { color: pass ? '#ffffff' : 'rgba(8,40,140,.75)', taper0: .5, taper1: .05, swell: .25 });
+        }
+        for (let k = 0; k < 4; k++) {
+          const pts = [];
+          for (let i = 0; i <= 8; i++) {
+            const t = i / 8, a = k * TAU / 4 + TAU / 8 + t * 2.1, rr = R * (.3 + t * .6);
+            pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+          }
+          Kit.inkStroke(g, pts, pass ? R * .04 : R * .07, { color: pass ? 'rgba(220,246,255,.95)' : 'rgba(8,40,140,.55)', taper0: .3, taper1: .05, swell: .3 });
+        }
+      }
+      g.fillStyle = '#dff6ff'; g.beginPath(); g.arc(0, 0, R * .3, 0, TAU); g.fill();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, R * .2, 0, TAU); g.fill();
+    })
+  };
   function drawRasenganOrb(ctx, radius, time, alpha = 1) {
     const r = Math.max(6, radius);
     ctx.save();
     ctx.globalAlpha *= alpha;
     ctx.globalCompositeOperation = 'lighter';
-    Kit.glow(ctx, 0, 0, r * 2.4, '40,130,255', .5);
+    Kit.glow(ctx, 0, 0, r * 2, '40,130,255', .35);
     ctx.globalCompositeOperation = 'source-over';
     // the outer translucent wind layer, then the far-side streams seen through it
-    Kit.spin(ctx, SPR.rasOuter(), 0, 0, r * 1.3, -time * 7, .85);
+    Kit.spin(ctx, SPR.rasOuter(), 0, 0, r * 1.3, -time * 7, .7);
     rasStreams(ctx, r * 1.12, time, false);
-    ctx.drawImage(SPR.rasShell(), -r * 1.14, -r * 1.14, r * 2.28, r * 2.28);
-    ctx.drawImage(SPR.rasSphere(), -r, -r, r * 2, r * 2);
-    Kit.spin(ctx, SPR.rasSwirlC(), 0, 0, r * .93, time * 12, .7, .94);
+    const R2 = r * 256 / 236;
+    ctx.drawImage(RASM.body(), -R2, -R2, R2 * 2, R2 * 2);
+    Kit.spin(ctx, RASM.spiral(), 0, 0, r * 256 / 224, time * 14, 1);
+    Kit.spin(ctx, RASM.spiral(), 0, 0, r * .62 * 256 / 224, -time * 9 + 1, .55);
     ctx.globalCompositeOperation = 'lighter';
-    // Counter-rotating spiral streams pulled into the core.
-    Kit.spin(ctx, SPR.rasSwirlB(), 0, 0, r * .96, -time * 9, .55, .94);
-    Kit.spin(ctx, SPR.rasSwirlA(), 0, 0, r * .9, time * 16, .8, .94);
-    // compact white-hot heart: only the middle third clips and blooms
-    Kit.glow(ctx, 0, 0, r * .62, '120,200,255', .9, true);
-    Kit.glow(ctx, 0, 0, r * .3, '235,250,255', .9, true);
+    Kit.glow(ctx, 0, 0, r * .4, '235,250,255', .7, true);
+    ctx.globalCompositeOperation = 'source-over';
     // near-side streams racing over the surface
     rasStreams(ctx, r * 1.04, time, true);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = 'rgba(190,236,255,.55)'; ctx.lineWidth = Math.max(.8, r * .04);
-    ctx.beginPath(); ctx.arc(0, 0, r * .99, 0, TAU); ctx.stroke();
-    // specular crescent, top-left
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1, r * .07);
-    ctx.beginPath(); ctx.arc(0, 0, r * .8, -2.65, -1.8); ctx.stroke();
+    // inked rim and a hard highlight crescent, top-left
+    ctx.strokeStyle = '#061c50'; ctx.lineWidth = Math.max(1.4, r * .07);
+    ctx.beginPath(); ctx.arc(0, 0, r * 1.0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath(); ctx.arc(0, 0, r * .84, -2.75, -1.75); ctx.arc(-r * .08, -r * .08, r * .7, -1.85, -2.65, true); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
@@ -1114,7 +1199,14 @@
       ctx.beginPath(); ctx.arc(0, 0, rr, a + .05, a + .85); ctx.stroke();
     }
     drawRasenganOrb(ctx, r0 * swell, time, grind ? 1 : alpha / .6);
-    // the burst: a ring of light where the ball gives way
+    // the burst: a manga impact star and focus lines, then a ring of light where the ball gives way
+    if (!grind && age < .52) {
+      const k = (age - .4) / .12;
+      ctx.save(); ctx.globalAlpha *= 1 - k;
+      Kit.speedLines(ctx, 0, 0, r0 * 1.6, r0 * 4.2, 28, Math.floor(seed) + 5, { color: '#061c50', w: .012 });
+      Kit.burst(ctx, 0, 0, r0 * (1.5 + k * 1.2), Math.floor(seed) + 2, { spikes: 14, fill: '#f2fbff', ink: '#061c50', lw: Math.max(2.5, r0 * .05) });
+      ctx.restore();
+    }
     if (!grind && age < .62) {
       const k = (age - .4) / .22;
       ctx.globalCompositeOperation = 'lighter';
@@ -1166,6 +1258,13 @@
     ctx.globalAlpha = alpha;
     Kit.spin(ctx, SPR.windRing(), gx, gy, rr * 1.55, -time * 10, .6, .42);
     ctx.translate(gx, gy - H);
+    // manga motion streaks racing behind the throw
+    if (Math.hypot(projectile.vx || 0, projectile.vy || 0) > 40) {
+      ctx.save(); ctx.globalAlpha *= .75;
+      Kit.dashLines(ctx, -Math.cos(ang) * rr * .6, -Math.sin(ang) * rr * .6, ang, rr * 3.2, rr * 2, 9, Math.floor(time * 14) + 3, { w: Math.max(2.5, rr * .08), color: '#0a2c6a' });
+      Kit.dashLines(ctx, -Math.cos(ang) * rr * .7, -Math.sin(ang) * rr * .7, ang, rr * 2.4, rr * 1.4, 5, Math.floor(time * 14) + 9, { w: Math.max(1.5, rr * .05), color: '#ffffff' });
+      ctx.restore();
+    }
     // Wake: curved wind streaks peeling off behind the throw.
     ctx.save(); ctx.rotate(ang); ctx.lineCap = 'round';
     for (let i = 0; i < 6; i++) {
@@ -1182,9 +1281,9 @@
     ctx.lineCap = 'round';
     for (let i = 0; i < 2; i++) {
       const ph = frac(time * 2.6 + i * .5), k = rr * (1.3 + ph * 1.1);
-      ctx.strokeStyle = `rgba(50,140,240,${(1 - ph) * .3})`; ctx.lineWidth = 3 * (1 - ph) + 1;
+      ctx.strokeStyle = `rgba(8,36,100,${(1 - ph) * .55})`; ctx.lineWidth = 3.5 * (1 - ph) + 1.5;
       ctx.beginPath(); ctx.ellipse(0, 0, k, k * .8, 0, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = `rgba(235,250,255,${(1 - ph) * .45})`; ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(235,250,255,${(1 - ph) * .8})`; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.ellipse(0, 0, k, k * .8, 0, 0, TAU); ctx.stroke();
     }
     // Micro wind blades flung off the blade tips.
@@ -1279,6 +1378,12 @@
       ctx.beginPath(); ctx.ellipse(0, 0, ringR, ringR * (shuriken ? .82 : 1), 0, 0, TAU); ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
+    // full charge: manga focus lines converging on the ball
+    if (ratio > .6) {
+      const reachR = shuriken ? bladeR * 1.32 : radius;
+      Kit.speedLines(ctx, 0, 0, reachR * 1.5, reachR * (shuriken ? 2.3 : 3.4), 22, Math.floor(time * 16), { color: '#0a2c6a', w: .012, alpha: (ratio - .6) / .4 * .7 });
+      Kit.speedLines(ctx, 0, 0, reachR * 1.6, reachR * (shuriken ? 2.1 : 3), 12, Math.floor(time * 16) + 7, { color: '#ffffff', w: .008, alpha: (ratio - .6) / .4 * .8 });
+    }
     // An unsteady, wobbling ball for the first instant of the charge.
     const wob = ratio < .3 ? 1 + Math.sin(time * 37) * .09 * (1 - ratio / .3) : 1;
     if (shuriken) {
@@ -1349,8 +1454,11 @@
     if (rr > 3) {
       ctx.drawImage(SPR.beastSphere(), x - rr, y - rr, rr * 2, rr * 2);
       ctx.globalCompositeOperation = 'lighter';
-      Kit.spin(ctx, SPR.beastSwirl(), x, y, rr * .95, time * (6 + ratio * 6), .6 + ratio * .3);
-      Kit.spin(ctx, SPR.beastSwirl(), x, y, rr * .65, -time * (9 + ratio * 8), .4);
+      Kit.spin(ctx, SPR.beastSwirl(), x, y, rr * .8, time * (6 + ratio * 6), .3 + ratio * .15);
+      Kit.spin(ctx, SPR.beastSwirl(), x, y, rr * .55, -time * (9 + ratio * 8), .2);
+      ctx.globalCompositeOperation = 'source-over';
+      if (full) Kit.speedLines(ctx, x, y, rr * 1.4, rr * 3.2, 26, Math.floor(time * 16), { color: '#14041e', w: .012, alpha: .75 });
+      ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = `rgba(240,190,255,${.6 + ratio * .35})`; ctx.lineWidth = 1.5 + ratio * 2;
       ctx.beginPath(); ctx.arc(x, y, rr * 1.02, 0, TAU); ctx.stroke();
     }
@@ -1385,6 +1493,10 @@
     groundGlow(ctx, bomb.x, bomb.y, r * 2, '170,60,255', .35);
     const x = bomb.x, y = bomb.y - lift() - 4;
     ctx.save();
+    // inked motion streaks
+    ctx.save(); ctx.globalAlpha *= .7;
+    Kit.dashLines(ctx, x - ca * r * 1.1, y - sa * r * 1.1, ang, r * 4, r * 2, 9, Math.floor(time * 14) + 5, { w: Math.max(3, r * .1), color: '#14041e' });
+    ctx.restore();
     // Dark chakra wake.
     const vio = Kit.puff('violet');
     for (let i = 5; i >= 1; i--) {
@@ -1396,11 +1508,14 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(SPR.beastSphere(), x - r * pulse, y - r * pulse, r * 2 * pulse, r * 2 * pulse);
     ctx.globalCompositeOperation = 'lighter';
-    Kit.spin(ctx, SPR.beastSwirl(), x, y, r * .95 * pulse, time * 7, .75);
-    Kit.spin(ctx, SPR.beastSwirl(), x, y, r * .7 * pulse, -time * 11, .45);
+    Kit.spin(ctx, SPR.beastSwirl(), x, y, r * .8 * pulse, time * 7, .35);
+    Kit.spin(ctx, SPR.beastSwirl(), x, y, r * .55 * pulse, -time * 11, .25);
     // Compression ring and orbiting motes.
-    ctx.strokeStyle = 'rgba(235,170,255,.85)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, y, r * pulse * 1.04, 0, TAU); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#14041e'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r * pulse * 1.06, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(235,170,255,.85)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, r * pulse * 1.13, 0, TAU); ctx.stroke();
     ctx.fillStyle = '#f0c8ff';
     for (let i = 0; i < 6; i++) {
       const a = time * (4 + i * .4) + i * TAU / 6, rr = r * (1.25 + (i % 3) * .15);
@@ -1648,8 +1763,10 @@
     }
     // rim: blue edge with a white glint
     ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = `rgba(40,120,230,${alpha * .7})`; ctx.lineWidth = 3 * alpha + 1.5;
+    ctx.strokeStyle = `rgba(6,28,80,${alpha * .8})`; ctx.lineWidth = 3.5 * alpha + 1.5;
     ctx.beginPath(); ctx.ellipse(x, cy, dr, dr * sq, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = `rgba(120,200,255,${alpha * .8})`; ctx.lineWidth = 1.5 * alpha + .8;
+    ctx.beginPath(); ctx.ellipse(x, cy, dr * .975, dr * sq * .975, 0, 0, TAU); ctx.stroke();
     ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = `rgba(255,255,255,${alpha * .65})`; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.ellipse(x, cy, dr * .93, dr * .76, 0, -2.6, -.9); ctx.stroke();
@@ -1679,8 +1796,10 @@
       Kit.spin(ctx, SPR.beastSwirl(), x, y - dh * .45, dr * .7, time * 5, domeA * .3, .8);
       Kit.glow(ctx, x - dr * .25, y - dh * .6, dr * .55, '255,210,255', domeA * .5, true);
       ctx.strokeStyle = `rgba(250,210,255,${domeA})`; ctx.lineWidth = 3 + 3 * domeA;
-      ctx.beginPath(); ctx.ellipse(x, y, dr, dh, 0, Math.PI, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(x, y, dr * .985, dh * .985, 0, Math.PI, TAU); ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = `rgba(20,4,30,${domeA * .85})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(x, y, dr * 1.01, dh * 1.01, 0, Math.PI, TAU); ctx.stroke();
     }
     // halo and streaks of light flying off the dome
     ctx.globalCompositeOperation = 'lighter';
@@ -1789,7 +1908,7 @@
     lobe(x - R * .22, cy - R * .5 - drift * .5, R * .42 * shrink);
     lobe(x + R * .25, cy - R * .42 - drift * .45, R * .38 * shrink);
     const ow = Math.max(1.4, R * .045);
-    g.fillStyle = '#6f7d9c'; poofLobes(g, n, ow, 0, 0, 1);
+    g.fillStyle = '#20263a'; poofLobes(g, n, ow, 0, 0, 1);
     g.fillStyle = '#bcc6da'; poofLobes(g, n, 0, 0, 0, 1);
     g.fillStyle = '#dde3ee'; poofLobes(g, n, 0, -.1, -.14, .84);
     g.fillStyle = '#f1f4f9'; poofLobes(g, n, 0, -.22, -.3, .5);
@@ -1815,7 +1934,7 @@
       const k = 1 - p / .4, reach = R * (1.1 + e * .9);
       ctx.strokeStyle = `rgba(120,132,160,${k * .5})`; ctx.lineWidth = 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.ellipse(x, y, reach, reach * .42, 0, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = `rgba(255,255,255,${k * .9})`; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = `rgba(20,24,40,${k * .85})`; ctx.lineWidth = 2.4;
       ctx.beginPath();
       for (let i = 0; i < 10; i++) {
         const an = i * TAU / 10 + hash(i * 4.1) * .3, c = Math.cos(an), s = Math.sin(an) * .7;
@@ -1828,7 +1947,7 @@
     if (p < .5) {
       const k = 1 - p / .5, out = ease.out(p / .5);
       for (let pass = 0; pass < 2; pass++) {
-        ctx.fillStyle = pass ? '#dfe5ef' : '#6f7d9c';
+        ctx.fillStyle = pass ? '#dfe5ef' : '#20263a';
         ctx.beginPath();
         for (let i = 0; i < 6; i++) {
           const an = i * TAU / 6 + hash(i * 6.1) * .6, d = R * (.7 + out * (.9 + hash(i) * .5));
@@ -1868,6 +1987,15 @@
     else if (kind === 'shuriken' || kind === 'vortex') windDome(ctx, x, y, radius, age, alpha, time, kind === 'shuriken');
     else if (kind === 'beast') beastBlast(ctx, x, y, radius, age, alpha, time, seed);
     else if (kind === 'lightning') lightningBlast(ctx, x, y, radius, age, alpha, time, seed);
+    // the manga "impact frame": an inked burst star with focus lines in the first instant
+    const IMP = { fire: ['#fff4d0', '#5a0a02', .12], beast: ['#f6eaff', '#14041e', .1], lightning: ['#f0f8ff', '#061c50', .22], shuriken: ['#f2fbff', '#061c50', .1] }[kind];
+    if (IMP && age < IMP[2]) {
+      const k = age / IMP[2], cy = y - radius * .22;
+      ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha *= 1 - k * k;
+      Kit.speedLines(ctx, x, cy, radius * .5, radius * 1.5, 30, Math.floor(seed) + 3, { color: IMP[1], w: .011 });
+      Kit.burst(ctx, x, cy, radius * (.32 + k * .5), Math.floor(seed) + 9, { spikes: 14, fill: IMP[0], ink: IMP[1], lw: Math.max(2.5, radius * .02) });
+      ctx.restore();
+    }
     ctx.restore();
   }
 

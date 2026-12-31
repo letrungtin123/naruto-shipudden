@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin · Xem tạo hình — Shinobi Siege</title>
+<style>
+  :root { --bg:#101117; --panel:#181a24; --line:#2c3044; --text:#ece8f4; --muted:#9a97ad; --accent:#ff9d3a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 "Segoe UI",system-ui,sans-serif; }
+  header { position:sticky; top:0; z-index:9; background:rgba(16,17,23,.96); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+  header h1 { margin:0; font-size:16px; } header h1 span { color:var(--accent); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tabs button, .bar button { background:#22253a; color:var(--text); border:1px solid var(--line); border-radius:99px; padding:5px 13px; font:inherit; cursor:pointer; }
+  .tabs button.on { background:var(--accent); color:#1a1006; border-color:var(--accent); font-weight:600; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .bar label { color:var(--muted); display:inline-flex; gap:6px; align-items:center; }
+  select, input[type=search], input[type=range] { background:#22253a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font:inherit; }
+  .tab { display:none; } .tab.on { display:block; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--tw,440px),1fr)); gap:12px; padding:12px 14px 60px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .tile h3 { margin:0; padding:7px 10px; font-size:13px; display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); }
+  .tile h3 small { color:var(--muted); font-weight:400; }
+  .tile canvas { display:block; width:100%; height:auto; background:#5d7a3e; cursor:pointer; }
+  .tile .err { color:#ff6b6b; font-size:12px; padding:4px 10px; }
+  .boss-head { grid-column:1/-1; margin:14px 0 0; font-size:15px; color:var(--accent); border-bottom:1px solid var(--line); padding-bottom:5px; }
+  #charFrame { width:100%; height:calc(100vh - 60px); border:0; background:#0f1016; }
+  #mapWrap { position:relative; height:calc(100vh - 110px); }
+  #mapCv { width:100%; height:100%; display:block; cursor:grab; background:#222; }
+  .hint { color:var(--muted); font-size:12.5px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Admin · Xem tạo hình <span>Shinobi Siege</span></h1>
+  <div class="tabs" id="tabs">
+    <button data-t="chars">Nhân vật</button>
+    <button data-t="skills" class="on">Skill boss</button>
+    <button data-t="beasts">Vĩ Thú</button>
+    <button data-t="villages">Làng</button>
+    <button data-t="map">Bản đồ thế giới</button>
+  </div>
+  <span class="hint" id="status">Đang tải…</span>
+</header>
+
+<section class="tab" id="tab-chars"><iframe id="charFrame" title="Bảng nhân vật"></iframe></section>
+
+<section class="tab on" id="tab-skills">
+  <div class="bar">
+    <label>Nhóm boss <select id="modSel"></select></label>
+    <label>Nhân vật <select id="bossSel"><option value="">— tất cả —</option></select></label>
+    <label>Tìm chiêu <input id="mvSearch" type="search" placeholder="tên chiêu…" /></label>
+    <label>Zoom <input id="skZoom" type="range" min=".2" max="1.6" step=".05" value=".8" /></label>
+    <label>Cỡ ô <input id="skTile" type="range" min="300" max="900" step="20" value="440" /></label>
+    <span class="hint">Mỗi ô tự lặp lại chiêu. Bấm vào ô để tung lại từ đầu.</span>
+  </div>
+  <div class="grid" id="skillGrid"></div>
+</section>
+
+<section class="tab" id="tab-beasts">
+  <div class="bar">
+    <label>Zoom <input id="bzZoom" type="range" min=".5" max="3.5" step=".05" value="2" /></label>
+    <span class="hint">Hình dáng đứng yên của 9 Vĩ Thú (đang thở / động). Chiêu của Vĩ Thú: tab “Skill boss” → nhóm TailedBeasts.</span>
+  </div>
+  <div class="grid" id="beastGrid" style="--tw:420px"></div>
+</section>
+
+<section class="tab" id="tab-villages">
+  <div class="bar"><span class="hint">Toàn cảnh từng làng (vẽ tĩnh + hiệu ứng môi trường). Bấm vào ảnh để mở trong tab Bản đồ tại vị trí làng.</span></div>
+  <div class="grid" id="villageGrid" style="--tw:620px"></div>
+</section>
+
+<section class="tab" id="tab-map">
+  <div class="bar">
+    <button id="mapFit">Xem toàn bộ</button>
+    <label>Đi tới <select id="mapGo"></select></label>
+    <span class="hint">Kéo chuột để di chuyển, cuộn chuột để phóng to/thu nhỏ.</span>
+    <span class="hint" id="mapInfo"></span>
+  </div>
+  <div id="mapWrap"><canvas id="mapCv"></canvas></div>
+</section>
+
+<script src="anime-sprites.js"></script>
+<script src="konoha-world.js"></script>
+<script src="world-map.js"></script>
+<script src="village-suna.js"></script>
+<script src="village-kiri.js"></script>
+<script src="village-kumo.js"></script>
+<script src="village-iwa.js"></script>
+<script src="village-ame.js"></script>
+<script src="village-oto.js"></script>
+<script src="village-taki.js"></script>
+<script src="village-kusa.js"></script>
+<script src="village-yu.js"></script>
+<script src="skill-vfx.js"></script>
+<script src="dragon-art.js"></script>
+<script src="six-paths-staff.js"></script>
+<script src="susano-blades.js"></script>
+<script src="summon-vfx.js"></script>
+<script src="might-guy-vfx.js"></script>
+<script src="enemy-jutsu-vfx.js"></script>
+<script src="rinnegan-vfx.js"></script>
+<script src="baryon-vfx.js"></script>
+<script src="madara-bosses.js"></script>
+<script src="war-allies.js"></script>
+<script src="war-scene.js"></script>
+<script src="hokage-vfx.js"></script>
+<script src="destruction-vfx.js"></script>
+<script src="purple-chidori-vfx.js"></script>
+<script src="six-paths-mode.js"></script>
+<script src="sasuke-indra.js"></script>
+<script src="susanoo-mode.js"></script>
+<script src="kurama-clones.js"></script>
+<script src="akatsuki-bosses.js"></script>
+<script src="otsutsuki-bosses.js"></script>
+<script src="tailed-beasts.js"></script>
+<script src="kage-bosses.js"></script>
+<script src="sannin-bosses.js"></script>
+<script src="hokage-bosses.js"></script>
+<script src="legend-bosses.js"></script>
+<script src="nagato-boss.js"></script>
+<script src="killer-bee-boss.js"></script>
+<script src="sasuke-boss.js"></script>
+<script src="tobi-boss.js"></script>
+<script src="zetsu-boss.js"></script>
+<script src="danzo-boss.js"></script>
+<script src="ten-tails-boss.js"></script>
+<script src="edo-kage-bosses.js"></script>
+<script src="edo-mizukage-bosses.js"></script>
+<script src="new-kage-bosses.js"></script>
+<script src="uchiha-bosses.js"></script>
+<script src="pain-paths-bosses.js"></script>
+<script src="duel-bosses.js"></script>
+<script src="kyubi-boss.js"></script>
+<script src="konoha-rookie-bosses.js"></script>
+<script src="konoha-eleven-bosses.js"></script>
+<script src="konoha-jonin-bosses.js"></script>
+<script src="suna-kiri-bosses.js"></script>
+<script src="sound-bosses.js"></script>
+<script src="taka-bosses.js"></script>
+<script src="sage-bosses.js"></script>
+<script src="jinchuriki-bosses.js"></script>
+<script src="boruto-bosses.js"></script>
+<script src="kara-bosses.js"></script>
+<script src="naruto-unit.js"></script>
+<script src="team-mode.js"></script>
+<script src="postfx.js"></script>
+<script src="pixel-art.js"></script>
+<script src="anime-vfx.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const status = $('status');
+  const noop = () => ({ life: 1, x: 0, y: 0, vx: 0, vy: 0 });
+  const VILLAGE_NAMES = { konoha: 'Konoha · Làng Lá', suna: 'Suna · Làng Cát', kiri: 'Kiri · Làng Sương Mù', kumo: 'Kumo · Làng Mây', iwa: 'Iwa · Làng Đá',
+    ame: 'Ame · Làng Mưa', oto: 'Oto · Làng Âm Thanh', taki: 'Taki · Làng Thác', kusa: 'Kusa · Làng Cỏ', yu: 'Yu · Làng Suối Nước Nóng' };
+
+  // ---------------------------------------------------------------- tabs
+  const started = {};
+  function show(t) {
+    for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.t === t);
+    for (const s of document.querySelectorAll('.tab')) s.classList.toggle('on', s.id === 'tab-' + t);
+    if (!started[t]) { started[t] = true; ({ chars: startChars, skills: () => {}, beasts: startBeasts, villages: startVillages, map: startMap })[t](); }
+    if (t === 'map') resizeMap();
+    history.replaceState(null, '', '#' + t);
+  }
+  $('tabs').onclick = e => { if (e.target.dataset.t) show(e.target.dataset.t); };
+
+  function startChars() { $('charFrame').src = 'gallery.html'; }
+
+  // ---------------------------------------------------------------- live tiles (one shared RAF; only visible tiles tick)
+  const tiles = new Set();
+  const io = new IntersectionObserver(es => { for (const e of es) e.target._tile && (e.target._tile.visible = e.isIntersecting); });
+  function addTile(t) { tiles.add(t); io.observe(t.cv); t.cv._tile = t; }
+  function clearTiles(pred) { for (const t of [...tiles]) if (pred(t)) { io.unobserve(t.cv); tiles.delete(t); } }
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    for (const t of tiles) if (t.visible && t.cv.isConnected && t.cv.offsetParent) { try { t.tick(dt); } catch (e) { t.fail && t.fail(e); } }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------------------------------------------------------------- skills
+  const MODS = Object.keys(window).filter(k => { try { const m = window[k]; return m && typeof m === 'object' && Array.isArray(m.order) && typeof m.moves === 'function' && typeof m.draw === 'function'; } catch (e) { return false; } }).sort();
+  const modSel = $('modSel');
+  for (const k of MODS) modSel.add(new Option(k + ' (' + window[k].order.length + ')', k));
+
+  function bossName(M, id) { const m = M.members && M.members[id]; return (m && m.name) || id; }
+  function moveName(m) { return typeof m === 'string' ? m : (m.label || m.name || m.id || '?'); }
+
+  function skillTile(M, id, idx, mv) {
+    const W = 880, H = 560, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const el = document.createElement('div'); el.className = 'tile';
+    el.innerHTML = '<h3><span></span><small></small></h3>'; el.firstChild.firstChild.textContent = moveName(mv); el.firstChild.lastChild.textContent = bossName(M, id).split('—')[0].trim() + ' · #' + idx;
+    el.appendChild(cv); const er = document.createElement('div'); er.className = 'err'; el.appendChild(er);
+    const target = { x: 380, y: 40, r: 14, health: 1e9, maxHealth: 1e9, team: 1 };
+    let z, api, t, castT, sawWind;
+    const st = () => { for (const k in z) { const v = z[k]; if (v && typeof v === 'object' && 'windup' in v) return v; } return null; };
+    function reset() {
+      t = 0; castT = -1; sawWind = false; er.textContent = '';
+      z = { type: M.drawGround ? 'beast' : 'boss', bossId: id, beastId: id, seed: 0, x: 0, y: 0, r: 30, health: 5000, maxHealth: 5000, damage: 60,
+        manual: true, manualCast: idx, facing: 1, team: 0, speed: 0, aim: 0 };
+      const base = { player: target, damage: 60, time: 0, nearestFoe: () => target, blocked: () => false,
+        move: (dx, dy) => { z.x += dx; z.y += dy; }, shake: () => {}, summon: () => false };
+      api = new Proxy(base, { get: (o, k) => k in o ? o[k] : noop });
+    }
+    reset();
+    cv.onclick = reset;
+    const tile = { cv, visible: false,
+      tick(dt) {
+        t += dt; api.time = t;
+        M.update(z, dt, api);
+        const s = st(), w = s ? s.windup : (z.kageWindup || 0);
+        if (w > 0) sawWind = true;
+        if (castT < 0 && ((sawWind && !(w > 0)) || t > 2.5)) castT = t;
+        if (castT >= 0 && t > castT + 5.5) { reset(); return; }
+        const SC = +$('skZoom').value;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.fillStyle = '#5d7a3e'; g.fillRect(0, 0, W, H);
+        g.translate(W * .3, H * .58); g.scale(SC, SC);
+        for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(40,60,20,.3)'; g.fillRect(((i * 97) % 2000) - 800, ((i * 53) % 1400) - 700, 8, 5); }
+        if (M.drawGround) M.drawGround(g, z, t);
+        M.draw(g, z, t);
+        g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        const S = window.AnimeSprites;
+        if (!M.drawGround) { if (S && S.has && S.has(id)) S.draw(g, id, z.x, z.y, { facing: 1, frame: castT < 0 ? 'seal' : 'attack' }); else { g.fillStyle = '#c33'; g.beginPath(); g.arc(z.x, z.y - 20, 18, 0, 7); g.fill(); } }
+        g.fillStyle = '#39f'; g.beginPath(); g.arc(target.x, target.y, 14, 0, 7); g.fill();
+        M.drawOverlay && M.drawOverlay(g, z, t);
+      },
+      fail(e) { er.textContent = 'Lỗi: ' + String(e).slice(0, 120); reset(); }
+    };
+    addTile(tile);
+    return el;
+  }
+
+  function buildSkills() {
+    const M = window[modSel.value], grid = $('skillGrid'), only = $('bossSel').value, q = $('mvSearch').value.trim().toLowerCase();
+    clearTiles(t => t.kind === 'skill'); grid.innerHTML = '';
+    let n = 0;
+    for (const id of M.order) {
+      if (only && id !== only) continue;
+      let list = []; try { list = M.moves({ bossId: id, beastId: id }) || []; } catch (e) {}
+      const items = list.map((m, i) => [m, i]).filter(([m]) => !q || moveName(m).toLowerCase().includes(q) || bossName(M, id).toLowerCase().includes(q));
+      if (!items.length) continue;
+      const h = document.createElement('div'); h.className = 'boss-head'; h.textContent = bossName(M, id) + '  ·  ' + items.length + ' chiêu'; grid.appendChild(h);
+      for (const [m, i] of items) { const el = skillTile(M, id, i, m); [...tiles].pop().kind = 'skill'; grid.appendChild(el); n++; }
+    }
+    status.textContent = MODS.length + ' nhóm boss · đang xem ' + n + ' chiêu';
+  }
+  modSel.onchange = () => {
+    const M = window[modSel.value], bs = $('bossSel'); bs.length = 1;
+    for (const id of M.order) bs.add(new Option(bossName(M, id), id));
+    buildSkills();
+  };
+  $('bossSel').onchange = buildSkills;
+  let st; $('mvSearch').oninput = () => { clearTimeout(st); st = setTimeout(buildSkills, 250); };
+  $('skTile').oninput = e => $('skillGrid').style.setProperty('--tw', e.target.value + 'px');
+
+  // ---------------------------------------------------------------- beasts
+  function startBeasts() {
+    const M = window.TailedBeasts, grid = $('beastGrid');
+    if (!M) { grid.textContent = 'Không tìm thấy TailedBeasts'; return; }
+    for (const id of M.order) {
+      const W = 840, H = 640, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      const el = document.createElement('div'); el.className = 'tile'; el.innerHTML = '<h3><span></span></h3>'; el.firstChild.firstChild.textContent = bossName(M, id); el.appendChild(cv);
+      const z = { type: 'beast', beastId: id, bossId: id, x: 0, y: 0, r: 30, health: 5000, maxHealth: 5000, facing: 1, aim: 0, seed: 1 };
+      const api = new Proxy({}, { get: () => () => ({ x: 400, y: 0, life: 1 }) });
+      let t = 0;
+      addTile({ cv, visible: false, tick(dt) {
+        t += dt;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        g.fillStyle = '#5d7a3e'; g.fillRect(0, 0, W, H);
+        g.translate(W * .5, H * .93); const s = +$('bzZoom').value; g.scale(s, s);
+        try { M.update && M.update(z, 0, api); } catch (e) {}
+        M.drawGround && M.drawGround(g, z, t); M.draw(g, z, t);
+      } });
+      grid.appendChild(el);
+    }
+  }
+
+  // ---------------------------------------------------------------- world (shared by villages + map)
+  let world = null;
+  function buildWorld() {
+    if (world) return world;
+    const WM = window.WorldMap, L = WM.layout, B = L.block, K = L.konoha;
+    const konoha = { WORLD: { w: K.size, h: K.size }, buildings: [], buildingGrid: [], lanterns: [] };
+    const mk = f => ({ x: f.x, y: f.y, w: f.w, h: f.h, roof: f.roof || '#d6673c', wall: f.wall || '#efe3c8', type: 0, health: 420, maxHealth: 420, solid: !!f.solid, destroyed: false, collapseLife: 0, collapseMaxLife: .85 });
+    const cells = K.size / B;
+    for (let cx = 0; cx < cells; cx++) for (let cy = 0; cy < cells; cy++) {
+      const f = window.KonohaWorld.footprint(cx, cy); if (!f) continue;
+      const b = mk(f); (konoha.buildingGrid[cx] = konoha.buildingGrid[cx] || [])[cy] = b; konoha.buildings.push(b);
+    }
+    window.KonohaWorld.init(konoha);
+    const villages = [];
+    for (const [id, slot] of Object.entries(L.villages)) {
+      const mod = window.ShinobiVillages && window.ShinobiVillages[id]; if (!mod) continue;
+      try { mod.init(); mod.footprints && mod.footprints(); villages.push({ id, mod, x: slot.x, y: slot.y, size: slot.size || L.villageSize }); } catch (e) { console.error(id, e); }
+    }
+    WM.init();
+    world = { WM, L, K, konoha, villages, w: L.world.w, h: L.world.h };
+    return world;
+  }
+  const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  // Draw the world view (world coords) into ctx already transformed world->screen.
+  function drawWorld(ctx, view, time, ambient) {
+    const w = buildWorld(), K = w.K;
+    w.WM.drawStatic(ctx, view);
+    if (overlaps(view, { x: K.x, y: K.y, w: K.size, h: K.size })) {
+      ctx.save(); ctx.translate(K.x, K.y);
+      try { window.KonohaWorld.drawStatic(ctx, { x: view.x - K.x, y: view.y - K.y, w: view.w, h: view.h }, w.konoha); } catch (e) { console.error(e); }
+      ctx.restore();
+    }
+    for (const v of w.villages) {
+      if (!overlaps(view, { x: v.x - 200, y: v.y - 200, w: v.size + 400, h: v.size + 400 })) continue;
+      ctx.save(); ctx.translate(v.x, v.y);
+      try { v.mod.drawStatic(ctx, { x: view.x - v.x, y: view.y - v.y, w: view.w, h: view.h }, () => false); } catch (e) { console.error(v.id, e); }
+      ctx.restore();
+    }
+    try { w.WM.drawRoadStubs && w.WM.drawRoadStubs(ctx, view); } catch (e) {}
+    if (!ambient) return;
+    try { w.WM.drawAmbient && w.WM.drawAmbient(ctx, view, time); } catch (e) {}
+    if (window.KonohaWorld.drawAmbient && overlaps(view, { x: K.x, y: K.y, w: K.size, h: K.size })) {
+      ctx.save(); ctx.translate(K.x, K.y); try { window.KonohaWorld.drawAmbient(ctx, { x: view.x - K.x, y: view.y - K.y, w: view.w, h: view.h }, time, w.konoha); } catch (e) {} ctx.restore();
+    }
+    for (const v of w.villages) {
+      if (!v.mod.drawAmbient || !overlaps(view, { x: v.x - 200, y: v.y - 200, w: v.size + 400, h: v.size + 400 })) continue;
+      ctx.save(); ctx.translate(v.x, v.y); try { v.mod.drawAmbient(ctx, { x: view.x - v.x, y: view.y - v.y, w: view.w, h: view.h }, time); } catch (e) {} ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------- villages
+  function startVillages() {
+    const w = buildWorld(), grid = $('villageGrid');
+    const list = [{ id: 'konoha', x: w.K.x, y: w.K.y, size: w.K.size }, ...w.villages];
+    for (const v of list) {
+      const W = 1240, H = 1240, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      const el = document.createElement('div'); el.className = 'tile'; el.innerHTML = '<h3><span></span><small></small></h3>';
+      el.firstChild.firstChild.textContent = VILLAGE_NAMES[v.id] || v.id; el.firstChild.lastChild.textContent = Math.round(v.size / w.L.block) + '×' + Math.round(v.size / w.L.block) + ' ô';
+      el.appendChild(cv); grid.appendChild(el);
+      const pad = 260, span = v.size + pad * 2, s = W / span, view = { x: v.x - pad, y: v.y - pad, w: span, h: span };
+      let t = 0, acc = 1;
+      addTile({ cv, visible: false, tick(dt) {
+        t += dt; acc += dt; if (acc < 1 / 15) return; acc = 0;   // 15 fps is plenty for a whole-village view
+        g.setTransform(s, 0, 0, s, -view.x * s, -view.y * s); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+        drawWorld(g, view, t, true);
+      } });
+      cv.onclick = () => { show('map'); mapCam.s = Math.min(mapCv.width / span, mapCv.height / span); mapCam.x = v.x + v.size / 2; mapCam.y = v.y + v.size / 2; };
+    }
+    status.textContent = list.length + ' làng';
+  }
+
+  // ---------------------------------------------------------------- map
+  const mapCv = $('mapCv'), mg = mapCv.getContext('2d'), mapCam = { x: 0, y: 0, s: .05 };
+  function resizeMap() { const r = mapCv.getBoundingClientRect(); if (r.width) { mapCv.width = r.width; mapCv.height = r.height; } }
+  function fitMap() { const w = buildWorld(); resizeMap(); mapCam.s = Math.min(mapCv.width / w.w, mapCv.height / w.h) * .98; mapCam.x = w.w / 2; mapCam.y = w.h / 2; }
+  function startMap() {
+    const w = buildWorld(); fitMap();
+    const go = $('mapGo'); go.add(new Option('—', ''));
+    go.add(new Option(VILLAGE_NAMES.konoha, 'konoha'));
+    for (const v of w.villages) go.add(new Option(VILLAGE_NAMES[v.id] || v.id, v.id));
+    if (w.L.battlefield) go.add(new Option('Chiến trường Đại chiến lần IV', 'battlefield'));
+    for (const r of (w.L.regions || [])) if (r && r.name && r.x != null) go.add(new Option(r.name, 'r:' + r.name));
+    go.onchange = () => {
+      const k = go.value; let x, y, sz;
+      if (k === 'konoha') { x = w.K.x; y = w.K.y; sz = w.K.size; }
+      else if (k === 'battlefield') { const b = w.L.battlefield; x = b.x; y = b.y; sz = Math.max(b.w, b.h); }
+      else if (k.startsWith('r:')) { const r = w.L.regions.find(r => r.name === k.slice(2)); x = r.x; y = r.y; sz = Math.max(r.w || r.size || 3000, r.h || r.size || 3000); }
+      else { const v = w.villages.find(v => v.id === k); if (!v) return; x = v.x; y = v.y; sz = v.size; }
+      mapCam.s = Math.min(mapCv.width, mapCv.height) / (sz * 1.15); mapCam.x = x + sz / 2; mapCam.y = y + sz / 2;
+    };
+    $('mapFit').onclick = fitMap;
+    let drag = null;
+    mapCv.onmousedown = e => { drag = { x: e.clientX, y: e.clientY }; mapCv.style.cursor = 'grabbing'; };
+    addEventListener('mouseup', () => { drag = null; mapCv.style.cursor = 'grab'; });
+    addEventListener('mousemove', e => { if (!drag) return; mapCam.x -= (e.clientX - drag.x) / mapCam.s; mapCam.y -= (e.clientY - drag.y) / mapCam.s; drag = { x: e.clientX, y: e.clientY }; });
+    mapCv.onwheel = e => {
+      e.preventDefault(); const r = mapCv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const wx = mapCam.x + (mx - mapCv.width / 2) / mapCam.s, wy = mapCam.y + (my - mapCv.height / 2) / mapCam.s;
+      mapCam.s = Math.max(.008, Math.min(2.5, mapCam.s * Math.pow(1.0018, -e.deltaY)));
+      mapCam.x = wx - (mx - mapCv.width / 2) / mapCam.s; mapCam.y = wy - (my - mapCv.height / 2) / mapCam.s;
+    };
+    addEventListener('resize', resizeMap);
+    let t = 0, lastKey = '', acc = 0;
+    addTile({ cv: mapCv, visible: false, tick(dt) {
+      t += dt; acc += dt;
+      const key = [mapCam.x, mapCam.y, mapCam.s, mapCv.width, mapCv.height].join();
+      const anim = mapCam.s > .12;   // ambient (water, smoke...) only when zoomed in, ~12 fps
+      if (key === lastKey && !(anim && acc > 1 / 12)) return;
+      lastKey = key; acc = 0;
+      const s = mapCam.s, vw = mapCv.width / s, vh = mapCv.height / s, view = { x: mapCam.x - vw / 2, y: mapCam.y - vh / 2, w: vw, h: vh };
+      mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalAlpha = 1; mg.globalCompositeOperation = 'source-over'; mg.fillStyle = '#1a1c22'; mg.fillRect(0, 0, mapCv.width, mapCv.height);
+      mg.setTransform(s, 0, 0, s, -view.x * s, -view.y * s);
+      drawWorld(mg, view, t, s > .12);
+      // labels
+      mg.setTransform(1, 0, 0, 1, 0, 0);
+      const lab = (txt, x, y) => { const sx = (x - view.x) * s, sy = (y - view.y) * s; mg.font = 'bold 14px "Segoe UI",sans-serif'; mg.textAlign = 'center'; mg.lineWidth = 4; mg.strokeStyle = 'rgba(0,0,0,.75)'; mg.strokeText(txt, sx, sy); mg.fillStyle = '#fff'; mg.fillText(txt, sx, sy); };
+      if (s < .2) {
+        const w = buildWorld();
+        lab(VILLAGE_NAMES.konoha, w.K.x + w.K.size / 2, w.K.y + w.K.size / 2);
+        for (const v of w.villages) lab(VILLAGE_NAMES[v.id] || v.id, v.x + v.size / 2, v.y + v.size / 2);
+        for (const r of (w.L.regions || [])) if (r && r.name && r.x != null) lab(r.name, r.x + (r.w || r.size || 0) / 2, r.y + (r.h || r.size || 0) / 2);
+      }
+      $('mapInfo').textContent = 'Thế giới ' + Math.round(buildWorld().w / buildWorld().L.block) + '×' + Math.round(buildWorld().h / buildWorld().L.block) + ' ô · zoom ' + (s * 100).toFixed(1) + '%';
+    } });
+  }
+
+  // ---------------------------------------------------------------- boot
+  modSel.value = MODS.includes('HokageBosses') ? 'HokageBosses' : MODS[0];
+  modSel.onchange();
+  const h = location.hash.slice(1);
+  if (h && h !== 'skills' && $('tab-' + h)) show(h);
+})();
+</script>
+</body>
+</html>

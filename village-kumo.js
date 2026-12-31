@@ -642,7 +642,12 @@
   FN.r = onRock('a', 96); FN.m = onRock('h', 80); FN.n = onRock('g', 128);
 
   // ------------------------------------------------------------------ props
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('kumo', cv, Object.assign({ ink: '#141a26', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#141a26' }, o)) : cv);
   function makeLampPost() {
     return sprite(30, 92, 13, 88, (c, ax, ay) => {
       shadowE(c, ax + 8, ay - 1, 10, 3.5);
@@ -783,7 +788,8 @@
       wrap(x, y, r + 4, (X, Y) => {
         const p = pts.map((v, k) => k % 2 ? v + Y : v + X);
         fpoly(c, p.map((v, k) => v + (k % 2 ? 2.5 : 1)), 'rgba(60,66,76,.22)');
-        fpoly(c, p, col); poly(c, p); sk(c, 'rgba(70,76,86,.22)', 1);
+        fpoly(c, p, col); poly(c, p); sk(c, 'rgba(28,32,44,.5)', 1.4);
+        c.save(); poly(c, p); c.clip(); c.beginPath(); for (let h = -r; h < r * 1.6; h += 5) { c.moveTo(X + h, Y + r * .62); c.lineTo(X + h + r * .5, Y + r * .1); } sk(c, 'rgba(40,46,60,.28)', 1); c.restore();
       });
     }
     // cracks
@@ -793,7 +799,7 @@
       wrap(segs[0][0], segs[0][1], 140, (X, Y) => {
         const dx = X - segs[0][0], dy = Y - segs[0][1];
         c.beginPath(); segs.forEach(([px, py], k) => k ? c.lineTo(px + dx + 1, py + dy + 1.6) : c.moveTo(px + dx + 1, py + dy + 1.6)); sk(c, 'rgba(228,232,234,.55)', 1);
-        c.beginPath(); segs.forEach(([px, py], k) => k ? c.lineTo(px + dx, py + dy) : c.moveTo(px + dx, py + dy)); sk(c, 'rgba(62,68,78,.6)', 1.5);
+        c.beginPath(); segs.forEach(([px, py], k) => k ? c.lineTo(px + dx, py + dy) : c.moveTo(px + dx, py + dy)); sk(c, 'rgba(24,28,40,.72)', 1.7);
       });
     }
     // grass patches
@@ -841,13 +847,37 @@
     }
     return cv;
   }
+  // Plaza crest: a manga-inked cloud seal — bold 雲 inside a storm-cloud ring with lightning and focus lines.
   function makePlazaEmblem() {
     const cv = mk(340, 220), c = cv.getContext('2d');
     c.save(); c.translate(170, 110); c.scale(1, .6);
-    fell(c, 0, 0, 160, 160, '#7d8a99'); fell(c, 0, 0, 150, 150, '#dde0dc'); fell(c, 0, 0, 120, 120, '#c9ced2');
-    c.beginPath(); c.arc(0, 0, 135, 0, TAU); sk(c, '#8f9aa6', 3);
-    for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; line(c, Math.cos(a) * 122, Math.sin(a) * 122, Math.cos(a) * 148, Math.sin(a) * 148, '#9aa3ad', 2); }
-    kumoCrest(c, 0, -6, 92, '#4f6684', .1);
+    fell(c, 0, 0, 162, 162, '#2b3344'); fell(c, 0, 0, 154, 154, '#e9ece8');
+    // focus lines between the outer rings
+    const R0 = rng(4242);
+    for (let k = 0; k < 72; k++) {
+      const a = k / 72 * TAU + R0() * .03, r0 = 124 + R0() * 6, r1 = 150, w = 1.2 + R0() * 2.2;
+      const ca = Math.cos(a), sa = Math.sin(a), px = -sa * w, py = ca * w;
+      fpoly(c, [ca * r0, sa * r0, ca * r1 + px, sa * r1 + py, ca * r1 - px, sa * r1 - py], 'rgba(43,51,68,.72)');
+    }
+    fell(c, 0, 0, 122, 122, '#2b3344'); fell(c, 0, 0, 116, 116, '#cdd3d8');
+    // screentone in the lower-right half of the disc
+    c.save(); c.beginPath(); c.arc(0, 0, 116, 0, TAU); c.clip();
+    c.fillStyle = 'rgba(70,82,104,.38)';
+    for (let j = 0, y = -116; y < 116; y += 7, j++) for (let x = -116; x < 116; x += 7) if (x + y > 20) { c.beginPath(); c.arc(x + (j % 2 ? 3.5 : 0), y, 1.6, 0, TAU); c.fill(); }
+    c.restore();
+    // storm cloud ring (three scalloped puffs)
+    for (const [x, y, r] of [[-62, -58, 34], [0, -78, 40], [62, -58, 34], [-84, 10, 26], [84, 10, 26]]) { fell(c, x, y, r + 4, r + 4, '#2b3344'); fell(c, x, y, r, r, '#f6f8fa'); fell(c, x + r * .3, y + r * .3, r * .62, r * .62, '#d4dce5'); }
+    // lightning
+    const bolt = (x, y, s, flip) => {
+      c.save(); c.translate(x, y); c.scale(flip ? -s : s, s);
+      const p = [0, -30, 14, -30, 6, -6, 18, -6, -8, 34, -1, 4, -12, 4];
+      fpoly(c, p, YEL); poly(c, p); sk(c, '#2b3344', 3 / s); c.restore();
+    };
+    bolt(-104, 54, 1.1, false); bolt(104, 54, 1.1, true);
+    // the seal character
+    c.save(); c.scale(1, 1.4);
+    txt(c, '雲', 0, 4, 120, '#1c2333', { weight: '900', stroke: '#f6f8fa', sw: 10 });
+    c.restore();
     c.restore();
     return cv;
   }
@@ -892,6 +922,7 @@
     const pal = PALS[key[0] === 'S' || key === 'K' ? 0 : +key[1] || 0];
     const P = { ...pal, lamps: [], anchors: null, seed: key.charCodeAt(0) + (+key[1] || 0) * 7 };
     FN[v](c, P, w, h);
+    if (window.VillageInk) window.VillageInk.ink(cv, { ink: '#141a26', outline: [2, 3], tone: .32 });   // inked now: trim() crops right after
     const t = trim(cv);
     return (A.b[key] = { cv: t.cv, ox: t.x - PADL, oy: t.y - PADT, lamps: P.lamps, anchors: P.anchors, w, h });
   }
@@ -911,9 +942,9 @@
 
   function buildAssets() {
     const tmp = mk(4, 4).getContext('2d');
-    A.groundPat = tmp.createPattern(makeGround(), 'repeat');
-    A.pavePat = tmp.createPattern(makePaving(), 'repeat');
-    A.emblem = makePlazaEmblem();
+    A.groundPat = tmp.createPattern(GRAIN(makeGround()), 'repeat');
+    A.pavePat = tmp.createPattern(GRAIN(makePaving()), 'repeat');
+    A.emblem = INK(makePlazaEmblem(), { outline: [1, 2], hatch: false });
     // 4 cloud-bank shapes x 3 pre-scaled sizes
     A.banks = [];
     for (const [w, h, seed] of [[420, 180, 61], [360, 160, 62], [280, 200, 63], [260, 170, 64]]) for (const sc of [.65, .85, 1.05]) A.banks.push(makeCloudBank(Math.round(w * sc), Math.round(h * sc), seed));
@@ -924,7 +955,7 @@
     A.pines = [makePine(91), makePine(92)];
     A.grass = makeGrass();
     A.crates = makeCrates();
-    A.gate = makeGate();
+    A.gate = INKB(makeGate());
     ready = true;
   }
 
@@ -1059,6 +1090,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) init();
+    if (window.VillageInk) window.VillageInk.flush('kumo');
     const x0 = bounds.x, y0 = bounds.y, x1 = x0 + bounds.w, y1 = y0 + bounds.h;
     const dead = i => i >= 0 && typeof isDestroyed === 'function' && !!isDestroyed(i);
     ctx.save();

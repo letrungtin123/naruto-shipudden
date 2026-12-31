@@ -57,7 +57,12 @@
     if (dark) { const p = new Path2D(); p.rect(-5000, -5000, 10000, 10000); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -dd, -dd])); c.fillStyle = dark; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('kiri', cv, Object.assign({ ink: '#0e1a20', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#0e1a20' }, o)) : cv);
 
   // ------------------------------------------------------------------ palettes
   const ROOFS = ['#3f8a8b', '#5b7689', '#4a5866', '#4c9584', '#46709a', '#6a8c91'].map(tone);
@@ -849,6 +854,7 @@
     const P = { idx: pal, seed: pal + 3, R: ROOFS[(vi * 2 + pal) % ROOFS.length], R2: ROOFS[(vi * 2 + pal + 3) % ROOFS.length], W: WALLS[(vi + pal) % WALLS.length], W2: WALLS[(vi + pal + 2) % WALLS.length], tank: TANKS[(vi + pal) % 3] };
     d.fn(c, P);
     if (!d.noDraw) for (const [lx, ly] of d.lamps) { line(c, lx, ly - 15, lx + (lx < d.w / 2 ? 8 : -8), ly - 15, '#2e3236', 2); chochin(c, lx, ly, 1.05); }
+    INKB(cv);
     bcache.set(f.key, cv);
     return cv;
   }
@@ -1088,14 +1094,14 @@
     if (ready) return;
     const tmp = mk(4, 4).getContext('2d');
     A.waterPat = tmp.createPattern(makeWaterTile(), 'repeat');
-    A.pavePat = tmp.createPattern(makePave(false), 'repeat');
-    A.pave2Pat = tmp.createPattern(makePave(true), 'repeat');
-    A.plankV = tmp.createPattern(makePlank(true), 'repeat');
-    A.plankH = tmp.createPattern(makePlank(false), 'repeat');
+    A.pavePat = tmp.createPattern(GRAIN(makePave(false)), 'repeat');
+    A.pave2Pat = tmp.createPattern(GRAIN(makePave(true)), 'repeat');
+    A.plankV = tmp.createPattern(GRAIN(makePlank(true)), 'repeat');
+    A.plankH = tmp.createPattern(GRAIN(makePlank(false)), 'repeat');
     A.face = makeFace(); A.faceWood = makeFaceWood();
     A.rockH = makeRockStrip(true); A.rockV = makeRockStrip(false);
     A.corner = makeCorner();
-    A.plaza = makePlaza();
+    A.plaza = INK(makePlaza(), { outline: [1, 2] });
     A.puddles = [0, 1, 2].map(makePuddle);
     A.boatH = makeBoat(false); A.boatV = makeBoat(true);
     buildProps();
@@ -1163,6 +1169,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) init();
+    if (window.VillageInk) window.VillageInk.flush('kiri');
     const dz = typeof isDestroyed === 'function' ? isDestroyed : () => false;
     bx0 = Math.max(-150, bounds.x); by0 = Math.max(-150, bounds.y);
     bx1 = Math.min(SIZE + 150, bounds.x + bounds.w); by1 = Math.min(SIZE + 150, bounds.y + bounds.h);

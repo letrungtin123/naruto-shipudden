@@ -41,7 +41,7 @@
   const ROAD = { x: 1720, y: 2430, w: 200, h: SIZE - 2430 };
 
   // ------------------------------------------------------------------ utils
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); c.getContext('2d', { willReadFrequently: true }); return c; };
   function rng(seed) {
     let a = (seed >>> 0) || 0x9e3779b9;
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -87,7 +87,12 @@
     if (dark) { const p = big(); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -dd, -dd])); c.fillStyle = dark; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('taki', cv, Object.assign({ ink: '#0f160c', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#0f160c' }, o)) : cv);
   function quadPt(x1, y1, cx, cy, x2, y2, t) { const m = 1 - t; return [m * m * x1 + 2 * m * t * cx + t * t * x2, m * m * y1 + 2 * m * t * cy + t * t * y2]; }
 
   // ------------------------------------------------------------------ palettes
@@ -795,8 +800,9 @@
     c.beginPath(); c.arc(0, 0, 210, 0, TAU); sk(c, 'rgba(70,80,60,.55)', 12);
     c.beginPath(); c.arc(0, 0, 196, 0, TAU); sk(c, 'rgba(255,250,230,.55)', 3);
     c.beginPath(); c.arc(0, 0, 150, 0, TAU); c.fillStyle = 'rgba(60,150,150,.35)'; c.fill(); sk(c, 'rgba(60,80,60,.6)', 7);
-    takiMark(c, 0, 4, 100, 'rgba(40,60,50,.75)', 22);
-    takiMark(c, -4, 0, 100, 'rgba(240,250,240,.75)', 12);
+    if (window.VillageInk && window.VillageInk.seal) window.VillageInk.seal(c, 150, { kanji: '滝', ink: '#0f1a16', paper: '#e6f1ea', accent: '#3c9692', tone: 'rgba(20,70,70,.3)', size: 1.15,
+      motif: (g, r) => { g.strokeStyle = 'rgba(60,150,150,.45)'; g.lineWidth = 5; for (let x = -r; x < r; x += 22) { g.beginPath(); g.moveTo(x, -r); g.bezierCurveTo(x + 8, -r * .3, x - 8, r * .3, x, r); g.stroke(); } } });
+    else { takiMark(c, 0, 4, 100, 'rgba(40,60,50,.75)', 22); takiMark(c, -4, 0, 100, 'rgba(240,250,240,.75)', 12); }
     for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; fell(c, Math.cos(a) * 178, Math.sin(a) * 178, 7, 7, 'rgba(70,90,60,.4)'); }
     return cv;
   }
@@ -1194,6 +1200,7 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(-x0, -y0);
     drawRing(c, x0, y0, x1, y1);
+    INK(cv, { outline: [1, 2] });
     return { cv, dx: cx * BLOCK - x0, dy: cy * BLOCK - y0 };
   }
 
@@ -1396,7 +1403,7 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(SM, OVER);
     fn(c, P);
-    return cv;
+    return INKB(cv);
   }
   const inRect = (x, y, r, m) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m;
   const inEll = (x, y, e, m) => { const dx = (x - e.x) / (e.rx + m), dy = (y - e.y) / (e.ry + m); return dx * dx + dy * dy < 1; };
@@ -1422,15 +1429,15 @@
     ISLEP = smoothPath(ip);
     A.lakeGrad = HC.createRadialGradient(LAKE.cx, LAKE.cy + 100, 150, LAKE.cx, LAKE.cy + 100, 1250);
     A.lakeGrad.addColorStop(0, 'rgba(12,70,92,.42)'); A.lakeGrad.addColorStop(.55, 'rgba(12,70,92,.22)'); A.lakeGrad.addColorStop(1, 'rgba(12,70,92,0)');
-    A.grassPat = HC.createPattern(makeGrassTile('#4f8e3e', 808, false), 'repeat');
-    A.islePat = HC.createPattern(makeGrassTile('#59993f', 919, false), 'repeat');
-    A.forestPat = HC.createPattern(makeGrassTile('#355f2f', 717, true), 'repeat');
-    A.dirtPat = HC.createPattern(makeDirtTile(), 'repeat');
-    A.pavePat = HC.createPattern(makePaveTile(), 'repeat');
+    A.grassPat = HC.createPattern(GRAIN(makeGrassTile('#4f8e3e', 808, false)), 'repeat');
+    A.islePat = HC.createPattern(GRAIN(makeGrassTile('#59993f', 919, false)), 'repeat');
+    A.forestPat = HC.createPattern(GRAIN(makeGrassTile('#355f2f', 717, true)), 'repeat');
+    A.dirtPat = HC.createPattern(GRAIN(makeDirtTile()), 'repeat');
+    A.pavePat = HC.createPattern(GRAIN(makePaveTile()), 'repeat');
     A.waterPat = HC.createPattern(makeWaterTile(), 'repeat');
-    A.plankV = HC.createPattern(makePlank(true), 'repeat');
-    A.plankH = HC.createPattern(makePlank(false), 'repeat');
-    A.emblem = makeEmblem();
+    A.plankV = HC.createPattern(GRAIN(makePlank(true)), 'repeat');
+    A.plankH = HC.createPattern(GRAIN(makePlank(false)), 'repeat');
+    A.emblem = INK(makeEmblem(), { outline: [1, 2] });
     A.props = makeProps();
     // falls geometry and static detail
     A.fallP = fallPath();
@@ -1636,6 +1643,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('taki');
     const dz = typeof isDestroyed === 'function' ? isDestroyed : () => false;
     const x0 = bounds.x, y0 = bounds.y, x1 = x0 + bounds.w, y1 = y0 + bounds.h;
     if (x1 < -160 || x0 > SIZE + 160 || y1 < -160 || y0 > SIZE + 160) return;

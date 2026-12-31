@@ -90,7 +90,12 @@
     if (o.deep) { const p = big(); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -(o.deepD || 4), -(o.deepD || 4)])); c.fillStyle = o.deep; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('yu', cv, Object.assign({ ink: '#1a1012', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#1a1012' }, o)) : cv);
   function wrapDraw(S, x, y, m, fn) { for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) { const X = x + ox, Y = y + oy; if (X < -m || X > S + m || Y < -m || Y > S + m) continue; fn(X, Y); } }
 
   // ------------------------------------------------------------------ palettes
@@ -801,9 +806,9 @@
     c.beginPath(); c.arc(0, 0, 196, 0, TAU); sk(c, 'rgba(60,54,46,.5)', 12);
     c.beginPath(); c.arc(0, 0, 184, 0, TAU); sk(c, 'rgba(235,228,214,.45)', 3);
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; fell(c, Math.cos(a) * 160, Math.sin(a) * 160, 7, 7, 'rgba(70,64,56,.35)'); }
-    onsenMark(c, 2, 14, 7.6, 'rgba(60,20,12,.35)', 4.2);
-    onsenMark(c, 0, 10, 7.6, 'rgba(176,58,40,.85)', 3.4);
-    onsenMark(c, -1, 9, 7.6, 'rgba(240,200,170,.35)', 1);
+    if (window.VillageInk && window.VillageInk.seal) window.VillageInk.seal(c, 140, { kanji: '湯', ink: '#1a1012', paper: '#f2e8da', accent: '#b03a28', tone: 'rgba(120,40,30,.28)', size: 1.15,
+      motif: (g, r) => { g.save(); g.translate(0, r * .1); onsenMark(g, 0, 0, r * .07, 'rgba(176,58,40,.28)', 3); g.restore(); } });
+    else { onsenMark(c, 2, 14, 7.6, 'rgba(60,20,12,.35)', 4.2); onsenMark(c, 0, 10, 7.6, 'rgba(176,58,40,.85)', 3.4); onsenMark(c, -1, 9, 7.6, 'rgba(240,200,170,.35)', 1); }
     return cv;
   }
   function makePool(rx, ry, seed, o = {}) {
@@ -956,6 +961,7 @@
     c.fillStyle = Rt.light; for (let x = (8 - x0 % 8) % 8; x < len; x += 8) { c.beginPath(); c.arc(x, top - 2, 2.2, 0, TAU); c.fill(); }
     c.fillStyle = 'rgba(20,12,8,.35)'; c.fillRect(0, top + 1, len, 6);
     line(c, 0, top - 22, len, top - 22, OUT, 1.6); line(c, 0, top + 1, len, top + 1, OUT, 1.4); line(c, 0, g, len, g, OUT, 1.6);
+    INK(cv, { outline: [0, 0] });
     return { cv, dy: g };
   }
   function makeWallV(len, y0, east) {
@@ -969,6 +975,7 @@
     frect(c, sx, 0, 8, len + 4, 'rgba(255,245,230,.2)'); frect(c, sx + 14, 0, 8, len + 4, 'rgba(10,6,14,.2)');
     frect(c, sx + 9, 0, 5, len + 4, Rt.deep); frect(c, sx + 9, 0, 1.5, len + 4, Rt.hi);
     line(c, sx, 0, sx, len + 4, OUT, 1.6); line(c, sx + 22, 0, sx + 22, len + 4, OUT, 1.6);
+    INK(cv, { outline: [0, 0] });
     return { cv, dx: east ? -10 : -2 };
   }
   function makeYagura() {
@@ -1254,17 +1261,17 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(SM, over);
     fn(c, P);
-    return cv;
+    return INKB(cv);
   }
   function inRect(x, y, r, m) { return x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m; }
 
   function build() {
     const tmp = mk(4, 4).getContext('2d');
-    A.groundPat = tmp.createPattern(makeGroundTile(), 'repeat');
-    A.rockPat = tmp.createPattern(makeRockTile(), 'repeat');
-    A.pavePat = tmp.createPattern(makePaveTile({ seed: 61, rh: 22, wmin: 18, wmax: 42, grout: '#5e5a52', drift: 'rgba(96,120,56,.22)', tones: ['#a39d92', '#9a948a', '#aea89c', '#948e85', '#b5afa3', '#8e897f'] }), 'repeat');
-    A.plazaPat = tmp.createPattern(makePaveTile({ seed: 83, rh: 32, wmin: 30, wmax: 62, grout: '#6a655c', drift: 'rgba(96,120,56,.16)', tones: ['#b3ada1', '#a8a296', '#bcb6aa', '#9f998e', '#c2bcb0'] }), 'repeat');
-    A.emblem = makeEmblem();
+    A.groundPat = tmp.createPattern(GRAIN(makeGroundTile()), 'repeat');
+    A.rockPat = tmp.createPattern(GRAIN(makeRockTile()), 'repeat');
+    A.pavePat = tmp.createPattern(GRAIN(makePaveTile({ seed: 61, rh: 22, wmin: 18, wmax: 42, grout: '#5e5a52', drift: 'rgba(96,120,56,.22)', tones: ['#a39d92', '#9a948a', '#aea89c', '#948e85', '#b5afa3', '#8e897f'] })), 'repeat');
+    A.plazaPat = tmp.createPattern(GRAIN(makePaveTile({ seed: 83, rh: 32, wmin: 30, wmax: 62, grout: '#6a655c', drift: 'rgba(96,120,56,.16)', tones: ['#b3ada1', '#a8a296', '#bcb6aa', '#9f998e', '#c2bcb0'] })), 'repeat');
+    A.emblem = INK(makeEmblem(), { outline: [1, 2] });
     A.puffs = makePuffs(); A.glow = makeGlow(); A.leaves = makeLeaves();
     const PR = A.props = makeProps();
 
@@ -1292,7 +1299,7 @@
       addFoot(Object.assign(f, { solid: true, roof: '#6f6a60', wall: '#4e3628' }));
     }
     // cliff face behind the north wall
-    const cliff = makeCliffN();
+    const cliff = INK(makeCliffN(), { outline: [1, 2] });
     for (const [x0, x1] of [[400, 520], [520, 1040], [1040, 1560], [2080, 2600], [2600, 3120], [3120, 3240]]) {
       const sx = x0 % BLOCK, sw = x1 - x0;
       objs.push({ img: cliff, x: x0, y: 108, w: sw, h: cliff.height, by: 330, fi: -1, sx, sw, solid: true });
@@ -1460,6 +1467,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('yu');
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
     if (x1 < -170 || x0 > SIZE + 170 || y1 < -170 || y0 > SIZE + 170) return;
     const ix0 = Math.max(0, x0), iy0 = Math.max(0, y0), ix1 = Math.min(SIZE, x1), iy1 = Math.min(SIZE, y1);

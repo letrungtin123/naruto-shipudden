@@ -23,7 +23,7 @@
   const SH = 'rgba(28,50,18,.30)';
 
   // ------------------------------------------------------------------ utils
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); c.getContext('2d', { willReadFrequently: true }); return c; };
   function rng(seed) {
     let a = (seed >>> 0) || 0x9e3779b9;
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -73,7 +73,12 @@
     const p = new Path2D(); p.rect(-1e5, -1e5, 2e5, 2e5); p.addPath(path, new DOMMatrix([1, 0, 0, 1, dx, dy]));
     c.save(); c.clip(path); c.fillStyle = col; c.fill(p, 'evenodd'); c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('kusa', cv, Object.assign({ ink: '#18120a', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#18120a' }, o)) : cv);
   function quadPt(x1, y1, cx, cy, x2, y2, t) { const m = 1 - t; return [m * m * x1 + 2 * m * t * cx + t * t * x2, m * m * y1 + 2 * m * t * cy + t * t * y2]; }
   function wrapDraw(S, x, y, m, fn) { for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) { const X = x + ox, Y = y + oy; if (X < -m || X > S + m || Y < -m || Y > S + m) continue; fn(X, Y); } }
   function shadowEl(c, x, y, rx, ry) { fell(c, x, y, rx, ry, SH); }
@@ -1214,8 +1219,9 @@
     c.beginPath(); c.arc(0, 0, 210, 0, TAU); sk(c, 'rgba(70,90,45,.6)', 12);
     c.beginPath(); c.arc(0, 0, 198, 0, TAU); sk(c, 'rgba(240,230,190,.55)', 3);
     for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; fell(c, Math.cos(a) * 172, Math.sin(a) * 172, 10, 10, 'rgba(110,130,80,.45)'); }
-    kusaMark(c, 0, -6, 110, 'rgba(60,100,45,.62)', { stroke: 'rgba(40,60,30,.55)', sw: 8 });
-    kusaMark(c, -4, -12, 80, 'rgba(160,200,110,.3)');
+    if (window.VillageInk && window.VillageInk.seal) window.VillageInk.seal(c, 152, { kanji: '草', ink: '#18120a', paper: '#eef0d8', accent: '#5f8f3a', tone: 'rgba(50,80,30,.3)', size: 1.15,
+      motif: (g, r) => { kusaMark(g, 0, r * .1, r * 1.1, 'rgba(110,160,70,.3)'); } });
+    else { kusaMark(c, 0, -6, 110, 'rgba(60,100,45,.62)', { stroke: 'rgba(40,60,30,.55)', sw: 8 }); kusaMark(c, -4, -12, 80, 'rgba(160,200,110,.3)'); }
     return cv;
   }
   function makeDecals() {
@@ -1319,16 +1325,16 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(SM, OVER);
     fn(c, P);
-    return cv;
+    return INKB(cv);
   }
 
   function build() {
     const tmp = mk(4, 4).getContext('2d');
-    A.grassPat = tmp.createPattern(makeGrassTile(), 'repeat');
-    A.thicketPat = tmp.createPattern(makeThicketTile(), 'repeat');
-    A.dirtPat = tmp.createPattern(makeDirtTile('#b08a5a', 1801), 'repeat');
-    A.plazaPat = tmp.createPattern(makeDirtTile('#c4a376', 1802), 'repeat');
-    A.emblem = makeEmblem();
+    A.grassPat = tmp.createPattern(GRAIN(makeGrassTile()), 'repeat');
+    A.thicketPat = tmp.createPattern(GRAIN(makeThicketTile()), 'repeat');
+    A.dirtPat = tmp.createPattern(GRAIN(makeDirtTile('#b08a5a', 1801)), 'repeat');
+    A.plazaPat = tmp.createPattern(GRAIN(makeDirtTile('#c4a376', 1802)), 'repeat');
+    A.emblem = INK(makeEmblem(), { outline: [1, 2] });
     A.dec = makeDecals();
     A.amb = makeAmbient();
 
@@ -1700,6 +1706,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('kusa');
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
     if (x1 < -170 || x0 > SIZE + 170 || y1 < -170 || y0 > SIZE + 170) return;
     const ix0 = Math.max(-150, x0), iy0 = Math.max(-150, y0), ix1 = Math.min(SIZE + 150, x1), iy1 = Math.min(SIZE + 150, y1);

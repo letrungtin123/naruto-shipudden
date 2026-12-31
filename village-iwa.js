@@ -57,7 +57,12 @@
     if (dark) { const p = new Path2D(); p.rect(-5000, -5000, 10000, 10000); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -dd, -dd])); c.fillStyle = dark; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('iwa', cv, Object.assign({ ink: '#1a1210', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#1a1210' }, o)) : cv);
   // wrap-around drawing for seamless tiles
   const wrapAt = (S, x, y, m, fn) => { for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) if (x + ox > -m && x + ox < S + m && y + oy > -m && y + oy < S + m) fn(x + ox, y + oy); };
 
@@ -805,6 +810,7 @@
     if (type === 'pillar') { P.roof = pv ? ROOFS[1] : ROOFS[0]; P.wall = pv ? WALLS[1] : WALLS[0]; }
     if (type === 'stack') { P.roof = pv ? ROOFS[1] : ROOFS[0]; P.wall = pv ? WALLS[1] : WALLS[0]; }
     D.fn(c, P);
+    INKB(cv);
     const S = v => v && v.map(n => Math.round(n * D.s));
     const anchors = {}; for (const k in P.anchors) anchors[k] = S(P.anchors[k]);
     return (VARIANT_CACHE[key] = { cv, ox: -PADX, oy: -D.OH, lamps: P.lamps.map(S), anchors, flags: P.flags.map(S), trickle: S(P.trickle), roofCol: P.roofCol, wallCol: P.wallCol });
@@ -874,9 +880,16 @@
     for (let i = 0; i < 64; i++) { const a0 = i / 64 * TAU, a1 = (i + .9) / 64 * TAU; c.beginPath(); c.arc(m, m, r + 9, a0, a1); c.arc(m, m, r - 2, a1, a0, true); c.closePath(); c.fillStyle = i % 2 ? '#9a7d5c' : '#8d7052'; c.fill(); }
     c.beginPath(); c.arc(m, m, r + 9, 0, TAU); sk(c, OUT, 2);
     // central medallion with the Iwa mark
-    fell(c, m, m, 84, 84, '#6e4c32'); fell(c, m, m, 77, 77, '#c8ad84'); fell(c, m, m, 66, 66, '#b9975f');
-    c.beginPath(); c.arc(m, m, 66, 0, TAU); sk(c, '#6e4c32', 2.5);
-    iwaMark(c, m, m + 6, 46, '#7a3328', .15);
+    if (window.VillageInk && window.VillageInk.seal) {
+      c.save(); c.translate(m, m);
+      window.VillageInk.seal(c, 104, { kanji: '土', ink: '#1a1210', paper: '#efe0bf', accent: '#8b3a2f', tone: 'rgba(96,52,26,.34)', size: 1.2,
+        motif: (g, r) => { g.fillStyle = '#d9c29a'; g.beginPath(); g.moveTo(-r, r * .55); g.lineTo(-r * .45, -r * .35); g.lineTo(-r * .12, r * .1); g.lineTo(r * .3, -r * .55); g.lineTo(r, r * .55); g.closePath(); g.fill(); } });
+      c.restore();
+    } else {
+      fell(c, m, m, 84, 84, '#6e4c32'); fell(c, m, m, 77, 77, '#c8ad84'); fell(c, m, m, 66, 66, '#b9975f');
+      c.beginPath(); c.arc(m, m, 66, 0, TAU); sk(c, '#6e4c32', 2.5);
+      iwaMark(c, m, m + 6, 46, '#7a3328', .15);
+    }
     c.fillStyle = 'rgba(255,245,215,.10)'; c.beginPath(); c.arc(m - 30, m - 30, r * .8, 0, TAU); c.fill();
     return cv;
   }
@@ -1038,14 +1051,15 @@
     rope(-12, '#7a5a3a', 2.2, sag * .55);
     // anchors
     for (const [px, py] of [[ax, ay], [bx, by]]) { frect(c, px - 3, py - 24, 6, 34, '#5e4128'); srect(c, px - 3, py - 24, 6, 34, OUT, 1); }
+    INK(cv);
     return { img: cv, x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
   }
 
   function init() {
     if (ready) return;
-    A.groundPat = mk(1, 1).getContext('2d').createPattern(makeGroundTile(), 'repeat');
-    A.pathPat = mk(1, 1).getContext('2d').createPattern(makePathTile(), 'repeat');
-    A.plaza = makePlaza(PLAZA.r);
+    A.groundPat = mk(1, 1).getContext('2d').createPattern(GRAIN(makeGroundTile()), 'repeat');
+    A.pathPat = mk(1, 1).getContext('2d').createPattern(GRAIN(makePathTile()), 'repeat');
+    A.plaza = INK(makePlaza(PLAZA.r), { outline: [1, 2] });
     A.decals = [makeDecal(11), makeDecal(22), makeDecal(33)];
     A.shelves = [makeShelf(41, ROCKS[0]), makeShelf(42, ROCKS[1]), makeShelf(43, ROCKS[2]), makeShelf(44, ROCKS[0])];
     A.boulders = [makeBoulder(10, ROCKS[0], 1), makeBoulder(15, ROCKS[1], 2), makeBoulder(22, ROCKS[0], 3), makeBoulder(13, ROCKS[2], 4), makeBoulder(28, ROCKS[2], 5)];
@@ -1058,7 +1072,7 @@
     A.cairn = makeCairn();
     A.crates = makeCrates(16);
     A.gateL = makeGatePillar(31, false); A.gateR = makeGatePillar(32, true);
-    A.gateBeam = makeGateBeam();
+    A.gateBeam = INKB(makeGateBeam());
 
     const push = (s, x, y, bi = -1, sortY = y) => ITEMS.push({ img: s.cv, x0: Math.round(x - s.ax), y0: Math.round(y - s.ay), x1: Math.round(x - s.ax + s.cv.width), y1: Math.round(y - s.ay + s.cv.height), y: sortY, bi });
     // buildings
@@ -1171,6 +1185,7 @@
   // ------------------------------------------------------------------ API
   function drawStatic(ctx, b, isDestroyed) {
     if (!ready) init();
+    if (window.VillageInk) window.VillageInk.flush('iwa');
     const dz = typeof isDestroyed === 'function' ? isDestroyed : null;
     lastDZ = dz;
     const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h;

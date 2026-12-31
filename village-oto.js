@@ -34,7 +34,7 @@
   const LIQ = ['#7fcf86', '#d4ba5c', '#a47cc6', '#8fb39a'];
 
   // ------------------------------------------------------------------ utils
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); c.getContext('2d', { willReadFrequently: true }); return c; };
   function rng(seed) {
     let a = (seed >>> 0) || 0x9e3779b9;
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -82,7 +82,12 @@
     if (o.deep) { const p = big(); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -(o.deepD || 4), -(o.deepD || 4)])); c.fillStyle = o.deep; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('oto', cv, Object.assign({ ink: '#12101a', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#12101a' }, o)) : cv);
   function quadPt(x1, y1, cx, cy, x2, y2, t) { const m = 1 - t; return [m * m * x1 + 2 * m * t * cx + t * t * x2, m * m * y1 + 2 * m * t * cy + t * t * y2]; }
   function archPath(x, y, w, h) { const p = new Path2D(), r = w / 2; p.moveTo(x, y + h); p.lineTo(x, y + Math.min(r, h)); p.arc(x + r, y + Math.min(r, h), r, Math.PI, 0); p.lineTo(x + w, y + h); p.closePath(); return p; }
   function tuft(c, x, y, s = 1) {
@@ -1011,7 +1016,9 @@
     c.beginPath(); c.arc(0, 0, 151, 0, TAU); sk(c, 'rgba(123,79,160,.65)', 5);
     c.beginPath(); c.arc(0, 0, 168, 0, TAU); sk(c, 'rgba(200,208,195,.35)', 2);
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.save(); c.rotate(a); fpoly(c, [-6, -132, 6, -132, 0, -118], 'rgba(50,56,52,.6)'); c.restore(); }
-    c.save(); c.translate(-14, 44); noteSym(c, 4, 4, 5.2, 'rgba(200,210,195,.3)'); noteSym(c, 0, 0, 5.2, 'rgba(40,30,58,.72)'); c.restore();
+    if (window.VillageInk && window.VillageInk.seal) window.VillageInk.seal(c, 118, { kanji: '音', ink: '#12101a', paper: '#e4e0ea', accent: '#7b4fa0', tone: 'rgba(60,30,90,.32)', size: 1.15,
+      motif: (g, r) => { g.strokeStyle = 'rgba(123,79,160,.35)'; g.lineWidth = 4; for (let k = 1; k <= 4; k++) { g.beginPath(); g.arc(0, 0, r * k / 4.4, 0, Math.PI * 2); g.stroke(); } } });
+    else { c.save(); c.translate(-14, 44); noteSym(c, 4, 4, 5.2, 'rgba(200,210,195,.3)'); noteSym(c, 0, 0, 5.2, 'rgba(40,30,58,.72)'); c.restore(); }
     return cv;
   }
   function makeMossPatch(k) {
@@ -1202,13 +1209,13 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(SM, over);
     fn(c, P);
-    return cv;
+    return INKB(cv);
   }
   function inRect(x, y, r, m) { return x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m; }
 
   function build() {
     const tmp = mk(4, 4).getContext('2d');
-    const pat = (cv, tx = 0, ty = 0) => { const p = tmp.createPattern(cv, 'repeat'); if (tx || ty) p.setTransform(new DOMMatrix([1, 0, 0, 1, tx, ty])); return p; };
+    const pat = (cv, tx = 0, ty = 0) => { const p = tmp.createPattern(GRAIN(cv), 'repeat'); if (tx || ty) p.setTransform(new DOMMatrix([1, 0, 0, 1, tx, ty])); return p; };
     A.earthPat = pat(makeEarthTile());
     A.forestPat = pat(makeForestTile());
     A.flagPat = pat(makeFlagTile(256, [44, 52, 40, 64, 56], 28, 70, 71, ['#8a8f88', '#7d837e', '#949890', '#868a80', '#767c78'], '#3f4a34'));
@@ -1279,7 +1286,7 @@
 
     // ---- ground decals
     const addDecal = (img, x, y, block) => DECALS.push({ img, x: Math.round(x), y: Math.round(y), w: img.width, h: img.height, block });
-    A.emblem = makeEmblem(); addDecal(A.emblem, 1820 - A.emblem.width / 2, 2300 - A.emblem.height / 2, false);
+    A.emblem = INK(makeEmblem(), { outline: [1, 2] }); addDecal(A.emblem, 1820 - A.emblem.width / 2, 2300 - A.emblem.height / 2, false);
     addDecal(makePaddy(420, 380, 1), 1100, 2700, true); addDecal(makePaddy(420, 380, 2), 2120, 2700, true);
     addDecal(makePond(380, 360), 2150, 1120, true);
     const mp = [0, 1, 2].map(makeMossPatch), pd = [0, 1, 2].map(makePuddle);
@@ -1420,6 +1427,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('oto');
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
     if (x1 < -160 || x0 > SIZE + 160 || y1 < -160 || y0 > SIZE + 160) return;
     const ix0 = Math.max(0, x0), iy0 = Math.max(0, y0), ix1 = Math.min(SIZE, x1), iy1 = Math.min(SIZE, y1);

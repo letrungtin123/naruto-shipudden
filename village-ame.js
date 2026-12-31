@@ -33,7 +33,7 @@
   const SLANT = .3;                             // rain: dx per dy
 
   // ------------------------------------------------------------------ utils
-  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); c.getContext('2d', { willReadFrequently: true }); return c; };
   function rng(seed) {
     let a = (seed >>> 0) || 0x9e3779b9;
     return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -77,7 +77,12 @@
     if (o.deep) { const p = big(); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -(o.deepD || 4), -(o.deepD || 4)])); c.fillStyle = o.deep; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('ame', cv, Object.assign({ ink: '#0f1318', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#0f1318' }, o)) : cv);
   function blob(cx, cy, rx, ry, R, n = 12, j = .26) {
     const pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, q = 1 - j + R() * j; pts.push([cx + Math.cos(a) * rx * q, cy + Math.sin(a) * ry * q]); }
     const p = new Path2D(); p.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
@@ -1354,13 +1359,14 @@
     const cv = mk(x1 - x0, y1 - y0), c = cv.getContext('2d');
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(-x0, -y0); fn(c);
+    INK(cv, { outline: [1, 2] });
     return { cv, x0, y0 };
   }
   function canvasFor(fn, P, w, h, sm, over) {
     const cv = mk(w + sm * 2, h + over + BM), c = cv.getContext('2d');
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(sm, over); fn(c, P);
-    return cv;
+    return INKB(cv);
   }
   const inRect = (x, y, r, m) => x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m;
   const inEll = (x, y, E, m) => { const dx = (x - E.x) / (E.rx + m), dy = (y - E.y) / (E.ry + m); return dx * dx + dy * dy < 1; };
@@ -1368,13 +1374,13 @@
   function build() {
     const tmp = mk(4, 4).getContext('2d');
     A.grate = makeGrate(); A.manhole = makeManhole(); A.stain = makeStain();
-    A.groundPat = tmp.createPattern(makeGroundTile(), 'repeat');
-    A.roadPat = tmp.createPattern(makeRoadTile(), 'repeat');
-    A.platePat = tmp.createPattern(makePlateTile(), 'repeat');
-    A.facePat = tmp.createPattern(makeFaceTile(), 'repeat');
+    A.groundPat = tmp.createPattern(GRAIN(makeGroundTile()), 'repeat');
+    A.roadPat = tmp.createPattern(GRAIN(makeRoadTile()), 'repeat');
+    A.platePat = tmp.createPattern(GRAIN(makePlateTile()), 'repeat');
+    A.facePat = tmp.createPattern(GRAIN(makeFaceTile()), 'repeat');
     A.lakePat = tmp.createPattern(makeLakeTile(), 'repeat');
-    A.shorePat = tmp.createPattern(makeShoreTile(), 'repeat');
-    A.plaza = makePlaza();
+    A.shorePat = tmp.createPattern(GRAIN(makeShoreTile()), 'repeat');
+    A.plaza = INK(makePlaza(), { outline: [1, 2] });
     buildLakePaths();
     A.puddles = [[26, 10, 1], [40, 14, 2], [58, 18, 3], [80, 24, 4], [34, 12, 5], [110, 30, 6]].map(([rx, ry, s]) => ({ cv: makePuddle(rx, ry, s * 131), rx, ry }));
     A.rings = RING_R.map(R0 => Array.from({ length: 10 }, (_, k) => {
@@ -1684,6 +1690,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('ame');
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
     if (x1 < -170 || x0 > SIZE + 170 || y1 < -170 || y0 > SIZE + 170) return;
     const dz = typeof isDestroyed === 'function' ? isDestroyed : null;

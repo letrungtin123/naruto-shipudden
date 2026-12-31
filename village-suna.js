@@ -1,6 +1,190 @@
 /* village-suna.js — Sunagakure no Sato (Hidden Sand Village, Land of Wind).
    Registers window.ShinobiVillages.suna. Procedural Canvas 2D in the same 3/4 oblique, cel-shaded style as
    konoha-world.js (light from the top-left, dark outlines, cached sprites). No external images. */
+/* VillageInk — shared manga ink pass for the hidden-village art (village-*.js). Runs once per cached
+   sprite / building canvas at build time (never per frame): heavier brush outline round the silhouette
+   (thicker on the shadow side, bottom-right), ink on the dark side of every colour edge, halftone
+   screentone graded into the shadows, pen hatching in the deepest shade and screentoned cast shadows. */
+(() => {
+  'use strict';
+  if (window.VillageInk) return;
+  const hexRGB = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const kernels = {};
+  // Offsets (from an opaque edge pixel) that the outline covers: radius `u` up-left, `d` down-right.
+  function kernel(u, d) {
+    const key = u + ',' + d; if (kernels[key]) return kernels[key];
+    const R = Math.max(u, d), k = [];
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+      if (!dx && !dy) continue;
+      const lim = dx + dy > 0 ? d : u;
+      if (dx * dx + dy * dy <= lim * lim + .5) k.push(dx, dy);
+    }
+    return (kernels[key] = k);
+  }
+  // o: {ink, edge (luma step counted as an edge), edgeK, tone (dot darkness 0..1), period, hatch,
+  //     outline:[upLeftPx, downRightPx], q (tone threshold percentile), qHatch, dots (screentone soft shadows)}
+  function ink(cv, o = {}) {
+    const w = cv.width, h = cv.height;
+    if (w < 4 || h < 4 || w * h > 9e6) return cv;
+    const c = cv.getContext('2d');
+    let im;
+    try { im = c.getImageData(0, 0, w, h); } catch (e) { return cv; }
+    const d = im.data, n = w * h;
+    const [ir, ig, ib] = hexRGB(o.ink || '#17110e');
+    const L = new Uint8Array(n), A = new Uint8Array(n);
+    const hist = new Uint32Array(256); let cnt = 0;
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const a = d[p + 3]; A[i] = a;
+      if (!a) continue;
+      const l = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8; L[i] = l;
+      if (a > 200) { hist[l]++; cnt++; }
+    }
+    if (!cnt) return cv;
+    const pct = q => { let s = 0, t = cnt * q; for (let i = 0; i < 256; i++) { s += hist[i]; if (s >= t) return i; } return 255; };
+    const inkL = o.inkL ?? 46;
+    const lo = Math.max(inkL + 8, pct(o.qLo ?? .05)), mid = pct(o.q ?? .42), hatchL = pct(o.qHatch ?? .1);
+    const P = o.period || 5, half = P / 2, toneK = o.tone ?? .3, edgeT = o.edge ?? 34, edgeK = o.edgeK ?? .85;
+    const hatchOn = o.hatch !== false, edgeOn = o.skipEdge !== true, dotsOn = o.dots !== false;
+    const [olU, olD] = o.outline || [2, 3];
+    const K = kernel(olU, olD), KN = K.length;
+    const mark = new Uint8Array(n);
+    // pass 1: shade opaque pixels, stamp outline marks from silhouette edge pixels
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const i = row + x, a = A[i];
+        if (a <= 200) continue;
+        const p = i << 2, l = L[i];
+        const aR = x + 1 < w ? A[i + 1] : 0, aL = x > 0 ? A[i - 1] : 0, aD = y + 1 < h ? A[i + w] : 0, aU = y > 0 ? A[i - w] : 0;
+        if (aR <= 200 || aL <= 200 || aD <= 200 || aU <= 200) {
+          for (let k = 0; k < KN; k += 2) {
+            const xx = x + K[k], yy = y + K[k + 1];
+            if (xx >= 0 && xx < w && yy >= 0 && yy < h) mark[yy * w + xx] = 1;
+          }
+        }
+        let k = 0;
+        if (l <= inkL) k = .45;
+        else if (edgeOn) {
+          let dm = 0;
+          if (aR > 200) dm = L[i + 1] - l;
+          if (aL > 200 && L[i - 1] - l > dm) dm = L[i - 1] - l;
+          if (aD > 200 && L[i + w] - l > dm) dm = L[i + w] - l;
+          if (aU > 200 && L[i - w] - l > dm) dm = L[i - w] - l;
+          if (dm > edgeT) k = Math.min(1, (dm - edgeT) / 46 + .35) * edgeK;
+        }
+        if (k) { d[p] += (ir - d[p]) * k; d[p + 1] += (ig - d[p + 1]) * k; d[p + 2] += (ib - d[p + 2]) * k; continue; }
+        if (l < mid && l > lo) {
+          const t = (mid - l) / Math.max(1, mid - lo);
+          const u = (x + y) % P - half, v = ((x - y) % P + P) % P - half;
+          const rad = Math.sqrt(t) * P * .62;
+          if ((u * u + v * v) < rad * rad) { const m = 1 - toneK * (.55 + .45 * t); d[p] *= m; d[p + 1] *= m; d[p + 2] *= m; }
+          if (hatchOn && l < hatchL && (x - y + 8192) % 4 === 0) { d[p] += (ir - d[p]) * .38; d[p + 1] += (ig - d[p + 1]) * .38; d[p + 2] += (ib - d[p + 2]) * .38; }
+        }
+      }
+    }
+    // pass 2: outline (composited under the existing translucent pixel) and dotted soft shadows
+    for (let i = 0; i < n; i++) {
+      const a = A[i];
+      if (a > 200) continue;
+      const p = i << 2;
+      if (mark[i]) {
+        const na = a + 235 * (255 - a) / 255, f = a / na;
+        d[p] = d[p] * f + ir * (1 - f); d[p + 1] = d[p + 1] * f + ig * (1 - f); d[p + 2] = d[p + 2] * f + ib * (1 - f);
+        d[p + 3] = na;
+      } else if (dotsOn && a > 12 && L[i] < 150) {
+        const x = i % w, y = (i - x) / w;
+        const u = (x + y) % 6 - 3, v = ((x - y) % 6 + 6) % 6 - 3;
+        d[p + 3] = (u * u + v * v) < 7 ? Math.min(255, a * 2.1) : a * .45;
+      }
+    }
+    c.putImageData(im, 0, 0);
+    return cv;
+  }
+  // Screentone pass for seamless ground tiles: dots darken the below-average half (period must divide the tile).
+  function grain(cv, o = {}) {
+    const w = cv.width, h = cv.height, c = cv.getContext('2d'), P = o.period || 4;
+    if (w % P || h % P) return cv;
+    let im; try { im = c.getImageData(0, 0, w, h); } catch (e) { return cv; }
+    const d = im.data, [ir, ig, ib] = hexRGB(o.ink || '#17110e'), k = o.k ?? .16;
+    let sum = 0; for (let p = 0; p < d.length; p += 4) sum += (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+    const avg = sum / (w * h), r2 = o.r2 ?? P * P * .2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4, l = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+      if (l < avg - (o.dl ?? 6)) {
+        const u = (x + y) % P - P / 2, v = ((x - y) % P + P) % P - P / 2;
+        if (u * u + v * v < r2) { d[p] += (ir - d[p]) * k; d[p + 1] += (ig - d[p + 1]) * k; d[p + 2] += (ib - d[p + 2]) * k; }
+      }
+    }
+    c.putImageData(im, 0, 0);
+    return cv;
+  }
+  // A manga-inked village seal (plaza crests): ink rim, a ring of tapered focus lines, a screentoned disc and
+  // a bold brush kanji. Draw in a context already squashed for the 3/4 view. o: {kanji, ink, paper, tone,
+  // accent (rim inlay colour), motif(c, r) drawn under the kanji, size (kanji size factor), font}
+  function seal(c, R, o = {}) {
+    const ink = o.ink || '#17110e', paper = o.paper || '#f3ecd8', TAU = Math.PI * 2;
+    const disc = r => { c.beginPath(); c.arc(0, 0, r, 0, TAU); };
+    disc(R); c.fillStyle = ink; c.fill();
+    disc(R * .955); c.fillStyle = paper; c.fill();
+    let sd = 977;
+    const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const r0 = R * .79;
+    for (let k = 0, n = Math.round(R * .5); k < n; k++) {
+      const an = k / n * TAU + rnd() * .04, ri = r0 + rnd() * R * .05, ro = R * .94, w = R * (.007 + rnd() * .013);
+      const ca = Math.cos(an), sa = Math.sin(an);
+      c.beginPath(); c.moveTo(ca * ri, sa * ri); c.lineTo(ca * ro - sa * w, sa * ro + ca * w); c.lineTo(ca * ro + sa * w, sa * ro - ca * w); c.closePath();
+      c.fillStyle = ink; c.fill();
+    }
+    disc(r0); c.fillStyle = ink; c.fill();
+    disc(r0 - Math.max(3, R * .03)); c.fillStyle = o.accent || paper; c.fill();
+    const ri = r0 - Math.max(3, R * .03) - (o.accent ? R * .04 : 0);
+    if (o.accent) { disc(ri + 1); c.fillStyle = ink; c.fill(); disc(ri - Math.max(2, R * .015)); c.fillStyle = paper; c.fill(); }
+    const rr = ri - Math.max(2, R * .015);
+    c.save(); disc(rr); c.clip();
+    if (o.motif) o.motif(c, rr);
+    // screentone over the lower-right half
+    c.fillStyle = o.tone || 'rgba(23,17,14,.3)';
+    const g = Math.max(5, R * .045), dr = g * .26;
+    for (let j = 0, y = -rr; y < rr; y += g, j++) for (let x = -rr; x < rr; x += g) {
+      const xx = x + (j % 2 ? g / 2 : 0);
+      if (xx + y > rr * .12) { c.beginPath(); c.arc(xx, y, dr * Math.min(1.5, .6 + (xx + y) / rr), 0, TAU); c.fill(); }
+    }
+    c.restore();
+    if (o.kanji) {
+      const sz = rr * (o.size || 1.25);
+      c.font = '900 ' + sz + 'px ' + (o.font || '"Yu Mincho","YuMincho","MS Mincho","Hiragino Mincho ProN",serif');
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.strokeStyle = paper; c.lineWidth = sz * .09; c.strokeText(o.kanji, 0, sz * .04);
+      c.fillStyle = ink; c.fillText(o.kanji, 0, sz * .04);
+    }
+  }
+
+  // Deferred inking: villages queue their canvases at init (so loading stays fast); a background pump inks
+  // them a few milliseconds at a time, and a village flushes its own queue before it first draws, so no
+  // un-inked art is ever painted (or cached into the game's static tiles).
+  const queues = {};
+  let pumping = false;
+  function later(id, cv, o) {
+    (queues[id] || (queues[id] = [])).push([cv, o]);
+    if (!pumping) { pumping = true; setTimeout(pump, 400); }
+    return cv;
+  }
+  function flush(id) {
+    const q = queues[id];
+    if (!q || !q.length) return;
+    for (const [cv, o] of q.splice(0)) ink(cv, o);
+  }
+  function pump() {
+    const t0 = performance.now();
+    for (const id in queues) {
+      const q = queues[id];
+      while (q.length && performance.now() - t0 < 8) { const [cv, o] = q.shift(); ink(cv, o); }
+    }
+    if (Object.values(queues).some(q => q.length)) setTimeout(pump, 30); else pumping = false;
+  }
+  window.VillageInk = { ink, grain, later, flush, seal };
+})();
+
 (() => {
   'use strict';
 
@@ -60,6 +244,12 @@
     c.fillStyle = col; c.fillText(s, x, y);
   }
   // Cel shading: base fill, light rim upper-left, dark rim lower-right.
+  function sprite(w, h, ax, ay, fn, io) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); if (w * h > 900) INK(cv, io); return { cv, ax, ay }; }
+  // Manga ink pass (window.VillageInk, defined at the top of village-suna.js): bold brush outline, ink on colour
+  // edges, screentone in the shadows. Runs once per cached canvas, never per frame.
+  const INK = (cv, o) => (o !== false && window.VillageInk ? window.VillageInk.later('suna', cv, Object.assign({ ink: '#1c120c', outline: [1, 2], tone: .28 }, o)) : cv);
+  const INKB = cv => INK(cv, { outline: [2, 3], tone: .32 });
+  const GRAIN = (cv, o) => (window.VillageInk ? window.VillageInk.grain(cv, Object.assign({ ink: '#1c120c' }, o)) : cv);
   function celFill(c, path, base, light, dark, o = {}) {
     const ld = o.ld ?? 6, dd = o.dd ?? 8, big = () => { const p = new Path2D(); p.rect(-1e5, -1e5, 2e5, 2e5); return p; };
     c.save();
@@ -70,8 +260,7 @@
     if (o.deep) { const p = big(); p.addPath(path, new DOMMatrix([1, 0, 0, 1, -(o.deepD || 4), -(o.deepD || 4)])); c.fillStyle = o.deep; c.fill(p, 'evenodd'); }
     c.restore();
   }
-  function sprite(w, h, ax, ay, fn) { const cv = mk(w, h), c = cv.getContext('2d'); c.lineJoin = 'round'; c.lineCap = 'round'; fn(c, ax, ay); return { cv, ax, ay }; }
-
+  
   // ------------------------------------------------------------------ adobe building kit
   const SHADOW = 'rgba(122,66,26,.26)';
   const CLOTH = ['#b8432e', '#2f6f8f', '#d9822b', '#7b3f6b', '#3f7d5a', '#efe3c8'];
@@ -745,6 +934,7 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(-x0, -y0);
     drawRing(c, x0, y0, x1, y1);
+    INK(cv, { outline: [1, 2] });
     return { cv, dx: cx * BLOCK - x0, dy: cy * BLOCK - y0 };
   }
 
@@ -997,7 +1187,7 @@
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.translate(SM, OVER);
     fn(c, P);
-    return cv;
+    return INKB(cv);
   }
   function inRect(x, y, r, m) { return x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m; }
   function inPlaza(x, y, m) { const dx = (x - PLAZA.x) / (PLAZA.rx + m), dy = (y - PLAZA.y) / (PLAZA.ry + m); return dx * dx + dy * dy < 1; }
@@ -1005,10 +1195,10 @@
   function build() {
     A.sandPat = null;
     const tmp = mk(4, 4).getContext('2d');
-    A.sand = makeSandTile(); A.sandPat = tmp.createPattern(A.sand, 'repeat');
-    A.pavePat = tmp.createPattern(makePaveTile({ seed: 77, rh: 24, wmin: 20, wmax: 44, grout: '#b8946a', drift: 'rgba(226,196,140,.35)', tones: ['#e8d5ab', '#e2cb9f', '#dcc396', '#ecdcb7', '#d9bd90'] }), 'repeat');
-    A.dirtPat = tmp.createPattern(makePaveTile({ seed: 91, rh: 16, wmin: 14, wmax: 30, grout: '#b38654', drift: 'rgba(226,192,138,.55)', tones: ['#d8b684', '#d1ad7a', '#dcbd8e', '#cca673'] }), 'repeat');
-    A.emblem = makeEmblem();
+    A.sand = GRAIN(makeSandTile()); A.sandPat = tmp.createPattern(A.sand, 'repeat');
+    A.pavePat = tmp.createPattern(GRAIN(makePaveTile({ seed: 77, rh: 24, wmin: 20, wmax: 44, grout: '#b8946a', drift: 'rgba(226,196,140,.35)', tones: ['#e8d5ab', '#e2cb9f', '#dcc396', '#ecdcb7', '#d9bd90'] })), 'repeat');
+    A.dirtPat = tmp.createPattern(GRAIN(makePaveTile({ seed: 91, rh: 16, wmin: 14, wmax: 30, grout: '#b38654', drift: 'rgba(226,192,138,.55)', tones: ['#d8b684', '#d1ad7a', '#dcbd8e', '#cca673'] })), 'repeat');
+    A.emblem = INK(makeEmblem(), { outline: [1, 2] });
     A.props = makeProps();
     A.streaks = makeStreaks();
     TOP = topPolygon();
@@ -1162,6 +1352,7 @@
 
   function drawStatic(ctx, bounds, isDestroyed) {
     if (!ready) build();
+    if (window.VillageInk) window.VillageInk.flush('suna');
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
     const ix0 = Math.max(0, x0), iy0 = Math.max(0, y0), ix1 = Math.min(SIZE, x1), iy1 = Math.min(SIZE, y1);
     if (ix1 <= ix0 || iy1 <= iy0) {

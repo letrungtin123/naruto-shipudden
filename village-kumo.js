@@ -940,6 +940,121 @@
     return { cv: out, x: x0, y: y0 };
   }
 
+  // ------------------------------------------------------------------ extra dressing (decor only)
+  // Stepping-stone paths from each house to the paved ways, low cloud pools drifting through the hollows,
+  // prayer-flag lines, training posts, cairns, little lightning shrines and alpine flower patches.
+  function makeExtras() {
+    const X = A.x = {};
+    X.stones = [0, 1, 2].map(v => sprite(40, 26, 20, 13, (c, ax, ay) => {
+      const R = rng(700 + v), pts = [];
+      for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, d = .8 + R() * .25; pts.push([ax + Math.cos(a) * 15 * d, ay + Math.sin(a) * 8 * d]); }
+      const p = pathFrom(pts);
+      fpoly(c, pts.flatMap(([x, y]) => [x + 1.5, y + 2.5]), 'rgba(30,36,50,.35)');
+      celFill(c, p, '#c9ccc8', '#e4e6e2', '#9ea4a8', { ld: 3, dd: 3 }); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke(p);
+    }, { outline: [0, 0] }));
+    X.cloud = [0, 1, 2].map(v => {
+      const w = 220 + v * 50, h = 90 + v * 14;
+      return sprite(w, h, w / 2, h - 10, (c, ax, ay) => {
+        const R = rng(720 + v), puffs = [];
+        for (let i = 0; i < 9 + v * 2; i++) { const u = R(); puffs.push([w * (.14 + u * .72), h * (.55 + (R() - .5) * .25) - Math.sin(u * Math.PI) * h * .18, h * (.16 + R() * .12)]); }
+        puffs.sort((a, b) => a[1] - b[1]);
+        for (const [x, y, r] of puffs) fell(c, x, y, r + 2.5, r * .72 + 2.5, 'rgba(40,52,74,.75)');
+        for (const [x, y, r] of puffs) fell(c, x + 2, y + 2, r, r * .72, '#d6dee8');
+        for (const [x, y, r] of puffs) fell(c, x - 2, y - 2, r * .86, r * .6, '#f7f9fb');
+        c.strokeStyle = 'rgba(110,128,156,.6)'; c.lineWidth = 1.2;
+        for (const [x, y, r] of puffs.slice(0, 4)) { c.beginPath(); c.arc(x + r * .15, y + r * .1, r * .45, .2, 1.6); c.stroke(); }
+      }, { outline: [1, 1], tone: .18 });
+    });
+    X.flags = sprite(200, 120, 100, 112, (c, ax, ay) => {
+      shadowE(c, ax, ay, 90, 6);
+      for (const dx of [-86, 86]) { frect(c, ax + dx - 3, ay - 96, 6, 96, '#5b4a3a'); frect(c, ax + dx - 3, ay - 96, 2, 96, '#8a7258'); srect(c, ax + dx - 3, ay - 96, 6, 96, OUT, 1.2); fell(c, ax + dx, ay - 98, 4, 3, YEL); }
+      const cols = ['#f4d43c', '#3d5576', '#e8ecf0', '#c8473a', '#5d8f4a'];
+      c.beginPath(); c.moveTo(ax - 86, ay - 92); c.quadraticCurveTo(ax, ay - 58, ax + 86, ay - 92); sk(c, '#2f2a33', 1.4);
+      for (let i = 1; i < 12; i++) {
+        const t = i / 12, x = ax - 86 + 172 * t, yy = ay - 92 + 2 * t * (1 - t) * 34;
+        const p = pathFrom([[x - 6, yy], [x + 6, yy], [x + 5, yy + 16], [x, yy + 12], [x - 5, yy + 16]]);
+        c.fillStyle = cols[i % 5]; c.fill(p); c.strokeStyle = OUT; c.lineWidth = 1; c.stroke(p);
+      }
+    });
+    X.dummy = sprite(110, 80, 55, 72, (c, ax, ay) => {
+      shadowE(c, ax + 10, ay, 48, 6);
+      for (const [dx, h] of [[-32, 50], [0, 62], [32, 44]]) {
+        const x = ax + dx;
+        frect(c, x - 7, ay - h, 14, h, '#9a7a56'); frect(c, x - 7, ay - h, 5, h, '#c09a6e'); frect(c, x + 3, ay - h, 4, h, '#6e5236');
+        for (const yy of [ay - h + 10, ay - h + 24]) { frect(c, x - 8, yy, 16, 5, '#e8e0c8'); line(c, x - 8, yy + 5, x + 8, yy + 5, '#8a7a5e', 1); }
+        srect(c, x - 7, ay - h, 14, h, OUT, 1.5);
+        fell(c, x, ay - h, 7, 3, '#b89470'); c.beginPath(); c.ellipse(x, ay - h, 7, 3, 0, 0, TAU); sk(c, OUT, 1.2);
+      }
+    });
+    X.cairn = sprite(40, 54, 20, 48, (c, ax, ay) => {
+      shadowE(c, ax + 6, ay, 14, 4);
+      let y = ay; for (const r of [13, 11, 8.5, 6, 4]) { const p = new Path2D(); p.ellipse(ax + (r % 2 ? 1 : -1), y - r * .5, r, r * .52, 0, 0, TAU); celFill(c, p, '#b8bcbe', '#dadcdd', '#8c9296', { ld: 2, dd: 2 }); c.strokeStyle = OUT; c.lineWidth = 1.3; c.stroke(p); y -= r * .95; }
+    });
+    X.shrine = sprite(80, 96, 40, 88, (c, ax, ay) => {
+      shadowE(c, ax + 10, ay, 32, 7);
+      frect(c, ax - 26, ay - 10, 52, 10, '#9aa1a8'); srect(c, ax - 26, ay - 10, 52, 10, OUT, 1.4);
+      frect(c, ax - 18, ay - 50, 36, 40, '#e8ecf0'); frect(c, ax + 6, ay - 50, 12, 40, '#c4cbd3'); srect(c, ax - 18, ay - 50, 36, 40, OUT, 1.5);
+      frect(c, ax - 9, ay - 38, 18, 24, '#2b3344');
+      bolt(c, ax - 1, ay - 33, .7);
+      const roof = pathFrom([[ax - 30, ay - 48], [ax, ay - 74], [ax + 30, ay - 48], [ax + 24, ay - 44], [ax - 24, ay - 44]]);
+      celFill(c, roof, SLATE.base, SLATE.light, SLATE.dark, { ld: 3, dd: 4 }); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke(roof);
+      line(c, ax, ay - 74, ax, ay - 84, '#3a4350', 2); fell(c, ax, ay - 85, 3, 3, YEL);
+      for (const dx of [-14, 14]) { line(c, ax + dx, ay - 46, ax + dx, ay - 40, '#2f2a33', 1); fpoly(c, [ax + dx - 3, ay - 40, ax + dx + 3, ay - 40, ax + dx, ay - 32], '#f4f2ea'); }
+    });
+    X.flowers = [0, 1].map(v => sprite(70, 34, 35, 20, (c, ax, ay) => {
+      const R = rng(760 + v), cols = v ? ['#f0f0f8', '#f4d43c'] : ['#a58ad8', '#f0f0f8'];
+      fell(c, ax, ay, 30, 8, 'rgba(70,110,50,.45)');
+      for (let i = 0; i < 9; i++) tuft(c, ax - 26 + R() * 52, ay + (R() - .5) * 8, .8, i % 2 ? GRASSK.dark : GRASSK.base);
+      for (let i = 0; i < 11; i++) { const x = ax - 24 + R() * 48, y = ay - 4 + (R() - .5) * 10; fell(c, x, y, 2.6, 2, cols[i % 2]); c.beginPath(); c.ellipse(x, y, 2.6, 2, 0, 0, TAU); sk(c, OUT, .8); }
+    }));
+  }
+  // called at the end of plan(): adds stepping stones (ground layer) and props/clouds (painter's order)
+  const GDEC = [];
+  function planExtras(blocked) {
+    GDEC.length = 0;
+    const X = A.x, adds = [];
+    const free = (x, y, m = 50) => !blocked(x, y) && !adds.some(a => Math.abs(a.x - x) < m && Math.abs(a.y - y) < m * .8);
+    // stepping stones: house door -> nearest paved way (straight down, else sideways)
+    FP.forEach((f, fi) => {
+      if (f.solid || f.w >= 400) return;
+      const sx = f.x + f.w / 2, sy = f.y + f.h + 16;
+      const tryLine = (dx, dy, max) => {
+        const pts = [];
+        for (let d = 0; d < max; d += 26) {
+          const x = sx + dx * d, y = sy + dy * d;
+          if (onPath(x, y, 0) || inPlaza(x, y, 0)) return pts;
+          if (ITEMS.some(it => !it.bridge && it.fi >= 0 && it.fi !== fi && x > it.x + 8 && x < it.x + it.w - 8 && y > it.y + 30 && y < it.y + it.h - 6)) return null;
+          pts.push([x, y]);
+        }
+        return null;
+      };
+      const pts = tryLine(0, 1, 420) || tryLine(1, 0, 360) || tryLine(-1, 0, 360);
+      if (!pts) return;
+      pts.forEach(([x, y], i) => GDEC.push({ s: X.stones[(i + Math.round(x)) % 3], x: Math.round(x + (hash2(i, x, 3) - .5) * 10 + (i % 2 ? 7 : -7)), y: Math.round(y) }));
+    });
+    // cloud pools, flags, training posts, cairns, shrines, flowers
+    const R = rng(8080);
+    for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
+      for (let t = 0; t < 10; t++) {
+        const x = cx * BLOCK + 40 + R() * 440, y = cy * BLOCK + 60 + R() * 420, r = R();
+        if (GDEC.some(g => Math.abs(g.x - x) < 40 && Math.abs(g.y - y) < 30)) continue;
+        let s = null, m = 50;
+        if (r < .14) { s = X.cloud[Math.floor(R() * 3)]; m = 150; }
+        else if (r < .22) { s = X.flags; m = 110; }
+        else if (r < .29) { s = X.dummy; m = 70; }
+        else if (r < .38) s = X.cairn;
+        else if (r < .43) { s = X.shrine; m = 70; }
+        else if (r < .7) s = X.flowers[Math.floor(R() * 2)];
+        if (!s || !free(x, y, m)) continue;
+        if (s === X.flags && (blocked(x - 90, y) || blocked(x + 90, y))) continue;
+        if (s.cv.width > 200 && (blocked(x - s.ax + 30, y) || blocked(x + s.ax - 30, y))) continue;
+        adds.push({ s, x: Math.round(x), y: Math.round(y) });
+      }
+    }
+    for (const p of adds) ITEMS.push({ fi: -1, img: p.s.cv, x: Math.round(p.x - p.s.ax), y: Math.round(p.y - p.s.ay), w: p.s.cv.width, h: p.s.cv.height, sy: p.y });
+    ITEMS.sort((a, b) => a.sy - b.sy);
+  }
+
   function buildAssets() {
     const tmp = mk(4, 4).getContext('2d');
     A.groundPat = tmp.createPattern(GRAIN(makeGround()), 'repeat');
@@ -956,6 +1071,7 @@
     A.grass = makeGrass();
     A.crates = makeCrates();
     A.gate = INKB(makeGate());
+    makeExtras();
     ready = true;
   }
 
@@ -1042,6 +1158,7 @@
     }
     for (const p of props) ITEMS.push({ fi: -1, img: p.s.cv, x: Math.round(p.x - p.s.ax), y: Math.round(p.y - p.s.ay), w: p.s.cv.width, h: p.s.cv.height, sy: p.y });
     ITEMS.sort((a, b) => a.sy - b.sy);
+    planExtras(blocked);
     // low cloud banks hugging the rim of the plateau
     const RC = rng(2024);
     // each bank: sprite k drawn at (x, y) scaled to (w, h); never more than 150px outside the village
@@ -1120,6 +1237,7 @@
           ctx.fillStyle = OUT; ctx.fillRect(s.x, y + 13, s.w, 1.5);
         }
       }
+      for (const g of GDEC) if (g.x > x0 - 30 && g.x < x1 + 30 && g.y > y0 - 20 && g.y < y1 + 20) ctx.drawImage(g.s.cv, g.x - g.s.ax, g.y - g.s.ay);
       ctx.restore();
     }
     // low clouds lapping at the rim (may spill up to ~150px outside the village)

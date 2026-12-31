@@ -1167,6 +1167,106 @@
         push(R() < .5 ? A.boulders[2 + Math.floor(R() * 3)] : A.clusters[Math.floor(R() * 2)], x, y);
       }
     }
+    // ---- extra dressing (decor only): flagstone footpaths to the doors, canyon fissures, gravel beds,
+    //      quarry blocks, ore carts on rails, inscribed steles and roped sacred rocks
+    {
+      const X = {};
+      X.stone = [0, 1, 2].map(v => { const s = sprite(40, 26, 20, 13, (c, ax, ay) => {
+        const R = rng(800 + v), pts = [];
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R() * .3, d = .82 + R() * .22; pts.push([ax + Math.cos(a) * 15 * d, ay + Math.sin(a) * 8.5 * d]); }
+        fpoly(c, pts.flatMap(([x, y]) => [x + 1.5, y + 2.5]), 'rgba(70,40,20,.35)');
+        const p = pathFrom(pts); celFill(c, p, '#cdb48c', '#e6d3ae', '#a68a62', { ld: 3, dd: 3 }); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke(p);
+      }, { outline: [0, 0] }); return s; });
+      X.fissure = [0, 1, 2].map(v => sprite(200, 80, 100, 40, (c, ax, ay) => {
+        const R = rng(820 + v), top = [], bot = [];
+        for (let i = 0; i <= 10; i++) { const t = i / 10, x = ax - 86 + 172 * t, y = ay + Math.sin(t * 5 + v) * 9 + (R() - .5) * 6, w = Math.sin(t * Math.PI) * (7 + R() * 5); top.push([x, y - w * .4]); bot.push([x, y + w]); }
+        const p = pathFrom(top.concat(bot.reverse()));
+        c.fillStyle = '#3a2418'; c.fill(p);
+        c.save(); c.clip(p); c.strokeStyle = 'rgba(20,10,6,.8)'; c.lineWidth = 1; for (let h = -100; h < 100; h += 3) { c.beginPath(); c.moveTo(ax + h, ay - 20); c.lineTo(ax + h + 14, ay + 20); c.stroke(); } c.restore();
+        c.strokeStyle = OUT; c.lineWidth = 1.8; c.stroke(p);
+        c.beginPath(); top.forEach(([x, y], i) => i ? c.lineTo(x, y - 1.5) : c.moveTo(x, y - 1.5)); sk(c, 'rgba(250,232,196,.7)', 1.4);
+        for (let i = 0; i < 3; i++) { const [x, y] = top[2 + i * 3]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (R() - .5) * 30, y - 10 - R() * 10); sk(c, 'rgba(40,22,12,.7)', 1.2); }
+      }, { outline: [0, 0], dots: false }));
+      X.gravel = [0, 1].map(v => sprite(140, 70, 70, 35, (c, ax, ay) => {
+        const R = rng(840 + v);
+        c.beginPath(); c.ellipse(ax, ay, 60, 26, 0, 0, TAU); c.fillStyle = 'rgba(150,112,72,.35)'; c.fill();
+        c.strokeStyle = 'rgba(90,60,36,.55)'; c.lineWidth = 1.2;
+        for (let k = 1; k <= 3; k++) { c.beginPath(); c.ellipse(ax, ay, 60 * k / 3.4, 26 * k / 3.4, 0, 0, TAU); c.stroke(); }   // raked rings
+        for (let i = 0; i < 26; i++) { const a = R() * TAU, d = R(); fell(c, ax + Math.cos(a) * 56 * d, ay + Math.sin(a) * 23 * d, 2 + R() * 2, 1.4 + R(), R() < .5 ? '#7a5a40' : '#d8c09a'); }
+        for (const [dx, dy, r] of [[-22, -2, 9], [18, 4, 7]]) { const p = new Path2D(); p.ellipse(ax + dx, ay + dy - r * .4, r, r * .7, 0, 0, TAU); celFill(c, p, '#9c7e60', '#c2a682', '#6e5440', { ld: 2, dd: 3 }); c.strokeStyle = OUT; c.lineWidth = 1.3; c.stroke(p); }
+      }, { outline: [0, 0] }));
+      X.blocks = sprite(110, 80, 55, 70, (c, ax, ay) => {
+        fell(c, ax + 10, ay, 48, 8, 'rgba(70,40,20,.3)');
+        const blk = (x, y, w, h, d) => {
+          fpoly(c, [x, y - h, x + w, y - h, x + w + d, y - h - d * .6, x + d, y - h - d * .6], '#e2cfa8');
+          fpoly(c, [x + w, y - h, x + w + d, y - h - d * .6, x + w + d, y - d * .6, x + w, y], '#9a7d5a');
+          frect(c, x, y - h, w, h, '#c4a77e');
+          for (let k = 1; k < 3; k++) line(c, x + 2, y - h + h * k / 3, x + w - 2, y - h + h * k / 3 + 1, 'rgba(90,60,36,.35)', 1);
+          poly(c, [x, y, x, y - h, x + d, y - h - d * .6, x + w + d, y - h - d * .6, x + w + d, y - d * .6, x + w, y]); sk(c, OUT, 1.5); line(c, x + w, y, x + w, y - h, OUT, 1.2); line(c, x, y - h, x + w, y - h, OUT, 1.2);
+        };
+        blk(ax - 42, ay, 34, 20, 10); blk(ax - 6, ay + 2, 38, 22, 10); blk(ax - 26, ay - 20, 34, 20, 10);
+        line(c, ax + 34, ay - 4, ax + 48, ay - 40, '#5b4030', 3); fpoly(c, [ax + 44, ay - 42, ax + 54, ay - 46, ax + 52, ay - 36], '#8a8f94');
+      });
+      X.cart = sprite(170, 70, 85, 56, (c, ax, ay) => {
+        fell(c, ax + 6, ay + 2, 74, 7, 'rgba(70,40,20,.28)');
+        for (const dy of [-6, 6]) line(c, ax - 80, ay + dy, ax + 80, ay + dy, '#4a4a4e', 2.6);
+        for (let x = ax - 76; x < ax + 80; x += 14) { frect(c, x - 3, ay - 10, 6, 20, '#6b4a30'); srect(c, x - 3, ay - 10, 6, 20, OUT, .9); }
+        for (const dy of [-6, 6]) line(c, ax - 80, ay + dy, ax + 80, ay + dy, '#8f949a', 1.4);
+        const bx = ax - 10;
+        fpoly(c, [bx - 30, ay - 40, bx + 30, ay - 40, bx + 24, ay - 12, bx - 24, ay - 12], '#7b7f86');
+        fpoly(c, [bx + 30, ay - 40, bx + 38, ay - 44, bx + 32, ay - 16, bx + 24, ay - 12], '#555a60');
+        poly(c, [bx - 30, ay - 40, bx + 30, ay - 40, bx + 38, ay - 44, bx + 32, ay - 16, bx + 24, ay - 12, bx - 24, ay - 12]); sk(c, OUT, 1.6);
+        for (const [dx, r] of [[-14, 9], [4, 10], [18, 7], [-4, 8]]) { const p = new Path2D(); p.ellipse(bx + dx, ay - 42, r, r * .6, 0, 0, TAU); celFill(c, p, '#8c6a4e', '#b48c66', '#5e4432', { ld: 2, dd: 2 }); c.strokeStyle = OUT; c.lineWidth = 1.1; c.stroke(p); }
+        fell(c, bx + 6, ay - 46, 3, 2, '#e8c45a');
+        for (const dx of [-18, 18]) { fell(c, bx + dx, ay - 10, 7, 7, '#3a3a3e'); c.beginPath(); c.arc(bx + dx, ay - 10, 7, 0, TAU); sk(c, OUT, 1.4); fell(c, bx + dx, ay - 10, 2.4, 2.4, '#a0a4a8'); }
+      });
+      X.stele = sprite(60, 110, 30, 102, (c, ax, ay) => {
+        fell(c, ax + 10, ay, 26, 6, 'rgba(70,40,20,.32)');
+        frect(c, ax - 24, ay - 10, 48, 10, '#9a8466'); srect(c, ax - 24, ay - 10, 48, 10, OUT, 1.3);
+        const p = pathFrom([[ax - 16, ay - 10], [ax - 16, ay - 84], [ax - 8, ay - 94], [ax + 8, ay - 94], [ax + 16, ay - 84], [ax + 16, ay - 10]]);
+        celFill(c, p, '#b8a688', '#d6c6a8', '#8a7658', { ld: 3, dd: 5 }); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke(p);
+        txtV(c, '岩隠', ax, ay - 88, 16, '#3a2418');
+      });
+      X.sacred = sprite(110, 100, 55, 90, (c, ax, ay) => {
+        fell(c, ax + 10, ay, 46, 9, 'rgba(70,40,20,.32)');
+        const p = pathFrom([[ax - 40, ay - 4], [ax - 44, ay - 36], [ax - 26, ay - 70], [ax + 6, ay - 80], [ax + 34, ay - 62], [ax + 44, ay - 28], [ax + 38, ay - 4]]);
+        celFill(c, p, '#8f7a66', '#b4a08a', '#5e4c3e', { ld: 6, dd: 9 }); c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(p);
+        c.beginPath(); c.moveTo(ax - 42, ay - 40); c.quadraticCurveTo(ax, ay - 26, ax + 43, ay - 40); sk(c, OUT, 6); c.stroke(); sk(c, '#e8d6a0', 4);
+        for (const dx of [-24, -4, 16, 32]) { const y = ay - 34 + Math.abs(dx) * .08; fpoly(c, [ax + dx - 4, y, ax + dx + 4, y, ax + dx + 2, y + 8, ax + dx + 5, y + 8, ax + dx, y + 16, ax + dx - 2, y + 9, ax + dx - 5, y + 9], '#fbf6ea'); poly(c, [ax + dx - 4, y, ax + dx + 4, y, ax + dx + 2, y + 8, ax + dx + 5, y + 8, ax + dx, y + 16, ax + dx - 2, y + 9, ax + dx - 5, y + 9]); sk(c, OUT, .9); }
+      });
+      // footpaths: flagstones from each house door to the nearest walkway (or plaza)
+      FPX.forEach((f, i) => {
+        if (FP[i].solid) return;
+        const sx = f.x + f.w / 2, sy = f.y + f.h + 18;
+        const walk = (dx, dy, max) => {
+          const pts = [];
+          for (let d = 0; d < max; d += 28) {
+            const x = sx + dx * d, y = sy + dy * d;
+            if (onPath(x, y, 0) || nearPlaza(x, y, 0)) return pts;
+            if (d > 0 && inFoot(x, y, 6)) return null;
+            pts.push([x, y]);
+          }
+          return null;
+        };
+        const pts = walk(0, 1, 560) || walk(1, 0, 560) || walk(-1, 0, 560);
+        if (pts) pts.forEach(([x, y], k) => { const s = X.stone[(k + i) % 3]; DECALS.push({ img: s.cv, x: Math.round(x - s.ax + (k % 2 ? 6 : -6)), y: Math.round(y - s.ay), w: s.cv.width, h: s.cv.height }); });
+      });
+      const taken = [];
+      const ok = (x, y, m) => !inFoot(x, y, 24) && !onPath(x, y, 26) && !nearPlaza(x, y, 50) && !nearGate(x, y) && Math.hypot(x - SPAWN.x, y - SPAWN.y) > 220
+        && !taken.some(([a, b, r]) => Math.hypot(a - x, (b - y) * 1.4) < r + m) && !ITEMS.some(it => it.bi < 0 && Math.abs(it.y - y) < 30 && x > it.x0 - 20 && x < it.x1 + 20);
+      for (let cy = 0; cy < NCELL; cy++) for (let cx = 0; cx < NCELL; cx++) {
+        const R = rng(cx * 733 + cy * 2371 + 91), gx = cx * BLOCK, gy = cy * BLOCK, open = MAP[cy][cx] === '.';
+        for (let t = 0; t < (open ? 12 : 7); t++) {
+          const x = gx + 60 + R() * (BLOCK - 120), y = gy + 60 + R() * (BLOCK - 100), r = R();
+          if (r < .26) { const s = X.fissure[Math.floor(R() * 3)]; if (ok(x, y, 70) && !inFoot(x - 90, y, 10) && !inFoot(x + 90, y, 10) && !onPath(x - 90, y, 10) && !onPath(x + 90, y, 10)) { taken.push([x, y, 90]); DECALS.push({ img: s.cv, x: Math.round(x - s.ax), y: Math.round(y - s.ay), w: s.cv.width, h: s.cv.height }); } }
+          else if (r < .42) { const s = X.gravel[Math.floor(R() * 2)]; if (ok(x, y, 70)) { taken.push([x, y, 70]); DECALS.push({ img: s.cv, x: Math.round(x - s.ax), y: Math.round(y - s.ay), w: s.cv.width, h: s.cv.height }); } }
+          else if (r < .52) { if (ok(x, y, 60)) { taken.push([x, y, 60]); push(X.blocks, x, y); } }
+          else if (r < .58) { if (ok(x, y, 70) && !inFoot(x - 90, y, 10) && !inFoot(x + 90, y, 10) && !onPath(x - 90, y, 10) && !onPath(x + 90, y, 10)) { taken.push([x, y, 90]); push(X.cart, x, y); } }
+          else if (r < .64) { if (ok(x, y, 50)) { taken.push([x, y, 50]); push(X.stele, x, y); } }
+          else if (r < .7) { if (ok(x, y, 60)) { taken.push([x, y, 60]); push(X.sacred, x, y); } }
+        }
+      }
+    }
     ITEMS.sort((a, b) => a.y - b.y || a.x0 - b.x0);
     // rope bridges strung between rock tops
     for (const [ca, sa, cb, sb] of BRIDGE_PAIRS) {

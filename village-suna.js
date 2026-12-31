@@ -1318,6 +1318,84 @@
     }
     // a few stray rocks and shrubs in the lanes beside the cliffs
     { const R = rng(4242); for (let i = 0; i < 80; i++) { const x = 460 + R() * 4280, y = 470 + R() * 4280; const s = R() < .45 ? PR.rocks[Math.floor(R() * 2)] : R() < .6 ? PR.shrub : PR.agave; if (!blocked(x, y, 24)) place(s, x, y, 24); } }
+    // ---- extra dressing (decor only): dune ripples with screentoned lee sides, flagstone paths from the
+    //      house doors to the streets, little oasis pools, sandstone ruin pillars and shade tents
+    {
+      const X = {};
+      X.ripple = [0, 1, 2].map(v => sprite(240, 90, 120, 45, (c, ax, ay) => {
+        const R = rng(900 + v);
+        for (let k = 0; k < 4; k++) {
+          const y0 = ay - 30 + k * 18 + (R() - .5) * 6, x0 = ax - 100 + R() * 20, x1 = ax + 100 - R() * 20, amp = 6 + R() * 6;
+          c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(x0 + 60, y0 - amp, x1 - 60, y0 + amp, x1, y0 - 2);
+          c.lineTo(x1 - 10, y0 + 6); c.bezierCurveTo(x1 - 60, y0 + amp + 8, x0 + 60, y0 - amp + 8, x0 + 8, y0 + 7); c.closePath();
+          c.fillStyle = 'rgba(170,116,62,.34)'; c.fill();
+          c.beginPath(); c.moveTo(x0, y0); c.bezierCurveTo(x0 + 60, y0 - amp, x1 - 60, y0 + amp, x1, y0 - 2); sk(c, 'rgba(110,64,28,.6)', 1.3);
+          c.beginPath(); c.moveTo(x0 + 4, y0 - 2); c.bezierCurveTo(x0 + 60, y0 - amp - 2, x1 - 60, y0 + amp - 2, x1 - 4, y0 - 4); sk(c, 'rgba(255,244,214,.6)', 1.2);
+        }
+      }, { outline: [0, 0] }));
+      X.flag = [0, 1, 2].map(v => sprite(40, 26, 20, 13, (c, ax, ay) => {
+        const R = rng(910 + v), w = 13 + R() * 4, h = 7 + R() * 2;
+        const p = pathFrom([[ax - w, ay - h + R() * 2], [ax + w - R() * 3, ay - h], [ax + w, ay + h - R() * 2], [ax - w + R() * 3, ay + h]]);
+        fpoly(c, [ax - w + 2, ay + h + 2, ax + w + 2, ay + h + 2, ax + w + 2, ay - h + 4], 'rgba(122,66,26,.3)');
+        celFill(c, p, '#dcc396', '#efdcb6', '#b8946a', { ld: 2, dd: 3 }); c.strokeStyle = OUT; c.lineWidth = 1.3; c.stroke(p);
+      }, { outline: [0, 0] }));
+      X.oasis = sprite(240, 130, 120, 65, (c, ax, ay) => {
+        const R = rng(920), pts = [];
+        for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, d = .82 + R() * .2; pts.push([ax + Math.cos(a) * 92 * d, ay + Math.sin(a) * 42 * d]); }
+        const rim = pathFrom(pts.map(([x, y]) => [ax + (x - ax) * 1.14, ay + (y - ay) * 1.2]));
+        c.fillStyle = '#c9a26a'; c.fill(rim); c.strokeStyle = OUT; c.lineWidth = 1.6; c.stroke(rim);
+        const p = pathFrom(pts); c.fillStyle = '#3f8f96'; c.fill(p);
+        c.save(); c.clip(p); fell(c, ax - 10, ay - 30, 100, 18, '#2c6f78'); c.strokeStyle = 'rgba(210,240,236,.6)'; c.lineWidth = 2;
+        for (let k = 0; k < 5; k++) { const y = ay - 20 + k * 10, x = ax - 50 + R() * 40; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 18, y - 4, x + 36, y); c.stroke(); } c.restore();
+        c.strokeStyle = OUT; c.lineWidth = 2; c.stroke(p);
+        for (const [dx, dy] of [[-80, -8], [-70, 14], [78, -4], [64, 22], [10, 40]]) for (let i = 0; i < 5; i++) { const x = ax + dx + i * 3 - 6; c.beginPath(); c.moveTo(x, ay + dy); c.quadraticCurveTo(x + 2, ay + dy - 12, x + (i - 2) * 2, ay + dy - 20); sk(c, i % 2 ? '#5d8a3a' : '#3f6a2a', 1.8); }
+        for (const [dx, dy] of [[-30, 6], [24, -10]]) { c.beginPath(); c.moveTo(ax + dx, ay + dy); c.arc(ax + dx, ay + dy, 7, .3, TAU - .3); c.closePath(); c.fillStyle = '#5a9a5a'; c.fill(); sk(c, '#1c3a22', 1.1); }
+      });
+      X.pillar = sprite(80, 140, 40, 130, (c, ax, ay) => {
+        fell(c, ax + 16, ay, 34, 8, SHADOW);
+        frect(c, ax - 26, ay - 14, 52, 14, '#c9a26a'); srect(c, ax - 26, ay - 14, 52, 14, OUT, 1.5);
+        const p = pathFrom([[ax - 16, ay - 14], [ax - 15, ay - 96], [ax - 8, ay - 104], [ax - 2, ay - 98], [ax + 6, ay - 112], [ax + 15, ay - 100], [ax + 16, ay - 14]]);
+        celFill(c, p, '#d9b47e', '#efd5a4', '#a9804e', { ld: 4, dd: 6 }); c.strokeStyle = OUT; c.lineWidth = 1.8; c.stroke(p);
+        for (let y = ay - 30; y > ay - 92; y -= 18) line(c, ax - 15, y, ax + 15, y + 1, 'rgba(110,64,28,.5)', 1.2);
+        c.save(); c.clip(p); for (let h = -20; h < 30; h += 4) line(c, ax + 6 + h * .2, ay - 100, ax + 16, ay - 100 + h * 3, 'rgba(90,50,20,.3)', 1); c.restore();
+        txt(c, '砂', ax - 1, ay - 60, 15, '#6b3a1a');
+        const chunk = pathFrom([[ax + 22, ay - 2], [ax + 26, ay - 14], [ax + 40, ay - 16], [ax + 44, ay - 4]]); celFill(c, chunk, '#d9b47e', '#efd5a4', '#a9804e', { ld: 2, dd: 3 }); c.strokeStyle = OUT; c.lineWidth = 1.4; c.stroke(chunk);
+      });
+      X.tent = [0, 1].map(v => sprite(150, 120, 75, 104, (c, ax, ay) => {
+        const col = v ? '#b8432e' : '#2f6f8f', T = toneW(col);
+        fell(c, ax + 14, ay, 66, 10, SHADOW);
+        const rug = pathFrom([[ax - 52, ay - 26], [ax + 52, ay - 26], [ax + 58, ay - 2], [ax - 58, ay - 2]]); c.fillStyle = v ? '#d9822b' : '#7b3f6b'; c.fill(rug);
+        c.save(); c.clip(rug); for (let x = ax - 60; x < ax + 60; x += 12) frect(c, x, ay - 26, 5, 26, 'rgba(255,240,200,.35)'); c.restore(); c.strokeStyle = OUT; c.lineWidth = 1.3; c.stroke(rug);
+        for (const dx of [-54, 54]) { frect(c, ax + dx - 2.5, ay - 82, 5, 80, WOOD.base); srect(c, ax + dx - 2.5, ay - 82, 5, 80, OUT, 1); }
+        const cloth = pathFrom([[ax - 64, ay - 78], [ax, ay - 96], [ax + 64, ay - 78], [ax + 56, ay - 62], [ax + 34, ay - 70], [ax + 12, ay - 60], [ax - 12, ay - 70], [ax - 34, ay - 60], [ax - 56, ay - 70]]);
+        celFill(c, cloth, T.base, T.light, T.dark, { ld: 5, dd: 6 }); c.strokeStyle = OUT; c.lineWidth = 1.8; c.stroke(cloth);
+        for (const dx of [-34, 0, 34]) line(c, ax + dx, ay - 92 + Math.abs(dx) * .5, ax + dx, ay - 66, 'rgba(40,20,10,.4)', 1.2);
+        pot(c, ax - 30, ay - 10, 1); pot(c, ax + 26, ay - 8, .9, '#c98a4c');
+      }));
+      const deco = [];
+      const addDeco = (s, x, y) => deco.push({ img: s.cv, x: Math.round(x - s.ax), y: Math.round(y - s.ay), w: s.cv.width, h: s.cv.height, by: -1e6 + y, fi: -1 });
+      // flagstone paths: from each house door down (or sideways) to a street / avenue
+      const onWay = (x, y) => STREETS.some(s => inRect(x, y, s, 0)) || inRect(x, y, AVENUE, 0) || inPlaza(x, y, 0);
+      for (const [cx, cy, , ox, oy] of HOUSES) {
+        const hx = cx * BLOCK + ox, hy = cy * BLOCK + oy, sx = hx + FW / 2, sy = hy + FH + 18;
+        const walk = (dx, dy) => { const pts = []; for (let d = 0; d < 520; d += 28) { const x = sx + dx * d, y = sy + dy * d; if (onWay(x, y)) return pts; if (d > 0 && foots.some(f => inRect(x, y, f, 8))) return null; pts.push([x, y]); } return null; };
+        const pts = walk(0, 1) || walk(1, 0) || walk(-1, 0);
+        if (pts) pts.forEach(([x, y], k) => addDeco(X.flag[(k + cx) % 3], x + (k % 2 ? 6 : -6), y));
+      }
+      // ripples, oases, ruins and tents in the open sand
+      const R = rng(9393);
+      const flatBlocked = (x, y, m) => x < 450 || x > 4750 || y < 470 || y > 4760 || inPlaza(x, y, m + 10) || inRect(x, y, AVENUE, m) || inRect(x, y, APRON, m) || STREETS.some(q => inRect(x, y, q, m)) || foots.some(q => inRect(x, y, q, m + 10)) || deco.some(d => Math.abs(d.x + d.w / 2 - x) < d.w * .5 + m && Math.abs(d.y + d.h / 2 - y) < d.h * .5);
+      for (let cy = 1; cy < NC - 1; cy++) for (let cx = 1; cx < NC - 1; cx++) {
+        for (let t = 0; t < 14; t++) {
+          const x = cx * BLOCK + 70 + R() * 380, y = cy * BLOCK + 80 + R() * 380, r = R();
+          if (r < .38) { if (!flatBlocked(x, y, 20) && !flatBlocked(x - 100, y, 0) && !flatBlocked(x + 100, y, 0)) addDeco(X.ripple[Math.floor(R() * 3)], x, y); }
+          else if (r < .46) { if (!blocked(x, y, 80) && !flatBlocked(x - 110, y, 10) && !flatBlocked(x + 110, y, 10)) { addDeco(X.oasis, x, y); taken.push([x, y, 120]); place(PR.palms[Math.floor(R() * 3)], x + 96, y - 24, 30); } }
+          else if (r < .54) { if (!blocked(x, y, 40)) place(X.pillar, x, y, 40); }
+          else if (r < .6) { if (!blocked(x, y, 70)) place(X.tent[Math.floor(R() * 2)], x, y, 70); }
+        }
+      }
+      for (const d of deco) objs.push(d);
+    }
     objs.sort((p, q) => p.by - q.by || p.x - q.x);
     ready = true;
   }

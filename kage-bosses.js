@@ -750,11 +750,23 @@
   function waveG(ctx, fx, time) {
     const f = waveFront(fx), fade = 1 - win(fx.age, fx.dur - 1.0, fx.dur);
     ctx.save(); ctx.translate(fx.x, fx.y); ctx.rotate(fx.a);
-    ctx.fillStyle = `rgba(206,166,98,${.42 * fade})`; ctx.fillRect(0, -fx.w, f, fx.w * 2);
-    ctx.fillStyle = `rgba(236,206,146,${.35 * fade})`; ctx.fillRect(0, -fx.w * .7, f, fx.w * 1.4);
-    ctx.strokeStyle = `rgba(130,92,44,${.45 * fade})`; ctx.lineWidth = 3; ctx.beginPath();
-    for (let d = 40; d < f; d += 46) { const o = Math.sin(d * .05 + fx.seed) * 10; ctx.moveTo(d + o, -fx.w * .9); ctx.quadraticCurveTo(d + o + 14, 0, d + o, fx.w * .9); }
+    // wet-sand furrow: ragged edges, toned trough, inked banks and drag ripples
+    const K = Kit(), edge = (sd, k) => { for (let d = 0; d <= f; d += 24) ctx.lineTo(d, sd * (fx.w * k + Math.sin(d * .045 + fx.seed + sd) * 10 + Math.sin(d * .13 + sd * 3) * 4)); };
+    const trough = (k) => { ctx.beginPath(); edge(-1, k); for (let d = Math.floor(f / 24) * 24; d >= 0; d -= 24) ctx.lineTo(d, fx.w * k + Math.sin(d * .045 + fx.seed + 1) * 10 + Math.sin(d * .13 + 3) * 4); ctx.closePath(); };
+    ctx.globalAlpha = fade;
+    trough(1); ctx.fillStyle = 'rgba(214,176,108,.55)'; ctx.fill();
+    trough(.72); ctx.fillStyle = 'rgba(150,108,56,.5)'; ctx.fill();
+    K.tone(ctx, () => trough(.72), { size: 4, alpha: .45, color: 'rgba(70,44,16,.9)' });
+    trough(.3); ctx.fillStyle = 'rgba(120,84,40,.35)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(70,44,16,.8)'; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath(); edge(-1, .72); ctx.stroke(); ctx.beginPath(); edge(1, .72); ctx.stroke();
+    ctx.strokeStyle = 'rgba(250,232,190,.7)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); edge(-1, 1); ctx.stroke(); ctx.beginPath(); edge(1, 1); ctx.stroke();
+    // chevron drag ripples pointing the way the wave went
+    ctx.strokeStyle = 'rgba(84,54,22,.6)'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let d = 50; d < f - 20; d += 52) { const o = Math.sin(d * .05 + fx.seed) * 8; ctx.moveTo(d + o - 18, -fx.w * .62); ctx.quadraticCurveTo(d + o + 8, 0, d + o - 18, fx.w * .62); }
     ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
   // A wall of sand standing on a ground line: pts = [gx, gy, height] * n.
@@ -1003,7 +1015,25 @@
   function dragonG(ctx, fx, time) {
     const hd = Math.min(fx.len, fx.age * fx.speed), fade = 1 - win(fx.age, fx.dur - .6, fx.dur);
     ctx.save(); ctx.translate(fx.x, fx.y); ctx.rotate(fx.a);
-    ctx.fillStyle = `rgba(40,120,200,${.22 * fade})`; ctx.fillRect(0, -70, hd, 140);
+    // soaked lane: a wavy water ribbon with toned depth, inked banks and foam crests
+    const K = Kit(), bank = (sd, k) => { for (let d = 0; d <= hd; d += 20) ctx.lineTo(d, sd * (70 * k + Math.sin(d * .03 + time * 3 * sd + fx.seed) * 9)); };
+    const rib = k => { ctx.beginPath(); bank(-1, k); for (let d = Math.floor(hd / 20) * 20; d >= 0; d -= 20) ctx.lineTo(d, 70 * k + Math.sin(d * .03 + time * 3 + fx.seed) * 9); ctx.closePath(); };
+    ctx.globalAlpha = fade;
+    rib(1); ctx.fillStyle = 'rgba(40,110,190,.32)'; ctx.fill();
+    rib(.6); ctx.fillStyle = 'rgba(20,70,150,.3)'; ctx.fill();
+    K.tone(ctx, () => rib(.6), { size: 4, alpha: .4, color: 'rgba(8,30,80,.9)' });
+    ctx.strokeStyle = 'rgba(8,28,60,.75)'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round';
+    ctx.beginPath(); bank(-1, 1); ctx.stroke(); ctx.beginPath(); bank(1, 1); ctx.stroke();
+    // flow lines and foam
+    ctx.strokeStyle = 'rgba(235,248,255,.85)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const y = (hash(i * 3.3 + fx.seed) - .5) * 100, d0 = ((hash(i) + time * .5) % 1) * hd, l = 40 + hash(i * 7) * 50; if (d0 + l > hd) continue; ctx.moveTo(d0, y); ctx.quadraticCurveTo(d0 + l / 2, y - 5, d0 + l, y); }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(245,252,255,.9)'; ctx.strokeStyle = 'rgba(8,28,60,.6)'; ctx.lineWidth = 1.2;
+    for (let d = 16; d < hd; d += 34) for (const sd of [-1, 1]) {
+      const y = sd * (70 + Math.sin(d * .03 + time * 3 * sd + fx.seed) * 9), r = 4 + hash(d * .1 + sd) * 4;
+      ctx.beginPath(); ctx.arc(d, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
     if (fx.age < fx.len / fx.speed + .1) {
       dragonPos(fx, hd, DP);

@@ -1170,6 +1170,21 @@
     }
     const t = f.age - f.w;
     scorch(ctx, f.x, f.y, f.r * .55, 1 - win(t, .9, 1.7));
+    // pressed-flat crater: toned bowl, inked terraced rims and radial gouges
+    {
+      const ca = (1 - win(t, 1.1, 1.8)) * Math.min(1, t / .12), R = f.r * .62 * easeOut(Math.min(1, t / .25));
+      if (ca > .01 && R > 4) {
+        ctx.save(); ctx.globalAlpha = ca;
+        ctx.fillStyle = 'rgba(60,48,40,.45)'; ctx.beginPath(); ctx.ellipse(f.x, f.y, R, R * .55, 0, 0, TAU); ctx.fill();
+        k.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(f.x, f.y + R * .06, R * .8, R * .42, 0, 0, TAU); }, { size: 5, alpha: .45, color: 'rgba(20,12,24,.95)' });
+        ctx.strokeStyle = 'rgba(24,14,30,.85)'; ctx.lineWidth = 3;
+        for (const q of [1, .72, .45]) { ctx.beginPath(); ctx.ellipse(f.x, f.y, R * q, R * .55 * q, 0, Math.PI * (q === 1 ? 0 : 1.08), Math.PI * (q === 1 ? 2 : 1.92)); ctx.stroke(); ctx.lineWidth = 2; }
+        ctx.strokeStyle = 'rgba(24,14,30,.7)'; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i < 16; i++) { const an = i * TAU / 16 + hash(i * 2.3 + f.seed) * .3, d0 = R * .25, d1 = R * (.9 + hash(i * 5.1) * .5); ctx.moveTo(f.x + Math.cos(an) * d0, f.y + Math.sin(an) * d0 * .55); ctx.lineTo(f.x + Math.cos(an + .06) * (d0 + d1) / 2, f.y + Math.sin(an + .06) * (d0 + d1) / 2 * .55); ctx.lineTo(f.x + Math.cos(an) * d1, f.y + Math.sin(an) * d1 * .55); }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (t < .9) k.fx.shockRing(ctx, f.x, f.y, f.r * 1.15, t / .9, 1 - t / .9, '200,160,255');
     if (t > .08 && t < 1) k.fx.shockRing(ctx, f.x, f.y, f.r * .85, (t - .08) / .92, (1 - t) * .8, '255,255,255');
     const e = easeOut(t / 1.1);
@@ -1191,6 +1206,14 @@
       ctx.beginPath(); ctx.ellipse(f.x, f.y - R * .42, R * .85, R * .2, 0, 0, TAU); ctx.stroke();
     }
     ctx.globalCompositeOperation = 'source-over';
+    // impact frame: focus lines rushing outward and an inked pressure burst on the caster
+    if (t < .22) {
+      const q = t / .22;
+      ctx.save(); ctx.globalAlpha = 1 - q;
+      k.speedLines(ctx, f.x, f.y - 40, f.r * (.35 + q * .5), f.r * 1.6, 48, f.seed, { color: 'rgba(30,14,44,.85)', w: .018 });
+      k.burst(ctx, f.x, f.y - 40, 60 + q * 120, f.seed, { spikes: 16, fill: 'rgba(255,248,255,.85)', ink: 'rgba(40,16,60,.95)', lw: 3 });
+      ctx.restore();
+    }
     if (t < 1.4) {
       k.fx.debris(ctx, f.x, f.y, f.r * 1.2, t / 1.4, f.seed, '#3b3040', 18);
       const fl = easeOut(t * 1.3);

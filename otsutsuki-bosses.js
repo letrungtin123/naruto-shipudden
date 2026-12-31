@@ -521,15 +521,23 @@
   // Ash bones: three curved spikes from one root, ivory with a violet-grey shade.
   const BW = 110, BH = 160;
   function boneSprite(v) {
-    return Kit().sprite('ot:bone' + v, BW, BH, g => {
+    return Kit().sprite('ot:bone2_' + v, BW, BH, g => {
       g.lineJoin = 'round';
+      const K = Kit();
       const spike = (bx, h, lean, w) => {
+        const out = () => { g.beginPath(); g.moveTo(bx - w, 156); g.quadraticCurveTo(bx - w * .6 + lean * .4, 156 - h * .55, bx + lean, 156 - h); g.quadraticCurveTo(bx + w * .6 + lean * .5, 156 - h * .5, bx + w, 156); g.closePath(); };
         g.beginPath(); g.moveTo(bx - w, 156);
         g.quadraticCurveTo(bx - w * .6 + lean * .4, 156 - h * .55, bx + lean, 156 - h);
         g.quadraticCurveTo(bx + w * .6 + lean * .5, 156 - h * .5, bx + w, 156); g.closePath();
         g.fillStyle = '#efe9f4'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#5a4a6e'; g.stroke();
         g.beginPath(); g.moveTo(bx + w * .2, 154); g.quadraticCurveTo(bx + w * .5 + lean * .45, 156 - h * .5, bx + lean, 156 - h + 6); g.lineTo(bx + w * .8, 154); g.closePath();
         g.fillStyle = 'rgba(160,140,190,.6)'; g.fill();
+        // screentone on the shaded flank, growth rings and a bold ink contour
+        K.tone(g, () => { g.beginPath(); g.moveTo(bx + w * .25, 154); g.quadraticCurveTo(bx + w * .5 + lean * .45, 156 - h * .5, bx + lean, 156 - h + 8); g.lineTo(bx + w * .9, 154); g.closePath(); }, { size: 3, alpha: .5, color: 'rgba(50,36,70,.95)' });
+        g.strokeStyle = 'rgba(70,56,92,.7)'; g.lineWidth = 1.3;
+        for (let i = 1; i <= 3; i++) { const u = i / 4.2, yy = 156 - h * u, ww = w * (1 - u * .8); g.beginPath(); g.moveTo(bx - ww + lean * u * .5, yy + 2); g.quadraticCurveTo(bx + lean * u * .7, yy - 3, bx + ww + lean * u * .5, yy + 2); g.stroke(); }
+        K.inkOutline(g, out, 3.4, { color: '#2a2036' });
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(bx - w * .5, 150); g.quadraticCurveTo(bx - w * .3 + lean * .4, 156 - h * .5, bx + lean - 1, 156 - h + 10); g.quadraticCurveTo(bx - w * .2 + lean * .3, 156 - h * .45, bx - w * .25, 150); g.closePath(); g.fill();
       };
       const s = v * 3.1 + 1;
       spike(30 + hash(s) * 8, 70 + hash(s + 1) * 30, -18, 10);
@@ -1227,6 +1235,7 @@
       ctx.drawImage(boneSprite(it.v), -BW / 2 * s, -BH * s * g, BW * s, BH * s * g);
       ctx.restore();
       if (t < .5) K.stamp(ctx, ash, it.x, it.y - 6 - t * 30, 14 + t * 30, (1 - t / .5) * .55, .7);
+      if (t < .1) K.burst(ctx, it.x, it.y - 4, 22 + t * 160, it.x * .1 + it.y, { spikes: 10, fill: 'rgba(250,246,255,.9)', ink: 'rgba(42,32,54,.9)', lw: 2 });
     }
     if (end > 0) {
       const smoke = K.puff('smoke');
@@ -1247,6 +1256,17 @@
       ctx.beginPath(); ctx.ellipse(x, cy, rx * (1 - i * .16), ry * (1 - i * .16), 0, a0, a0 + 2.2); ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(150,100,230,.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, TAU); ctx.stroke();
+    // torn-space rim: jagged ink shards around the hole, inner screentone depth
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(x - rx * .15, cy, rx * .7, ry * .8, 0, 0, TAU); }, { size: 3, alpha: .5, color: 'rgba(120,80,200,.9)' });
+    ctx.beginPath();
+    for (let i = 0; i <= 28; i++) {
+      const a = i / 28 * TAU, j = i % 2 ? 1.18 + .12 * Math.sin(seed * 9 + i * 2.3 + time * 3) : 1.02;
+      ctx.lineTo(x + Math.cos(a) * rx * j, cy + Math.sin(a) * ry * j);
+    }
+    ctx.closePath(); ctx.strokeStyle = 'rgba(16,6,30,.95)'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.globalAlpha = .7 * open;
+    K.speedLines(ctx, x, cy, ry * 1.25, ry * 1.9, 18, seed * 7, { color: 'rgba(30,14,56,.8)', w: .03 });
+    ctx.globalAlpha = 1;
   }
   function portalO(ctx, fx, time) {
     const open = 1 - win(fx.age, fx.dur - .35, fx.dur);

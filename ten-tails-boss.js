@@ -785,6 +785,7 @@
       const q = u / 1.1, R = RAPID_R;
       ctx.globalCompositeOperation = 'lighter';
       if (u < .18) K.glow(ctx, s.x, s.y - 30, R * 1.6, '235,215,255', 1 - u / .18, true);
+      if (u < .2) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - u / .2; K.speedLines(ctx, s.x, s.y - 30, R * .8, R * 2.2, 36, s.x * .01 + s.y, { color: 'rgba(24,8,44,.85)', w: .02 }); K.burst(ctx, s.x, s.y - 30, R * (.5 + u * 2), s.x * .03, { spikes: 16, fill: 'rgba(250,244,255,.95)', ink: 'rgba(34,10,60,.95)', lw: 3 }); ctx.restore(); }
       K.glow(ctx, s.x, s.y - 30, R * 1.3, '150,70,255', .5 * (1 - q));
       ctx.globalCompositeOperation = 'source-over';
       if (u < .45) {
@@ -983,6 +984,7 @@
         continue;
       }
       if (u < 1.6) K.fx.fireBlast(ctx, r.x, r.y, r.r, Math.min(1, u / 1.3), 1 - win(u, 1.0, 1.6), time, r.seed);
+      if (u < .2) { ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1 - u / .2; K.speedLines(ctx, r.x, r.y - 20, r.r * .7, r.r * 2, 32, r.seed, { color: 'rgba(36,14,6,.85)', w: .02 }); K.burst(ctx, r.x, r.y - 20, r.r * (.5 + u * 2), r.seed, { spikes: 16, fill: 'rgba(255,250,236,.95)', ink: 'rgba(40,12,4,.95)', lw: 3 }); ctx.restore(); }
       if (u < .8) K.fx.shockRing(ctx, r.x, r.y, r.r * 1.5, u / .8, 1 - u / .8, '255,170,90');
       if (u < 1.2) for (let j = 0; j < 5; j++) {
         const q = clamp01(u / 1.1 - hash(j) * .1), a = hash(j * 3.7 + r.seed) * TAU, d = r.r * (.2 + q * .7);

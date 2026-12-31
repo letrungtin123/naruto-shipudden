@@ -790,6 +790,16 @@
       ctx.beginPath(); ctx.ellipse(x, y + 4, r * .7, r * .38, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#9c8466';
       ctx.beginPath(); ctx.ellipse(x, y - r * .36, r * .55, r * .1, 0, Math.PI, TAU); ctx.fill();
+      // manga crater: toned bowl, inked rims, rubble lumps on the lip
+      K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(x - r * .12, y + 2, r * .62, r * .32, 0, 0, TAU); }, { size: 5, alpha: .5, color: 'rgba(10,6,4,.95)' });
+      K.inkOutline(ctx, () => { ctx.beginPath(); ctx.ellipse(x, y, r * .86, r * .5, 0, 0, TAU); }, 3.5, { color: 'rgba(30,18,10,.9)' });
+      ctx.strokeStyle = 'rgba(30,18,10,.8)'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(x, y + 4, r * .7, r * .38, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+      for (let i = 0; i < 14; i++) {
+        const a = i * TAU / 14 + hash(i * 2.9 + fx.seed) * .3, rx = x + Math.cos(a) * r * .84, ry = y + Math.sin(a) * r * .49, rs = r * (.04 + hash(i * 7.1 + fx.seed) * .04);
+        ctx.fillStyle = '#7d6852'; ctx.beginPath(); ctx.moveTo(rx - rs, ry + rs * .4); ctx.lineTo(rx - rs * .5, ry - rs * .8); ctx.lineTo(rx + rs * .6, ry - rs * .6); ctx.lineTo(rx + rs, ry + rs * .4); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(30,18,10,.9)'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
       const hot = 1 - win(t, .3, 3);
       ctx.strokeStyle = `rgba(255,${110 + 80 * hot | 0},40,${hot})`; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
       for (let i = 0; i < 9; i++) {
@@ -851,6 +861,11 @@
         const ox = (i - 3) * R * .27, h = R * (1.25 + hash(i) * .5 - Math.abs(i - 3) * .12) * (.9 + .1 * Math.sin(time * 14 + i));
         ctx.drawImage(K.flame((i + Math.floor(time * 12)) % 6), ox - h * .25, -h * (114 / 128) + R * (.75 - Math.abs(i - 3) * .12), h * .5, h);
       }
+      // inked speed streaks streaming back along the trail
+      for (let i = 0; i < 9; i++) {
+        const ox = (i - 4) * R * .26 + (hash(i * 3.1) - .5) * R * .2, l0 = R * (1.1 + hash(i * 5.5) * .6), l1 = l0 + R * (1.6 + hash(i * 2.7) * 1.8);
+        K.inkStroke(ctx, [[ox, -l0], [ox * 1.1, -(l0 + l1) / 2], [ox * 1.2, -l1]], R * .07, { color: 'rgba(36,14,6,.8)', taper0: .3, taper1: .02, swell: .6 });
+      }
       ctx.setTransform(m);
       ctx.drawImage(rockSprite(), mx - R, my - R, R * 2, R * 2);
       // red-hot leading face: a solid molten crescent (reads on any ground), then the additive heat
@@ -871,6 +886,14 @@
       if (t < .4) K.glow(ctx, fx.x, fx.y - r * .3, r * (1.6 + t * 3), '255,200,140', 1 - t / .4, true);
       ctx.globalCompositeOperation = 'source-over';
       if (t < 1.4) K.fx.fireBlast(ctx, fx.x, fx.y, r * .95, t / 1.4, 1, time, fx.seed);
+      // impact frame: a spiky white burst with an ink rim and radial focus lines
+      if (t < .22) {
+        const q = t / .22;
+        ctx.globalAlpha = 1 - q;
+        K.speedLines(ctx, fx.x, fx.y - r * .2, r * (.7 + q * .3), r * 2.4, 40, fx.seed, { color: 'rgba(30,10,4,.85)', w: .02 });
+        K.burst(ctx, fx.x, fx.y - r * .25, r * (.55 + q * .5), fx.seed, { spikes: 18, fill: 'rgba(255,250,236,.95)', ink: 'rgba(40,12,4,.95)', lw: 4 });
+        ctx.globalAlpha = 1;
+      }
       if (t < .9) {
         K.fx.shockRing(ctx, fx.x, fx.y, r * 1.6, t / .9, 1 - t / .9, '255,170,90');
         if (t > .1) K.fx.shockRing(ctx, fx.x, fx.y, r * 2.1, (t - .1) / .8, (1 - t / .9) * .7, '255,230,200');

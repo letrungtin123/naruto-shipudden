@@ -501,12 +501,14 @@
   // Giant flytrap head on its stem: frame 0 wide open … 6 snapped shut. Hinge at (100,116), stem foot at (100,214).
   const JAW_W = 200, JAW_H = 220;
   function jawSpr(f) {
-    return Kit().sprite('zt:jaw' + f, JAW_W, JAW_H, g => {
+    return Kit().sprite('zt:jaw2_' + f, JAW_W, JAW_H, g => {
+      const K = Kit();
       const open = 1 - f / 6, ang = 1.02 * Math.pow(open, .85), O = '#13200d';
       // stem with two leaves at its foot
       g.fillStyle = O; tube(g, 100, 216, 96, 166, 100, 118, 0, 1, 14, 10); g.fill();
       g.fillStyle = '#2f6e2a'; tube(g, 100, 214, 96, 166, 100, 118, 0, 1, 11, 7.4); g.fill();
       g.fillStyle = '#5ba548'; tube(g, 97, 212, 93, 166, 97, 120, 0, 1, 2.4, 1.6); g.fill();
+      K.hatch(g, () => tube(g, 103, 214, 99, 166, 103, 118, 0, 1, 7, 4), { gap: 4, w: 1, x: 0, y: 0, r: .5 });
       leaf(g, 100, 206, -2.7, 46, '#3f8a35', O); leaf(g, 100, 206, -.45, 42, '#4f9c40', O);
       const lobe = side => {
         g.save(); g.translate(100, 118); g.scale(side, 1); g.rotate(-ang);
@@ -530,11 +532,14 @@
           g.globalAlpha = 1;
         }
         // outer face: shadowed back, lit ridge, veins
-        g.fillStyle = 'rgba(14,40,12,.42)'; g.beginPath(); g.ellipse(-46, -40, 22, 70, .1, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(14,40,12,.3)'; g.beginPath(); g.ellipse(-46, -40, 22, 70, .1, 0, TAU); g.fill();
+        K.tone(g, () => { g.beginPath(); g.ellipse(-42, -44, 20, 66, .1, 0, TAU); }, { size: 3.5, alpha: .5, color: 'rgba(10,30,8,.95)' });
+        K.hatch(g, () => { g.beginPath(); g.ellipse(-50, -30, 10, 50, .1, 0, TAU); }, { gap: 3.5, w: 1, r: .7 });
         g.fillStyle = 'rgba(200,250,150,.35)'; g.beginPath(); g.ellipse(-30, -66, 7, 22, .45, 0, TAU); g.fill();
         g.strokeStyle = 'rgba(16,44,14,.5)'; g.lineWidth = 1.3;
         for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-2, -6); g.quadraticCurveTo(-36 + i * 3, -20 - i * 14, -40 + i * 7, -36 - i * 13); g.stroke(); }
         g.restore();
+        K.inkOutline(g, body, 3.4, { color: O });
         g.restore();
       };
       lobe(1); lobe(-1);
@@ -564,6 +569,7 @@
     if (c >= 0 && c < .25) {
       // the chomp: sap and splinters spraying from the seam, a shock ring on the ground
       const K = Kit(), e = easeOut(c / .25), cy = j.y - h * .62;
+      if (c < .1) K.burst(ctx, j.x, cy, (50 + 40 * e) * s, j.seed, { spikes: 14, fill: 'rgba(240,255,210,.9)', ink: 'rgba(19,32,13,.95)', lw: 2.4 });
       ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, j.x, cy, 70 * s * (.5 + e), '190,255,140', .6 * (1 - e)); ctx.globalCompositeOperation = 'source-over';
       ctx.strokeStyle = `rgba(20,36,12,${.5 * (1 - e)})`; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(j.x, j.y, 40 + 90 * s * e, (40 + 90 * s * e) * .5, 0, 0, TAU); ctx.stroke();
       ctx.strokeStyle = `rgba(230,255,200,${.85 * (1 - e)})`; ctx.lineWidth = 2.4; ctx.stroke();
@@ -600,15 +606,23 @@
   }
   // Spore pod: a white bulb in green sepals (latches on and sprouts).
   function podSpr() {
-    return Kit().sprite('zt:pod', 48, 56, g => {
-      const O = '#1c2416';
+    return Kit().sprite('zt:pod2', 48, 56, g => {
+      const K = Kit(), O = '#1c2416';
       g.lineJoin = 'round';
-      g.fillStyle = '#f2f2ea'; g.strokeStyle = O; g.lineWidth = 2.4;
-      g.beginPath(); g.ellipse(24, 24, 13, 17, 0, 0, TAU); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(160,170,150,.6)'; g.beginPath(); g.ellipse(29, 28, 7, 12, .1, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(19, 16, 4, 6, -.3, 0, TAU); g.fill();
-      g.fillStyle = '#16120e'; g.beginPath(); g.ellipse(21, 22, 2.2, 3, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(28, 22, 1.8, 2.8, 0, 0, TAU); g.fill();
       for (const a of [-.9, -.3, .3, .9]) leaf(g, 24, 42, Math.PI / 2 * 3 + a * 1.4 + Math.PI, 14, '#4f9c40', O);
+      // ribbed bulb: pointed crown, segmented like a seed case
+      const bulb = () => { g.beginPath(); g.moveTo(24, 4); g.bezierCurveTo(34, 8, 39, 24, 36, 32); g.bezierCurveTo(33, 42, 15, 42, 12, 32); g.bezierCurveTo(9, 24, 14, 8, 24, 4); g.closePath(); };
+      bulb(); g.fillStyle = '#f4f4ec'; g.fill();
+      K.tone(g, () => { g.beginPath(); g.ellipse(31, 28, 7, 13, .1, 0, TAU); }, { size: 2.5, alpha: .55, color: 'rgba(40,50,34,.95)' });
+      g.save(); bulb(); g.clip();
+      g.strokeStyle = 'rgba(28,36,22,.7)'; g.lineWidth = 1.2;
+      for (const x of [-7, 0, 7]) { g.beginPath(); g.moveTo(24, 5); g.quadraticCurveTo(24 + x * 1.5, 22, 24 + x, 40); g.stroke(); }
+      g.restore();
+      K.inkOutline(g, bulb, 2.6, { color: O });
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.ellipse(19, 15, 3, 6, -.3, 0, TAU); g.fill();
+      // the little face: two dark dot eyes
+      g.fillStyle = '#16120e'; g.beginPath(); g.ellipse(20.5, 24, 2, 3, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(27.5, 24, 1.8, 2.8, 0, 0, TAU); g.fill();
+      g.strokeStyle = O; g.lineWidth = 1.6; g.beginPath(); g.moveTo(24, 4); g.lineTo(24, 0); g.stroke();
     });
   }
 

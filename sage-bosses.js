@@ -694,24 +694,28 @@
     });
   }
   // Open chakra palm, fingers up (Hamura's Air Palm white-blue, Ashura's giant hands gold).
+  // Chakra hand (open palm, fingers up, wrist at the bottom centre): a jointed Kit hand inked in the chakra
+  // colour over a bright rim, then made uniformly translucent.
+  function chakraHand(g, x, y, s, ang, pose, gold, flip) {
+    const K = Kit();
+    const fill = gold ? '#ffc65a' : '#d4e8ff', rim = gold ? '#fff2c4' : '#ffffff', ink = gold ? '#8a3c00' : '#1c3a8a';
+    const lite = gold ? 'rgba(255,252,230,.85)' : 'rgba(255,255,255,.85)', shade = gold ? 'rgba(200,100,10,.35)' : 'rgba(60,100,200,.3)';
+    K.hand(g, x, y, s, ang, { pose, fill: rim, ink: rim, lite: rim, shade: 'rgba(0,0,0,0)', lw: 14, flip, nail: rim });
+    K.hand(g, x, y, s, ang, { pose, fill, ink, lite, shade, lw: 3.6, flip, nail: 'rgba(255,255,255,.7)' });
+  }
   function palmSpr(gold) {
-    return Kit().sprite('sg:palm' + (gold ? 'g' : ''), 200, 240, g => {
+    return Kit().sprite('sg:palmM' + (gold ? 'g' : ''), 200, 240, g => {
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const hand = () => {
-        g.beginPath();
-        g.moveTo(52, 230); g.lineTo(46, 130); g.lineTo(18, 92); g.quadraticCurveTo(14, 80, 26, 80); g.lineTo(56, 110);
-        g.lineTo(58, 30); g.quadraticCurveTo(66, 18, 74, 30); g.lineTo(80, 100);
-        g.lineTo(92, 14); g.quadraticCurveTo(102, 4, 110, 16); g.lineTo(112, 100);
-        g.lineTo(126, 24); g.quadraticCurveTo(136, 14, 142, 28); g.lineTo(138, 108);
-        g.lineTo(156, 50); g.quadraticCurveTo(166, 42, 170, 56); g.lineTo(158, 140); g.lineTo(150, 230); g.closePath();
-      };
-      const fill = gold ? 'rgba(255,196,90,.62)' : 'rgba(215,235,255,.55)', edge = gold ? 'rgba(255,246,210,.98)' : 'rgba(255,255,255,.96)';
-      const ink = gold ? 'rgba(110,50,0,.65)' : 'rgba(20,40,110,.6)', mid = gold ? 'rgba(200,110,20,.75)' : 'rgba(120,160,230,.8)';
-      hand(); g.strokeStyle = ink; g.lineWidth = 12; g.stroke();
-      hand(); g.fillStyle = fill; g.fill(); g.lineWidth = 6; g.strokeStyle = edge; g.stroke();
-      g.lineWidth = 2.4; g.strokeStyle = mid;
-      g.beginPath(); g.moveTo(66, 150); g.quadraticCurveTo(100, 132, 140, 150); g.moveTo(70, 180); g.quadraticCurveTo(100, 166, 136, 176);
-      g.moveTo(66, 112); g.lineTo(66, 60); g.moveTo(100, 108); g.lineTo(100, 44); g.moveTo(130, 112); g.lineTo(132, 56); g.stroke();
+      const col = gold ? '255,196,90' : '215,235,255', ink = gold ? '#8a3c00' : '#1c3a8a';
+      // forearm stub rising from the bottom edge
+      g.beginPath(); g.moveTo(64, 240); g.lineTo(70, 196); g.lineTo(132, 196); g.lineTo(138, 240); g.closePath();
+      g.fillStyle = `rgb(${col})`; g.fill(); g.strokeStyle = gold ? '#fff2c4' : '#fff'; g.lineWidth = 10; g.stroke(); g.strokeStyle = ink; g.lineWidth = 3.4; g.stroke();
+      chakraHand(g, 100, 206, 112, -Math.PI / 2, 'open', gold, false);
+      // palm lines and a glowing seal in the centre
+      g.strokeStyle = gold ? 'rgba(160,70,0,.6)' : 'rgba(40,80,170,.6)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(72, 158); g.quadraticCurveTo(100, 146, 128, 152); g.moveTo(76, 176); g.quadraticCurveTo(98, 168, 124, 178); g.stroke();
+      // uniform translucency for the whole hand
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.82)'; g.fillRect(0, 0, 200, 240); g.globalCompositeOperation = 'source-over';
     });
   }
   // Eight Trigrams field: double rim with 64 ticks, the eight trigrams and a yin-yang heart.
@@ -764,17 +768,13 @@
     return Kit().swirl('sg:kaiten', ['rgba(235,246,255,.95)', 'rgba(150,200,255,.85)', 'rgba(255,255,255,.9)'], 14, .9, .25, 192, 4.2);
   }
   function fistSpr() {
-    return Kit().sprite('sg:fist', 120, 120, g => {
-      g.lineJoin = 'round';
-      const body = () => { g.beginPath(); g.moveTo(18, 62); g.quadraticCurveTo(16, 22, 60, 18); g.quadraticCurveTo(104, 20, 104, 60); g.quadraticCurveTo(106, 100, 60, 104); g.quadraticCurveTo(20, 102, 18, 62); g.closePath(); };
-      body(); g.strokeStyle = 'rgba(110,50,0,.7)'; g.lineWidth = 10; g.stroke();
-      body(); g.fillStyle = 'rgba(255,190,80,.78)'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff1c8'; g.stroke();
-      for (let i = 0; i < 4; i++) {
-        const y = 30 + i * 20;
-        g.fillStyle = 'rgba(255,226,150,.92)'; g.beginPath(); g.ellipse(92, y, 12, 10, 0, 0, TAU); g.fill();
-        g.strokeStyle = 'rgba(160,80,10,.85)'; g.lineWidth = 2; g.stroke();
-      }
-      g.fillStyle = 'rgba(255,250,230,.8)'; g.beginPath(); g.ellipse(48, 40, 16, 8, -.5, 0, TAU); g.fill();
+    // Golden chakra fist flying knuckles-first along +x; wrist trailing off the left edge.
+    return Kit().sprite('sg:fistM', 120, 120, g => {
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(0, 44); g.lineTo(22, 40); g.lineTo(22, 80); g.lineTo(0, 76); g.closePath();
+      g.fillStyle = '#ffc65a'; g.fill(); g.strokeStyle = '#fff2c4'; g.lineWidth = 10; g.stroke(); g.strokeStyle = '#8a3c00'; g.lineWidth = 3.4; g.stroke();
+      chakraHand(g, 16, 60, 82, 0, 'fist', 1, false);
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.9)'; g.fillRect(0, 0, 120, 120); g.globalCompositeOperation = 'source-over';
     });
   }
   // Wood Release root spikes: three twisting stakes from one knot, bark lines and a lit edge.
@@ -803,9 +803,9 @@
   // Ashura's Sage Art avatar: a towering golden chakra giant with six arms raised round a calm face.
   const AV_W = 760, AV_H = 600, AVC = AV_W / 2;
   function avatarSpr() {
-    return Kit().sprite('sg:asura', AV_W, AV_H, g => {
+    return Kit().sprite('sg:asuraM', AV_W, AV_H, g => {
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const fill = 'rgba(255,182,70,.52)', edge = 'rgba(255,244,205,.96)', ink = 'rgba(120,52,0,.6)', vein = 'rgba(200,110,20,.75)';
+      const fill = '#ffbe5a', edge = '#fff4cd', ink = '#8a3c00', vein = 'rgba(200,110,20,.75)';
       const shape = (build, w = 5) => { build(); g.strokeStyle = ink; g.lineWidth = w + 8; g.stroke(); build(); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = w; g.stroke(); };
       // A tapered limb through three points (shoulder, elbow, wrist) with half-widths w0, w1, w2.
       const limb = (p0, p1, p2, w0, w1, w2) => {
@@ -826,13 +826,9 @@
         const f = [e[0] + Math.cos(b) * 96 * k, e[1] + Math.sin(b) * 96 * k];
         shape(() => limb([sx, sy], e, f, 30 * z, 24 * z, 17 * z), 4);
         g.strokeStyle = vein; g.lineWidth = 2.4; g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(e[0], e[1], f[0], f[1]); g.stroke();
-        // clenched fist with knuckle ridges facing outward
+        // clenched chakra fist, knuckles outward
         const fr = 34 * k * z + 6;
-        shape(() => { g.beginPath(); g.ellipse(f[0], f[1], fr, fr * .86, b, 0, TAU); }, 4);
-        g.strokeStyle = vein; g.lineWidth = 2.6; g.beginPath();
-        for (let i = 0; i < 4; i++) { const q = b + (i - 1.5) * .42; g.moveTo(f[0] + Math.cos(q) * fr * .45, f[1] + Math.sin(q) * fr * .45); g.lineTo(f[0] + Math.cos(q) * fr * .95, f[1] + Math.sin(q) * fr * .95); }
-        g.stroke();
-        g.fillStyle = 'rgba(255,252,235,.7)'; g.beginPath(); g.ellipse(f[0] - fr * .25, f[1] - fr * .3, fr * .35, fr * .18, -.5, 0, TAU); g.fill();
+        chakraHand(g, f[0] - Math.cos(b) * fr * .7, f[1] - Math.sin(b) * fr * .7, fr * 1.5, b, 'fist', 1, s < 0);
       }
       // broad shoulders and chest flaring into a flame-robed base
       shape(() => {
@@ -856,6 +852,7 @@
       g.strokeStyle = 'rgba(255,110,40,.9)'; g.lineWidth = 3;
       for (const s of [-1, 1]) { g.beginPath(); g.moveTo(AVC + s * 18, 228); g.lineTo(AVC + s * 40, 232); g.stroke(); }
       g.fillStyle = 'rgba(255,90,30,.9)'; g.beginPath(); g.arc(AVC, 182, 7, 0, TAU); g.fill();
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, AV_W, AV_H); g.globalCompositeOperation = 'source-over';
     });
   }
 

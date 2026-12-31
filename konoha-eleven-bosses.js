@@ -1286,12 +1286,15 @@
     const fur = '#f2f2f6', sh = '#c4c4d8', deep = '#9c9cb8';
     const legs = [[-34, -30, -40, -14, -44, 0], [22, -32, 22, -16, 20, 0], [-26, -30, -24, -14, -28, 0], [30, -32, 32, -16, 34, 0]];
     const leg = (l, far) => {
+      const K = Kit(), col = far ? sh : fur;
       g.lineCap = 'round'; g.lineJoin = 'round';
-      g.strokeStyle = INK; g.lineWidth = 14; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(l[2], l[3]); g.lineTo(l[4], l[5] - 3); g.stroke();
-      g.strokeStyle = far ? sh : fur; g.lineWidth = 11; g.stroke();
-      cel(g, () => { g.beginPath(); g.ellipse(l[4] + 3, l[5] - 3, 8, 4.4, 0, 0, TAU); }, far ? sh : fur, null, 2);
-      g.strokeStyle = INK; g.lineWidth = 1.4;
-      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(l[4] + 5 + i * 2.6, l[5] - 1); g.lineTo(l[4] + 8 + i * 2.6, l[5] + 1.4); g.stroke(); }
+      // tapered limb: thick thigh/shoulder narrowing to the pastern, ink rim, shade down the back edge
+      const seg = (x0, y0, x1, y1, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+      seg(l[0], l[1], l[2], l[3], 16 + 2.6, INK); seg(l[2], l[3], l[4], l[5] - 3, 10 + 2.6, INK);
+      seg(l[0], l[1], l[2], l[3], 16, col); seg(l[2], l[3], l[4], l[5] - 3, 10, col);
+      g.strokeStyle = far ? deep : sh; g.lineWidth = 2.4; g.beginPath(); g.moveTo(l[0] - 4, l[1] + 2); g.lineTo(l[2] - 3, l[3]); g.lineTo(l[4] - 2, l[5] - 4); g.stroke();
+      K.inkCurve(g, l[2] - 4, l[3] - 1, l[2], l[3] + 1.5, l[2] + 4, l[3] - 1, 1.1, { color: INK });
+      K.paw(g, l[4] - 4, l[5] - 2.6, 11, 0, { fill: col, ink: INK, claw: '#3a3440', toes: 3, lw: .9, shade: 'rgba(80,80,120,.35)' });
     };
     leg(legs[0], true); leg(legs[1], true);
     // bushy tail
@@ -1335,7 +1338,7 @@
     head(44, -62, 1.12, true);
     leg(legs[2], false); leg(legs[3], false);
   }
-  function wolfSprite() { return Kit().sprite('k11:wolf', 540, 420, g => { g.scale(3, 3); g.translate(92, 132); paintWolf(g); }); }
+  function wolfSprite() { return Kit().sprite('k11:wolfM', 540, 420, g => { g.scale(3, 3); g.translate(92, 132); paintWolf(g); }); }
 
   // ---- Gatsūga drill: a spinning tornado cone pointing +x. tone: 0 Kiba (grey-brown), 1 Akamaru (white), 2 wolf.
   const DRILL_TONES = [['#9a8f86', '#4c4038', '#efe6dc'], ['#f1eff4', '#a9a6c0', '#ffffff'], ['#eceef8', '#8c90b8', '#ffffff']];
@@ -1385,40 +1388,29 @@
   }
   // ---- Chōji's expanded open palm seen from above, fingers toward -y.
   function palmSprite() {
-    return Kit().sprite('k11:palm', 260, 280, g => {
-      g.translate(130, 150); g.scale(2, 2);
-      const skin = '#f2c8a0', sh = '#d49a78';
-      const fingers = [[-34, -26, -40, -58, 9], [-14, -36, -16, -70, 9.6], [6, -36, 8, -72, 9.6], [26, -30, 32, -62, 8.6]];
-      for (const [x0, y0, x1, y1, w] of fingers) {
-        g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = w * 2 + 3; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-        g.strokeStyle = skin; g.lineWidth = w * 2; g.stroke();
-        g.strokeStyle = sh; g.lineWidth = w * .7; g.beginPath(); g.moveTo(x0 - w * .5, y0); g.lineTo(x1 - w * .5, y1 + 2); g.stroke();
-        g.strokeStyle = 'rgba(120,60,40,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x0 + (x1 - x0) * .55 - w * .6, y0 + (y1 - y0) * .55); g.lineTo(x0 + (x1 - x0) * .55 + w * .6, y0 + (y1 - y0) * .55); g.stroke();
-      }
-      g.strokeStyle = INK; g.lineWidth = 21; g.beginPath(); g.moveTo(38, 8); g.lineTo(58, -18); g.stroke();
-      g.strokeStyle = skin; g.lineWidth = 18; g.stroke();
-      cel(g, () => blob(g, [[-44, -30], [0, -44], [40, -30], [48, 10], [30, 40], [-30, 40], [-48, 10]]), skin, () => {
-        g.fillStyle = sh; g.fillRect(-60, 14, 120, 40);
-        g.strokeStyle = 'rgba(120,60,40,.45)'; g.lineWidth = 1.4;
-        g.beginPath(); g.moveTo(-30, -8); g.quadraticCurveTo(0, 4, 30, -10); g.stroke();
-        g.beginPath(); g.moveTo(-20, 14); g.quadraticCurveTo(4, 2, 24, 18); g.stroke();
-        g.fillStyle = 'rgba(255,240,220,.4)'; g.beginPath(); g.ellipse(-10, -20, 18, 8, -.2, 0, TAU); g.fill();
-      }, 3);
+    // Partial Expansion: a giant open hand, fingers up (-y), wrist at the bottom centre.
+    return Kit().sprite('k11:palmM', 260, 280, g => {
+      const K = Kit();
+      g.fillStyle = '#2a2930'; g.beginPath(); g.moveTo(88, 280); g.lineTo(96, 244); g.lineTo(166, 244); g.lineTo(174, 280); g.closePath(); g.fill();
+      g.strokeStyle = INK; g.lineWidth = 4; g.stroke();
+      K.hand(g, 130, 252, 136, -Math.PI / 2, { pose: 'open', fill: '#f2c8a0', ink: INK, lite: 'rgba(255,240,220,.6)', shade: 'rgba(150,70,40,.3)', lw: 4.4, curl: .18, nail: 'rgba(255,240,230,.85)' });
+      // palm creases
+      g.strokeStyle = 'rgba(120,60,40,.55)'; g.lineWidth = 2.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(98, 186); g.quadraticCurveTo(130, 170, 166, 180); g.moveTo(104, 206); g.quadraticCurveTo(132, 196, 160, 210); g.moveTo(110, 226); g.quadraticCurveTo(116, 200, 126, 176); g.stroke();
     });
   }
   // ---- Butterfly Mode: the giant chakra fist (side view, knuckles down).
   function fistSprite() {
-    return Kit().sprite('k11:fist', 300, 300, g => {
-      g.translate(150, 160); g.scale(2, 2);
-      const skin = '#ffd0a0', sh = '#e8946a';
-      cel(g, () => blob(g, [[-50, -60], [10, -70], [52, -46], [60, 10], [44, 52], [-36, 56], [-58, 20]]), skin, () => {
-        g.fillStyle = sh; g.fillRect(-70, 20, 140, 50);
-        g.strokeStyle = 'rgba(140,60,30,.6)'; g.lineWidth = 2;
-        for (let i = 0; i < 4; i++) { const x = -34 + i * 24; g.beginPath(); g.moveTo(x, 10); g.quadraticCurveTo(x + 4, 34, x, 52); g.stroke(); }
-        g.beginPath(); g.moveTo(-50, 8); g.quadraticCurveTo(0, 0, 56, 6); g.stroke();
-        g.fillStyle = 'rgba(255,255,230,.5)'; g.beginPath(); g.ellipse(-12, -40, 30, 12, -.2, 0, TAU); g.fill();
-      }, 3.4);
-      cel(g, () => blob(g, [[30, -10], [56, -20], [66, 0], [54, 18], [34, 12]]), skin, () => { g.fillStyle = sh; g.fillRect(30, 6, 40, 14); }, 2.6);
+    return Kit().sprite('k11:fistM', 300, 300, g => {
+      const K = Kit();
+      // forearm stub rising out of the top edge
+      g.fillStyle = '#ffd0a0'; g.beginPath(); g.moveTo(110, 0); g.lineTo(104, 74); g.lineTo(196, 74); g.lineTo(190, 0); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(200,100,60,.35)'; g.fillRect(160, 0, 34, 74);
+      g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.moveTo(110, 0); g.lineTo(104, 74); g.moveTo(190, 0); g.lineTo(196, 74); g.stroke();
+      K.hand(g, 150, 62, 166, Math.PI / 2, { pose: 'fist', fill: '#ffd0a0', ink: INK, lite: 'rgba(255,255,230,.65)', shade: 'rgba(200,90,50,.35)', lw: 5 });
+      // butterfly chakra markings on the back of the hand
+      g.strokeStyle = 'rgba(255,90,120,.7)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(130, 110); g.quadraticCurveTo(150, 130, 170, 110); g.moveTo(130, 140); g.quadraticCurveTo(150, 120, 170, 140); g.stroke();
     });
   }
   // ---- Butterfly chakra wing (right wing; mirrored for the left).

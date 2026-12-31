@@ -847,44 +847,82 @@
     ctx.restore();
   }
   // Darui's black panther, side view facing right; two gallop frames. Centre of the body at (90, 56).
+  // Inverted manga look: a solid black cat with a white rim light, violet lightning veins and a white slit eye.
   function pantherSpr(fr) {
-    return Kit().sprite('nk:panther' + fr, 190, 110, g => {
+    return Kit().sprite('nk:pantherM' + fr, 190, 110, g => {
+      const K = Kit();
       g.translate(92, 60); g.lineJoin = 'round'; g.lineCap = 'round';
-      const BODY = '#0c0a14';
-      const legs = fr ? [[-38, 6, -66, 30], [-28, 8, -14, 40], [30, 4, 62, 26], [38, 2, 26, 40]]
-        : [[-38, 6, -44, 42], [-28, 8, -58, 28], [30, 4, 40, 42], [38, 2, 66, 20]];
-      const limb = (w, col) => { g.strokeStyle = col; g.lineWidth = w; for (const [x0, y0, x1, y1] of legs) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + 8, (y0 + y1) / 2 - 4, x1, y1); g.stroke(); } };
-      const tail = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(-48, -6); g.bezierCurveTo(-74, -18, -86, fr ? -36 : 6, -72, fr ? -46 : -32); g.stroke(); };
-      // pale rim first, the black body over it
-      limb(15, 'rgba(225,220,255,.95)'); tail(11, 'rgba(225,220,255,.95)');
-      const body = () => {
-        g.beginPath(); g.ellipse(-2, 0, 52, 19, -.05, 0, TAU);
-        g.moveTo(52, -2); g.ellipse(30, -3, 23, 21, -.3, 0, TAU);
-        g.moveTo(74, -14); g.ellipse(58, -15, 17, 13, -.2, 0, TAU);
-        g.moveTo(66, -22); g.lineTo(90, -16); g.lineTo(82, -8); g.lineTo(66, -9);
-        g.moveTo(66, -5); g.lineTo(86, 2); g.lineTo(78, 7); g.lineTo(60, 2);
-        g.moveTo(47, -24); g.lineTo(50, -38); g.lineTo(58, -26);
+      const BODY = '#0c0a14', RIM = 'rgba(232,228,255,.97)', VEIN = 'rgba(170,150,255,.85)';
+      const L = fr ? {
+        ff: [[28, 2], [42, 24], [30, 40]], fn: [[36, 0], [40, 24], [18, 38]],
+        hf: [[-38, 2], [-24, 22], [-4, 36]], hn: [[-44, 0], [-32, 24], [-10, 40]]
+      } : {
+        ff: [[28, 2], [46, 20], [62, 34]], fn: [[36, 0], [56, 14], [80, 26]],
+        hf: [[-38, 2], [-52, 22], [-74, 32]], hn: [[-44, 0], [-60, 18], [-88, 22]]
       };
-      g.fillStyle = 'rgba(225,220,255,.95)'; g.save(); g.translate(0, 0); g.scale(1.04, 1.1); body(); g.fill(); g.restore();
-      limb(11, BODY); tail(7, BODY);
-      g.fillStyle = BODY; body(); g.fill();
-      // inner crackle: violet-white veins of chakra in the black body
-      g.strokeStyle = 'rgba(150,135,240,.75)'; g.lineWidth = 1.3;
-      g.beginPath();
-      for (let i = 0; i < 7; i++) {
-        let px = -44 + i * 14, py = -8 + hash(i * 3 + fr) * 14;
-        g.moveTo(px, py);
-        for (let k = 0; k < 3; k++) { px += 5 + hash(i + k * 7) * 5; py += (hash(i * 5 + k + fr) - .5) * 12; g.lineTo(px, py); }
+      const limb = (p, w, col, extra) => {
+        g.strokeStyle = col;
+        g.lineWidth = w + extra; g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.stroke();
+        g.lineWidth = w * .62 + extra; g.beginPath(); g.moveTo(p[1][0], p[1][1]); g.lineTo(p[2][0], p[2][1]); g.stroke();
+        g.fillStyle = col; g.beginPath(); g.ellipse(p[2][0] + 2, p[2][1] + 1, 6 + extra / 2, 4 + extra / 2, 0, 0, TAU); g.fill();
+      };
+      const leg = (p, w, far) => {
+        limb(p, w, far ? 'rgba(150,140,220,.8)' : RIM, 4.5);
+        limb(p, w, BODY, 0);
+        // claws
+        g.strokeStyle = far ? 'rgba(180,170,240,.8)' : '#ffffff'; g.lineWidth = 1.3;
+        for (let i = 0; i < 3; i++) { const x = p[2][0] + 5 + i * 1.5, y = p[2][1] + 1 + i * 2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4, y, x + 4, y + 3); g.stroke(); }
+      };
+      const tail = (w, col) => {
+        g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(-52, -10);
+        g.bezierCurveTo(-74, -22, -92, fr ? -48 : -10, -76, fr ? -54 : -40); g.stroke();
+      };
+      const body = () => {
+        g.beginPath(); g.moveTo(40, -16);
+        g.bezierCurveTo(30, -28, 10, -22, -4, -19); g.bezierCurveTo(-24, -16, -40, -26, -54, -14);
+        g.bezierCurveTo(-62, -4, -56, 12, -44, 12); g.bezierCurveTo(-26, 8, -8, 16, 10, 12);
+        g.bezierCurveTo(26, 10, 38, 10, 46, 4); g.closePath();
+      };
+      const head = () => {
+        g.beginPath(); g.moveTo(38, -10); g.bezierCurveTo(42, -28, 56, -34, 70, -30);
+        g.bezierCurveTo(80, -28, 86, -22, 92, -16); g.lineTo(90, -9); g.lineTo(78, -8);
+        g.lineTo(88, -1); g.lineTo(84, 4); g.bezierCurveTo(74, 6, 62, 6, 54, 6); g.bezierCurveTo(46, 6, 40, 2, 38, -10); g.closePath();
+      };
+      const ears = () => { g.beginPath(); g.moveTo(52, -30); g.lineTo(53, -44); g.lineTo(61, -32); g.closePath(); g.moveTo(60, -32); g.lineTo(65, -45); g.lineTo(69, -31); g.closePath(); };
+      // far legs and tail (rim, then black)
+      leg(L.ff, 11, 1); leg(L.hf, 13, 1);
+      tail(11, RIM); tail(6.5, BODY);
+      // rim light around body and head
+      for (const p of [body, head, ears]) { p(); g.strokeStyle = RIM; g.lineWidth = 5; g.stroke(); }
+      for (const p of [body, head, ears]) { p(); g.fillStyle = BODY; g.fill(); }
+      // shoulder and haunch muscle masses
+      g.fillStyle = BODY; g.beginPath(); g.ellipse(30, -4, 17, 16, -.3, 0, TAU); g.ellipse(-40, -4, 18, 17, .2, 0, TAU); g.fill();
+      // inner rim highlights, brush strokes along the back, shoulder and haunch
+      K.inkCurve(g, 36, -20, 14, -24, -6, -18, 2.6, { color: RIM });
+      K.inkCurve(g, -10, -18, -30, -20, -50, -14, 2.2, { color: RIM });
+      K.inkCurve(g, 20, -14, 30, -18, 40, -6, 1.8, { color: 'rgba(200,190,255,.7)' });
+      K.inkCurve(g, -52, -6, -44, -16, -30, -10, 1.8, { color: 'rgba(200,190,255,.7)' });
+      K.inkCurve(g, 56, -30, 70, -32, 86, -20, 1.8, { color: RIM });
+      // chakra veins crackling inside
+      g.strokeStyle = VEIN; g.lineWidth = 1.3; g.beginPath();
+      for (let i = 0; i < 6; i++) {
+        let px = -44 + i * 15, py = -6 + hash(i * 3 + fr) * 10; g.moveTo(px, py);
+        for (let k = 0; k < 3; k++) { px += 5 + hash(i + k * 7) * 5; py += (hash(i * 5 + k + fr) - .5) * 10; g.lineTo(px, py); }
       }
       g.stroke();
-      // fangs, glowing slit eye, mane tufts along the back
-      g.fillStyle = '#f6f4ff';
-      g.beginPath(); g.moveTo(80, -9); g.lineTo(83, -3); g.lineTo(85, -10); g.fill();
-      g.beginPath(); g.moveTo(74, 2); g.lineTo(76, -3); g.lineTo(79, 3); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(61, -18, 5, 1.8, -.3, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(235,230,255,.9)'; g.lineWidth = 2;
-      g.beginPath(); g.ellipse(-2, 0, 50, 17, -.05, 3.55, 5.85); g.stroke();
-      g.beginPath(); g.ellipse(58, -15, 15, 11, -.2, 3.7, 5.7); g.stroke();
+      // near legs over the body
+      leg(L.hn, 15, 0); leg(L.fn, 12, 0);
+      // open maw: dark red, white fangs
+      g.fillStyle = '#5a0a1a'; g.beginPath(); g.moveTo(90, -9); g.lineTo(76, -8); g.lineTo(87, -1); g.closePath(); g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.moveTo(86, -9); g.lineTo(87.5, -3.5); g.lineTo(89, -9); g.fill();
+      g.beginPath(); g.moveTo(80, -2.5); g.lineTo(82, -7); g.lineTo(84, -1.5); g.fill();
+      // slit eye with a glow, a brow line
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(160,140,255,.55)'; g.beginPath(); g.ellipse(70, -21, 8, 4, -.25, 0, TAU); g.fill(); g.restore();
+      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(63, -20); g.quadraticCurveTo(70, -25, 77, -23); g.quadraticCurveTo(70, -18.5, 63, -20); g.fill();
+      K.inkCurve(g, 62, -26, 70, -29, 78, -25, 1.6, { color: RIM });
+      // whisker-pad and nose highlight
+      g.fillStyle = RIM; g.beginPath(); g.arc(91, -15.5, 1.4, 0, TAU); g.fill();
     });
   }
   // Chōjūrō's water shark, side view facing right; centre at (60, 32).
@@ -942,74 +980,126 @@
       path(1); g.strokeStyle = 'rgba(50,44,36,.75)'; g.lineWidth = 2; g.stroke();
     });
   }
-  // Earth golem (front 3/4 view), feet at (120, 250).
+  // Earth golem (front 3/4 view), feet at (120, 250). Hewn stone slabs, cel shaded, inked cracks, glowing eyes.
   function golemSpr() {
-    return Kit().sprite('nk:golem', 240, 260, g => {
-      g.lineJoin = 'round';
-      const O = '#20150e', ST = '#8a7058', ST_D = '#5e4a3a', ST_L = '#b89a7a';
-      const blob = (pts, col) => {
-        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-        g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = O; g.lineWidth = 4; g.stroke();
+    return Kit().sprite('nk:golemM', 240, 260, g => {
+      const K = Kit(), IN = K.MANGA.ink, ST = '#9a7e62', ST_D = '#64503e', ST_L = '#c4a684', MOSS = '#6f8a3a';
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const poly = pts => () => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); };
+      // A stone slab: base fill, a hard shadow wedge on the lower right, a lit facet top left, cracks, ink rim.
+      const slab = (pts, base, seed, o = {}) => {
+        const p = poly(pts); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0;
+        p(); g.fillStyle = base; g.fill();
+        g.save(); p(); g.clip();
+        g.fillStyle = o.dark ? 'rgba(20,12,8,.42)' : 'rgba(30,18,10,.34)';
+        g.beginPath(); g.moveTo(x0 + w * .55, y0 - 2); g.lineTo(x1 + 4, y0 - 2); g.lineTo(x1 + 4, y1 + 4); g.lineTo(x0 - 4, y1 + 4); g.lineTo(x0 - 4, y0 + h * .78); g.lineTo(cx + w * .12, cy + h * .08); g.closePath(); g.fill();
+        K.tone(g, () => { g.beginPath(); g.moveTo(x1 + 4, y0 + h * .45); g.lineTo(x1 + 4, y1 + 4); g.lineTo(x0 + w * .3, y1 + 4); g.closePath(); }, { size: 4, alpha: .55 });
+        if (!o.dark) { g.fillStyle = ST_L; g.beginPath(); g.moveTo(x0 + w * .12, y0 + h * .18); g.lineTo(x0 + w * .5, y0 + h * .08); g.lineTo(x0 + w * .38, y0 + h * .34); g.closePath(); g.fill(); }
+        // pits and specks
+        g.fillStyle = 'rgba(30,18,10,.35)';
+        for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(x0 + hash(seed + i) * w, y0 + hash(seed * 3 + i) * h, 1.6 + hash(seed * 7 + i) * 1.6, 1.1, 0, 0, TAU); g.fill(); }
+        // a crack or two
+        for (let c = 0; c < (o.cracks == null ? 1 : o.cracks); c++) {
+          let px = x0 + w * (.25 + hash(seed * 11 + c) * .5), py = y0 + 3; const pts2 = [[px, py]];
+          for (let k = 0; k < 4; k++) { px += (hash(seed + c * 5 + k) - .5) * w * .35; py += h * .24; pts2.push([px, py]); }
+          K.inkStroke(g, pts2, 2.6, { color: IN, taper0: .6, taper1: 0, swell: .2 });
+        }
+        if (o.moss) { g.fillStyle = MOSS; g.beginPath(); g.moveTo(x0 + w * .1, y0 + 4); for (let i = 0; i <= 6; i++) g.lineTo(x0 + w * (.1 + i * .12), y0 + 3 + (i % 2 ? 9 : 2)); g.lineTo(x0 + w * .82, y0 + 1); g.closePath(); g.fill(); }
+        g.restore();
+        K.inkOutline(g, p, o.lw || 3.4, { color: IN });
       };
-      // legs
-      blob([[78, 196], [70, 250], [108, 252], [110, 200]], ST_D);
-      blob([[132, 200], [134, 252], [172, 250], [164, 196]], ST_D);
-      // torso: a great boulder
-      blob([[52, 110], [64, 64], [120, 46], [178, 64], [190, 112], [176, 186], [120, 206], [66, 188]], ST);
-      g.save(); g.beginPath(); g.moveTo(52, 110); g.lineTo(64, 64); g.lineTo(120, 46); g.lineTo(178, 64); g.lineTo(190, 112); g.lineTo(176, 186); g.lineTo(120, 206); g.lineTo(66, 188); g.closePath(); g.clip();
-      g.fillStyle = ST_L; g.beginPath(); g.ellipse(104, 84, 54, 30, -.2, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(40,26,18,.45)'; g.beginPath(); g.ellipse(150, 170, 70, 40, 0, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(40,26,18,.7)'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(80, 120); g.lineTo(108, 132); g.lineTo(112, 160); g.moveTo(150, 96); g.lineTo(140, 126); g.lineTo(162, 144); g.moveTo(96, 176); g.lineTo(124, 168); g.stroke();
+
+      // Legs: stubby pillars on splayed stone feet.
+      slab([[76, 194], [110, 196], [112, 240], [72, 242]], ST_D, 3, { dark: 1 });
+      slab([[132, 196], [166, 194], [170, 242], [130, 240]], ST_D, 5, { dark: 1 });
+      for (const [x, s] of [[90, -1], [150, 1]]) {
+        slab([[x - 30, 238], [x + 28, 236], [x + 32, 254], [x - 34, 256]], ST, x, { cracks: 0, lw: 3 });
+        for (let i = 0; i < 3; i++) { const tx = x - 22 + i * 20 + s * 4; slab([[tx - 8, 248], [tx + 8, 247], [tx + 9, 258], [tx - 9, 258]], ST_L, tx + 1, { cracks: 0, lw: 2.2 }); }
+      }
+      // Pelvis block.
+      slab([[70, 172], [170, 172], [176, 204], [120, 212], [64, 204]], ST_D, 9, { dark: 1, cracks: 1 });
+      // Torso: a barrel of stacked slabs: belly, two chest plates.
+      slab([[62, 120], [178, 120], [184, 160], [168, 186], [120, 194], [72, 186], [56, 160]], ST, 13, { cracks: 2 });
+      g.strokeStyle = 'rgba(20,12,8,.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(80, 152); g.lineTo(160, 152); g.moveTo(120, 126); g.lineTo(120, 190); g.stroke();
+      slab([[58, 72], [118, 62], [122, 118], [96, 130], [60, 124], [50, 96]], ST, 17, { cracks: 1 });
+      slab([[122, 62], [182, 72], [190, 96], [180, 124], [144, 130], [118, 118]], ST_D, 19, { dark: 1, cracks: 1 });
+      // Glowing chakra seam down the sternum.
+      g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(255,170,60,.55)'; g.lineWidth = 5; g.beginPath(); g.moveTo(120, 70); g.lineTo(118, 96); g.lineTo(122, 118); g.stroke(); g.restore();
+      K.inkStroke(g, [[120, 66], [118, 96], [122, 120]], 2.4, { color: '#ffe0a0' });
+      // Arms: huge pauldron boulders, thick forearms hanging, stone fists.
+      for (const s of [-1, 1]) {
+        const sx = 120 + s * 82, dark = s > 0, base = dark ? ST_D : ST;
+        slab([[sx - 18 * s, 128], [sx + 16 * s, 126], [sx + 20 * s, 176], [sx - 14 * s, 180]].map(([x, y]) => [x, y]), base, 23 + s, { dark, cracks: 1 });
+        slab([[sx - 24 * s, 168], [sx + 22 * s, 166], [sx + 26 * s, 198], [sx - 22 * s, 202]], dark ? ST_D : ST, 29 + s, { dark, cracks: 0, lw: 3 });
+        K.hand(g, sx + 2 * s, 196, 34, Math.PI / 2 - s * .08, { pose: 'fist', fill: dark ? '#77604a' : ST, ink: IN, lite: 'rgba(225,200,160,.6)', shade: 'rgba(20,12,8,.4)', lw: 3, nail: 'rgba(0,0,0,0)', flip: s > 0, bony: true });
+        slab([[sx - 34 * s, 70], [sx - 4 * s, 56], [sx + 28 * s, 74], [sx + 30 * s, 112], [sx + 2 * s, 134], [sx - 30 * s, 116]], dark ? ST_D : ST, 31 + s, { dark, cracks: 1, moss: !dark });
+      }
+      // Head: sunk between the pauldrons, brow ridge over burning eyes, jaw slab.
+      slab([[98, 44], [106, 18], [136, 16], [146, 42], [140, 66], [104, 68]], ST, 41, { cracks: 0 });
+      g.fillStyle = 'rgba(14,8,6,.85)'; g.beginPath(); g.moveTo(102, 38); g.lineTo(142, 36); g.lineTo(140, 50); g.lineTo(104, 52); g.closePath(); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (const ex of [112, 132]) { g.fillStyle = 'rgba(255,150,40,.6)'; g.beginPath(); g.ellipse(ex, 44, 9, 5, 0, 0, TAU); g.fill(); }
       g.restore();
-      // shoulders / arms hanging
-      blob([[30, 96], [56, 76], [72, 108], [66, 168], [44, 196], [22, 176], [20, 130]], ST);
-      blob([[210, 96], [184, 76], [170, 108], [176, 168], [198, 196], [220, 176], [222, 130]], ST_D);
-      g.fillStyle = ST_L; g.beginPath(); g.ellipse(40, 104, 12, 8, -.5, 0, TAU); g.fill();
-      // fists
-      blob([[18, 176], [46, 172], [54, 204], [28, 214], [12, 198]], ST);
-      blob([[196, 172], [224, 176], [230, 198], [214, 214], [188, 204]], ST_D);
-      // head sunk between the shoulders, glowing eyes
-      blob([[92, 52], [100, 22], [140, 18], [152, 50], [138, 66], [104, 66]], ST);
-      g.fillStyle = '#ffb040'; g.beginPath(); g.ellipse(112, 44, 6, 3.4, .1, 0, TAU); g.ellipse(136, 43, 6, 3.4, -.1, 0, TAU); g.fill();
-      g.fillStyle = '#fff2c0'; g.beginPath(); g.arc(112, 44, 1.6, 0, TAU); g.arc(136, 43, 1.6, 0, TAU); g.fill();
-      g.strokeStyle = O; g.lineWidth = 2.5; g.beginPath(); g.moveTo(104, 36); g.lineTo(120, 40); g.moveTo(144, 35); g.lineTo(130, 39); g.stroke();
+      g.fillStyle = '#fff2c0'; for (const ex of [112, 132]) { g.beginPath(); g.moveTo(ex - 6, 44); g.lineTo(ex + 6, 42.5); g.lineTo(ex + 4, 46.5); g.closePath(); g.fill(); }
+      K.inkStroke(g, [[98, 34], [120, 38], [148, 32]], 5, { color: IN, taper0: .3, taper1: .3, swell: .5 });
+      slab([[104, 60], [140, 60], [136, 74], [108, 74]], ST_D, 43, { dark: 1, cracks: 0, lw: 2.6 });
     });
   }
   // Earth dragon head rising from the ground, side view facing right, neck base at (70, 200).
   function dragonSpr() {
-    return Kit().sprite('nk:dragon', 230, 210, g => {
+    // Earth dragon head bursting from the ground: a neck of stacked rock rings, a plated skull with a horn
+    // crest, gaping jagged jaws, a burning eye. Cel shaded with screentone undersides and inked cracks.
+    return Kit().sprite('nk:dragonM', 230, 210, g => {
+      const K = Kit(), O = K.MANGA.ink, ST = '#8f6e4c', ST_D = '#5e4630', ST_L = '#c09a6e';
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const O = '#1f140c', ST = '#8a6a4a', ST_D = '#604832', ST_L = '#b8946a';
-      // neck
-      g.fillStyle = ST_D; g.strokeStyle = O; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(30, 205); g.quadraticCurveTo(30, 120, 92, 92); g.lineTo(122, 120); g.quadraticCurveTo(84, 140, 104, 205); g.closePath(); g.fill(); g.stroke();
-      g.strokeStyle = 'rgba(30,20,12,.6)'; g.lineWidth = 2.5;
-      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(40 + i * 6, 196 - i * 22); g.lineTo(96 - i * 2, 192 - i * 18); g.stroke(); }
-      // upper jaw / skull
-      g.fillStyle = ST; g.strokeStyle = O; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(78, 96); g.quadraticCurveTo(100, 58, 150, 62); g.lineTo(214, 78); g.lineTo(206, 96); g.lineTo(150, 98); g.lineTo(118, 114); g.closePath(); g.fill(); g.stroke();
-      // lower jaw (open)
-      g.fillStyle = ST_D;
-      g.beginPath(); g.moveTo(112, 118); g.lineTo(150, 108); g.lineTo(204, 128); g.lineTo(196, 140); g.lineTo(140, 136); g.closePath(); g.fill(); g.stroke();
-      // mouth interior and teeth
-      g.fillStyle = '#3a1e10'; g.beginPath(); g.moveTo(150, 98); g.lineTo(206, 96); g.lineTo(204, 128); g.lineTo(150, 108); g.closePath(); g.fill();
-      g.fillStyle = '#e8dcc0';
-      for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(158 + i * 9, 97); g.lineTo(162 + i * 9, 106); g.lineTo(166 + i * 9, 97); g.fill(); g.beginPath(); g.moveTo(156 + i * 9, 112 + i * 3); g.lineTo(160 + i * 9, 103 + i * 3); g.lineTo(164 + i * 9, 113 + i * 3); g.fill(); }
-      // horns and brow ridge
-      g.fillStyle = ST_L; g.strokeStyle = O; g.lineWidth = 3.5;
-      g.beginPath(); g.moveTo(106, 70); g.lineTo(60, 26); g.lineTo(122, 64); g.closePath(); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(124, 64); g.lineTo(104, 16); g.lineTo(140, 62); g.closePath(); g.fill(); g.stroke();
-      g.fillStyle = 'rgba(255,240,210,.35)'; g.beginPath(); g.ellipse(150, 70, 40, 6, .1, 0, TAU); g.fill();
-      // eye
-      g.fillStyle = '#ffcf50'; g.beginPath(); g.ellipse(148, 78, 7, 4, .2, 0, TAU); g.fill();
-      g.fillStyle = '#2a1208'; g.beginPath(); g.ellipse(149, 78, 1.6, 3.4, 0, 0, TAU); g.fill();
-      g.strokeStyle = O; g.lineWidth = 3; g.beginPath(); g.moveTo(134, 70); g.lineTo(160, 72); g.stroke();
-      // nostril, rock spikes down the neck
-      g.fillStyle = O; g.beginPath(); g.ellipse(206, 82, 3, 2, 0, 0, TAU); g.fill();
-      g.fillStyle = ST_L;
-      for (let i = 0; i < 4; i++) { const bx = 44 + i * 10, by = 170 - i * 26; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - 20, by - 8); g.lineTo(bx + 2, by - 16); g.closePath(); g.fill(); g.stroke(); }
+      const fillInk = (p, col, w = 3.2) => { p(); g.fillStyle = col; g.fill(); K.inkOutline(g, p, w, { color: O }); };
+      const shadeUnder = (p, y0) => { g.save(); p(); g.clip(); g.fillStyle = 'rgba(30,18,10,.38)'; g.fillRect(0, y0, 240, 220); K.tone(g, () => { g.beginPath(); g.rect(0, y0 - 6, 240, 10); }, { size: 3.2, alpha: .5 }); g.restore(); };
+      // neck: rock rings from the ground up to the skull
+      const rings = [[66, 200, 40], [70, 176, 37], [76, 152, 34], [84, 130, 31], [96, 112, 28]];
+      for (let i = 0; i < rings.length; i++) {
+        const [x, y, r] = rings[i], p = () => { g.beginPath(); g.moveTo(x - r, y + 8); g.quadraticCurveTo(x - r - 4, y - 14, x - r * .3, y - 18); g.lineTo(x + r * .5, y - 16); g.quadraticCurveTo(x + r + 4, y - 8, x + r, y + 8); g.quadraticCurveTo(x, y + 16, x - r, y + 8); g.closePath(); };
+        fillInk(p, i % 2 ? ST : ST_D, 3); shadeUnder(p, y + 2);
+        g.save(); p(); g.clip(); g.fillStyle = 'rgba(255,240,210,.3)'; g.fillRect(x - r, y - 18, r * .8, 6); g.restore();
+        // dorsal spike
+        fillInk(() => { g.beginPath(); g.moveTo(x - r * .9, y - 8); g.lineTo(x - r - 22, y - 26); g.lineTo(x - r * .4, y - 16); g.closePath(); }, ST_L, 2.4);
+      }
+      K.inkStroke(g, [[70, 196], [62, 172], [70, 150], [80, 132]], 3, { color: O, taper0: .2, taper1: 0 });
+      // lower jaw (open, hanging)
+      const jaw = () => { g.beginPath(); g.moveTo(110, 118); g.quadraticCurveTo(150, 106, 204, 128); g.lineTo(198, 142); g.quadraticCurveTo(160, 146, 132, 140); g.quadraticCurveTo(114, 134, 110, 118); g.closePath(); };
+      fillInk(jaw, ST_D, 3.2); shadeUnder(jaw, 130);
+      // mouth interior + lower teeth
+      g.fillStyle = '#3a1408'; g.beginPath(); g.moveTo(140, 100); g.lineTo(208, 92); g.lineTo(202, 126); g.quadraticCurveTo(160, 108, 140, 112); g.closePath(); g.fill();
+      g.fillStyle = '#c04018'; g.beginPath(); g.ellipse(170, 116, 22, 5, .2, 0, TAU); g.fill();
+      g.fillStyle = '#eee2c6'; g.strokeStyle = O; g.lineWidth = 1.2;
+      for (let i = 0; i < 6; i++) { const x = 146 + i * 9; g.beginPath(); g.moveTo(x, 114 + i * 2.4); g.lineTo(x + 4, 102 + i * 2.4 - (i % 2) * 4); g.lineTo(x + 8, 115 + i * 2.4); g.fill(); g.stroke(); }
+      // skull: layered plates, long snout
+      const skull = () => { g.beginPath(); g.moveTo(80, 104); g.quadraticCurveTo(92, 62, 140, 58); g.lineTo(204, 70); g.quadraticCurveTo(218, 74, 214, 86); g.lineTo(206, 96); g.lineTo(148, 100); g.quadraticCurveTo(126, 108, 112, 120); g.quadraticCurveTo(90, 118, 80, 104); g.closePath(); };
+      skull(); g.fillStyle = ST; g.fill();
+      g.save(); skull(); g.clip();
+      g.fillStyle = 'rgba(30,18,10,.36)'; g.beginPath(); g.moveTo(70, 96); g.quadraticCurveTo(150, 84, 230, 90); g.lineTo(230, 130); g.lineTo(70, 130); g.fill();
+      K.tone(g, () => { g.beginPath(); g.rect(70, 88, 160, 8); }, { size: 3.2, alpha: .5 });
+      g.fillStyle = ST_L; g.beginPath(); g.moveTo(100, 76); g.quadraticCurveTo(140, 60, 196, 70); g.lineTo(190, 76); g.quadraticCurveTo(140, 70, 104, 84); g.closePath(); g.fill();
+      g.restore();
+      K.inkOutline(g, skull, 3.6, { color: O });
+      // plate seams and cracks
+      K.inkCurve(g, 128, 62, 122, 80, 130, 98, 2, { color: O }); K.inkCurve(g, 168, 64, 164, 80, 170, 98, 2, { color: O });
+      K.inkStroke(g, [[150, 66], [146, 74], [152, 82]], 2.2, { color: O, taper0: .5, taper1: 0 });
+      // upper teeth
+      g.fillStyle = '#eee2c6'; g.strokeStyle = O; g.lineWidth = 1.2;
+      for (let i = 0; i < 6; i++) { const x = 150 + i * 9; g.beginPath(); g.moveTo(x, 98 - i * .6); g.lineTo(x + 4, 110 - (i % 2) * 3); g.lineTo(x + 8, 97 - i * .6); g.fill(); g.stroke(); }
+      // horn crest sweeping back
+      fillInk(() => { g.beginPath(); g.moveTo(104, 74); g.quadraticCurveTo(80, 40, 50, 22); g.quadraticCurveTo(92, 34, 124, 66); g.closePath(); }, ST_L, 3);
+      fillInk(() => { g.beginPath(); g.moveTo(126, 64); g.quadraticCurveTo(116, 32, 100, 10); g.quadraticCurveTo(132, 30, 144, 62); g.closePath(); }, ST_L, 3);
+      for (const [x0, y0, x1, y1] of [[96, 56, 76, 40], [120, 46, 112, 30]]) K.inkCurve(g, x0, y0, (x0 + x1) / 2 + 3, (y0 + y1) / 2, x1, y1, 1.4, { color: O });
+      // burning eye under a heavy brow
+      g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,170,40,.55)'; g.beginPath(); g.ellipse(150, 79, 11, 6, .15, 0, TAU); g.fill(); g.restore();
+      g.fillStyle = '#ffd860'; g.beginPath(); g.moveTo(140, 78); g.quadraticCurveTo(150, 72, 160, 79); g.quadraticCurveTo(150, 84, 140, 78); g.fill();
+      g.fillStyle = '#2a1208'; g.beginPath(); g.ellipse(151, 78.5, 1.6, 3.6, 0, 0, TAU); g.fill();
+      K.inkStroke(g, [[132, 72], [148, 70], [164, 74]], 4.4, { color: O, taper0: .3, taper1: .2 });
+      // nostril
+      g.fillStyle = O; g.beginPath(); g.ellipse(206, 79, 3.4, 2, .2, 0, TAU); g.fill();
     });
   }
   // Stone spike, base centre at (32, 120).
@@ -1205,6 +1295,12 @@
       blackBolt(ctx, fx.x, fx.y - 30, fx.x + Math.cos(an) * reach, fx.y - 30 + Math.sin(an) * reach * .55, fx.seed + i * 7, time, 2.2, a, 1);
     }
     blackBolt(ctx, fx.x, fx.y - 400, fx.x, fx.y, fx.seed + 90, time, 3, a, 2);
+    if (u < .2) {
+      // manga impact panel: inverted burst with focus lines
+      K.speedLines(ctx, fx.x, fx.y - 30, 120, 340, 30, fx.seed | 0, { alpha: .7 * (1 - u / .2), w: .02 });
+      K.burst(ctx, fx.x, fx.y - 30, 90 * (1 + u * 2), (fx.seed | 0) + 3, { fill: '#14100e', ink: '#e8e4ff', lw: 4, spikes: 16 });
+      K.burst(ctx, fx.x, fx.y - 30, 50 * (1 + u * 2), (fx.seed | 0) + 5, { fill: '#ffffff', ink: '#14100e', lw: 3, spikes: 12 });
+    }
     ctx.globalCompositeOperation = 'lighter';
     if (u < .15) K.glow(ctx, fx.x, fx.y - 30, 240, '230,225,255', 1 - u / .15, true);
     K.glow(ctx, fx.x, fx.y - 30, 200, '120,100,230', .5 * a);
@@ -1928,7 +2024,10 @@
       const sx = fx.x + fx.f * 70, sy = fx.y - 170, ex = pu.x, ey = pu.y - 30;
       const fx2 = lerp(sx, ex, k * back), fy2 = lerp(sy, ey, k * back) - Math.sin(Math.PI * k) * 80 * back;
       for (let i = 1; i < 7; i++) { const t = i / 7; drawRock(ctx, i, lerp(sx, fx2, t), lerp(sy, fy2, t) - Math.sin(Math.PI * t) * 30, 20, i + time, 1); }
-      drawRock(ctx, 0, fx2, fy2, 52, u * 3, 1);
+      { const an = Math.atan2(fy2 - sy, fx2 - sx), ca = Math.cos(an), sa = Math.sin(an);
+        if (u < .05) K.dashLines(ctx, fx2, fy2, an, 140, 70, 7, pu.x | 0, { w: 4, color: 'rgba(40,26,18,.7)' });
+        K.hand(ctx, fx2 - ca * 46, fy2 - sa * 46, 50, an, { pose: 'fist', fill: '#9a7e62', ink: K.MANGA.ink, lite: 'rgba(225,200,160,.6)', shade: 'rgba(20,12,8,.4)', lw: 3.4, nail: 'rgba(0,0,0,0)', bony: true, flip: fx.f < 0 }); }
+      if (u >= 0 && u < .16) { K.speedLines(ctx, pu.x, pu.y - 20, 90, 260, 26, pu.x | 0, { alpha: .55 * (1 - u / .16), w: .02 }); K.burst(ctx, pu.x, pu.y - 20, 70 * (1 - u * 2), pu.y | 0, { fill: '#fff4dc', lw: 3 }); }
       if (u >= 0 && u < .5) {
         dustRing(ctx, pu.x, pu.y, 160 + u * 160, 12, 36, 1 - u / .5, pu.x);
         K.fx.debris(ctx, pu.x, pu.y - 10, 220, u * 1.6, pu.y, '#6e5844', 14);

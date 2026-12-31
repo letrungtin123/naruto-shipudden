@@ -1259,35 +1259,130 @@
   // Doki: one of Tayuya's three ogres (front-facing, slight 3/4). Feet at (100, 236).
   const DOKI = [['#8a7aa0', '#f0ece4', '#e8dcc0'], ['#9a6a5a', '#e8e0d0', '#2a2028'], ['#6a8a86', '#dcd8e8', '#f0e0c0']];
   function ogreImg(v) {
-    return Kit().sprite('snd:ogre' + v, 200, 240, g => {
-      const [SK, HR, HN] = DOKI[v], SKD = mixc(SK, '#1a1028', .35);
-      // Legs and loincloth.
-      for (const x of [70, 122]) cel(g, () => { g.beginPath(); g.moveTo(x - 4, 170); g.lineTo(x + 18, 170); g.lineTo(x + 20, 230); g.lineTo(x - 8, 232); g.closePath(); }, SKD, 3);
-      cel(g, () => { g.beginPath(); g.moveTo(58, 150); g.lineTo(146, 150); g.lineTo(140, 196); g.lineTo(102, 188); g.lineTo(64, 196); g.closePath(); }, '#2e2434', 3);
-      g.strokeStyle = '#c8a050'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(70 + i * 20, 156); g.lineTo(76 + i * 20, 186); g.stroke(); }
-      // Huge hunched torso.
-      cel(g, () => { g.beginPath(); g.moveTo(52, 152); g.quadraticCurveTo(28, 110, 46, 70); g.quadraticCurveTo(100, 44, 158, 70); g.quadraticCurveTo(178, 112, 150, 152); g.closePath(); }, SK, 3.2);
-      g.fillStyle = SKD; g.beginPath(); g.moveTo(120, 64); g.quadraticCurveTo(176, 110, 150, 152); g.lineTo(120, 152); g.closePath(); g.fill();
-      g.strokeStyle = mixc(SK, '#1a1028', .55); g.lineWidth = 2;
-      g.beginPath(); g.moveTo(100, 84); g.lineTo(100, 140); g.moveTo(66, 96); g.quadraticCurveTo(84, 108, 98, 98); g.moveTo(134, 96); g.quadraticCurveTo(118, 108, 102, 98); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(76, 92, 18, 10, -.4, 0, TAU); g.fill();
-      // Hanging left arm with claws.
-      cel(g, () => { g.beginPath(); g.moveTo(46, 76); g.quadraticCurveTo(14, 110, 22, 170); g.lineTo(42, 172); g.quadraticCurveTo(40, 120, 62, 96); g.closePath(); }, SK, 3);
-      g.fillStyle = '#efe6d0'; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(22 + i * 7, 170); g.lineTo(24 + i * 7, 182); g.lineTo(28 + i * 7, 170); g.fill(); }
-      // Wild white mane.
-      cel(g, () => { g.beginPath(); g.moveTo(64, 60); for (let i = 0; i <= 8; i++) { const a = Math.PI * (1.05 + i * .1125), r = i % 2 ? 46 : 60; g.lineTo(100 + Math.cos(a) * r, 52 + Math.sin(a) * r * .8); } g.lineTo(140, 62); g.quadraticCurveTo(150, 100, 136, 118); g.lineTo(64, 118); g.quadraticCurveTo(50, 100, 64, 60); g.closePath(); }, HR, 3);
-      g.fillStyle = 'rgba(120,110,140,.3)'; g.fillRect(100, 10, 60, 110);
-      // Face, blindfold, fangs, horns.
-      cel(g, () => { g.beginPath(); g.ellipse(100, 70, 30, 30, 0, 0, TAU); }, SK, 3);
-      g.fillStyle = SKD; g.beginPath(); g.ellipse(112, 76, 20, 24, 0, 0, TAU); g.fill();
-      cel(g, () => { g.beginPath(); g.moveTo(68, 56); g.quadraticCurveTo(100, 50, 132, 56); g.lineTo(132, 68); g.quadraticCurveTo(100, 62, 68, 68); g.closePath(); }, '#efe8d6', 2.4);
-      g.strokeStyle = 'rgba(120,100,80,.6)'; g.lineWidth = 1; for (let x = 74; x < 130; x += 7) { g.beginPath(); g.moveTo(x, 56); g.lineTo(x + 3, 67); g.stroke(); }
-      cel(g, () => { g.beginPath(); g.moveTo(80, 80); g.quadraticCurveTo(100, 76, 120, 80); g.quadraticCurveTo(116, 98, 100, 99); g.quadraticCurveTo(84, 98, 80, 80); g.closePath(); }, '#3a0a14', 2.2);
+    return Kit().sprite('snd:ogreM' + v, 200, 240, g => {
+      const K = Kit(), [SK, HR, HN] = DOKI[v], SKD = mixc(SK, '#1a1028', .4), SKL = mixc(SK, '#ffffff', .32), IN = K.MANGA.ink;
+      const HRD = mixc(HR, '#3a3050', .35), CL = '#2a2230', CLD = '#16111c';
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const ink = (p, w = 3) => K.inkOutline(g, p, w, { color: IN });
+      const fillInk = (p, fill, w = 3) => { p(); g.fillStyle = fill; g.fill(); ink(p, w); };
+      const inside = (p, f) => { g.save(); p(); g.clip(); f(); g.restore(); };
+      const shadowR = (p, x0, col = SKD) => inside(p, () => {
+        g.fillStyle = col; g.beginPath(); g.moveTo(x0, -10); g.quadraticCurveTo(x0 + 26, 120, x0 - 6, 250); g.lineTo(220, 250); g.lineTo(220, -10); g.fill();
+        K.tone(g, () => { g.beginPath(); g.moveTo(x0 + 10, -10); g.quadraticCurveTo(x0 + 36, 120, x0 + 6, 250); g.lineTo(220, 250); g.lineTo(220, -10); g.closePath(); }, { size: 4, alpha: .5 });
+      });
+
+      // Back of the wild mane: a ragged spiky mass behind the head and shoulders.
+      const maneBack = () => {
+        g.beginPath(); g.moveTo(48, 98);
+        const N = 13;
+        for (let i = 0; i <= N; i++) {
+          const a = Math.PI * (.86 + i / N * 1.28), r = i % 2 ? 36 : 60 + (i % 4 === 0 ? 10 : 0);
+          g.lineTo(100 + Math.cos(a) * r * 1.1, 50 + Math.sin(a) * r * .86);
+        }
+        g.lineTo(152, 98); g.closePath();
+      };
+      fillInk(maneBack, HR, 3.2);
+      inside(maneBack, () => { g.fillStyle = HRD; g.fillRect(104, 0, 100, 110); K.tone(g, () => { g.beginPath(); g.rect(112, 0, 100, 110); }, { size: 4, alpha: .4 }); });
+      for (let i = 0; i < 9; i++) {
+        const a = Math.PI * (1.0 + i / 8 * 1.0), r0 = 22, r1 = 48;
+        K.inkCurve(g, 100 + Math.cos(a) * r0, 50 + Math.sin(a) * r0 * .86, 100 + Math.cos(a + .12) * (r0 + r1) * .55, 50 + Math.sin(a + .12) * (r0 + r1) * .5, 100 + Math.cos(a) * r1, 50 + Math.sin(a) * r1 * .86, 2, { color: IN });
+      }
+
+      // Legs: thick, bow-legged, knees out; clawed feet.
+      for (const s of [-1, 1]) {
+        const hx = 100 + s * 24;
+        const leg = () => { g.beginPath(); g.moveTo(hx - 18, 162); g.quadraticCurveTo(hx - 22 + s * 10, 196, hx - 11 + s * 9, 226); g.lineTo(hx + 11 + s * 9, 226); g.quadraticCurveTo(hx + 24 + s * 10, 192, hx + 18, 162); g.closePath(); };
+        fillInk(leg, s < 0 ? SK : SKD, 3);
+        inside(leg, () => { g.fillStyle = SKD; g.beginPath(); g.ellipse(hx + 14 + s * 6, 196, 12, 40, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(hx - 8 + s * 6, 190, 4, 18, .1, 0, TAU); g.fill(); });
+        K.inkCurve(g, hx - 6 + s * 8, 200, hx + 2 + s * 10, 204, hx + 9 + s * 9, 199, 2, { color: IN });
+        // iron ankle ring
+        fillInk(() => { g.beginPath(); g.ellipse(hx + s * 9, 222, 15, 5, 0, 0, TAU); }, '#4c4a58', 2);
+        K.paw(g, hx + s * 9 - s * 4, 229, 24, s > 0 ? .5 : Math.PI - .5, { fill: SKD, ink: IN, claw: '#efe6d0', toes: 3, lw: 2.2 });
+      }
+
+      // Loincloth with a ragged hem, rope belt (shimenawa twist).
+      const cloth = () => { g.beginPath(); g.moveTo(58, 150); g.lineTo(142, 150); g.lineTo(152, 192); g.lineTo(134, 200); g.lineTo(122, 191); g.lineTo(104, 206); g.lineTo(88, 192); g.lineTo(70, 202); g.lineTo(50, 190); g.closePath(); };
+      fillInk(cloth, CL, 3);
+      inside(cloth, () => { g.fillStyle = CLD; g.beginPath(); g.moveTo(104, 150); g.lineTo(160, 150); g.lineTo(160, 210); g.lineTo(108, 210); g.fill(); });
+      for (const [x0, x1] of [[74, 70], [92, 88], [112, 116], [130, 136]]) K.inkCurve(g, x0, 160, (x0 + x1) / 2 + 2, 178, x1, 196, 1.8, { color: 'rgba(200,190,220,.35)' });
+      const belt = () => { g.beginPath(); g.moveTo(54, 144); g.quadraticCurveTo(100, 154, 146, 144); g.lineTo(147, 158); g.quadraticCurveTo(100, 168, 53, 158); g.closePath(); };
+      fillInk(belt, '#d9c48c', 2.4);
+      g.strokeStyle = 'rgba(110,80,40,.75)'; g.lineWidth = 1.6;
+      for (let x = 58; x < 146; x += 7) { const y = 146 + Math.pow((x - 100) / 46, 2) * -4 + 4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 6, y + 10); g.stroke(); }
+      // paper streamers (shide) hanging off the rope
+      for (const x of [76, 124]) fillInk(() => { g.beginPath(); g.moveTo(x - 5, 160); g.lineTo(x + 5, 160); g.lineTo(x + 2, 170); g.lineTo(x + 8, 170); g.lineTo(x + 3, 184); g.lineTo(x - 3, 176); g.lineTo(x + 1, 170); g.lineTo(x - 5, 170); g.closePath(); }, '#fbf6ea', 1.5);
+
+      // Torso: huge V-shaped hunch, traps up to the jaw, pecs and abs carved in ink.
+      const torso = () => {
+        g.beginPath(); g.moveTo(66, 152);
+        g.bezierCurveTo(54, 128, 40, 110, 32, 88); g.bezierCurveTo(28, 70, 50, 58, 74, 60);
+        g.quadraticCurveTo(100, 70, 126, 60); g.bezierCurveTo(150, 58, 172, 70, 168, 88);
+        g.bezierCurveTo(160, 110, 146, 128, 134, 152); g.closePath();
+      };
+      torso(); g.fillStyle = SK; g.fill();
+      shadowR(torso, 116);
+      inside(torso, () => { g.fillStyle = SKL; g.beginPath(); g.ellipse(68, 92, 20, 9, -.35, 0, TAU); g.fill(); g.beginPath(); g.ellipse(88, 124, 6, 4, 0, 0, TAU); g.fill(); });
+      ink(torso, 3.4);
+      K.inkCurve(g, 52, 96, 74, 118, 98, 106, 3.2, { color: IN });
+      K.inkCurve(g, 102, 106, 126, 118, 148, 96, 3.2, { color: IN });
+      K.inkCurve(g, 100, 80, 102, 98, 100, 112, 2, { color: IN });
+      for (const y of [122, 134, 146]) { K.inkCurve(g, 86, y, 93, y + 4, 99, y, 2, { color: IN }); K.inkCurve(g, 101, y, 107, y + 4, 114, y, 2, { color: IN }); }
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) K.inkCurve(g, 100 + s * (44 - i * 3), 108 + i * 9, 100 + s * (38 - i * 3), 112 + i * 9, 100 + s * (34 - i * 3), 110 + i * 9, 1.6, { color: IN });
+      K.inkCurve(g, 70, 64, 84, 74, 92, 80, 2, { color: IN }); K.inkCurve(g, 130, 64, 116, 74, 108, 80, 2, { color: IN });
+
+      // Left arm hanging to the knee, ending in a clawed hand.
+      const arm = () => { g.beginPath(); g.moveTo(28, 72); g.bezierCurveTo(8, 90, 8, 118, 16, 136); g.quadraticCurveTo(12, 156, 20, 170); g.lineTo(42, 170); g.quadraticCurveTo(46, 150, 42, 134); g.bezierCurveTo(56, 118, 60, 94, 56, 78); g.closePath(); };
+      arm(); g.fillStyle = SK; g.fill();
+      inside(arm, () => { g.fillStyle = SKD; g.beginPath(); g.moveTo(40, 70); g.quadraticCurveTo(52, 104, 34, 132); g.quadraticCurveTo(40, 150, 34, 176); g.lineTo(70, 176); g.lineTo(70, 70); g.fill(); g.fillStyle = SKL; g.beginPath(); g.ellipse(20, 104, 4, 16, .15, 0, TAU); g.fill(); });
+      ink(arm, 3);
+      K.inkCurve(g, 18, 134, 26, 130, 36, 136, 2, { color: IN });
+      fillInk(() => { g.beginPath(); g.rect(17, 154, 28, 12); }, '#4c4a58', 2);
+      g.fillStyle = '#d8d4e0'; for (const x of [22, 31, 40]) { g.beginPath(); g.moveTo(x - 3, 154); g.lineTo(x, 147); g.lineTo(x + 3, 154); g.fill(); }
+      K.hand(g, 31, 168, 24, Math.PI / 2 + .12, { pose: 'grab', fill: SK, ink: IN, claw: true, clawColor: '#efe6d0', lw: 2.4, flip: true, shade: 'rgba(30,10,40,.3)' });
+
+      // Right shoulder cap (the club arm pivots here, drawn live).
+      const sh = () => { g.beginPath(); g.ellipse(150, 80, 22, 18, .3, 0, TAU); };
+      fillInk(sh, SKD, 3);
+      inside(sh, () => { g.fillStyle = SK; g.beginPath(); g.ellipse(142, 72, 14, 9, .3, 0, TAU); g.fill(); });
+
+      // Head: sunk low between the traps, heavy jaw.
+      const head = () => { g.beginPath(); g.moveTo(76, 48); g.quadraticCurveTo(78, 22, 100, 20); g.quadraticCurveTo(122, 22, 124, 48); g.quadraticCurveTo(130, 74, 114, 86); g.quadraticCurveTo(100, 94, 86, 86); g.quadraticCurveTo(70, 74, 76, 48); g.closePath(); };
+      head(); g.fillStyle = SK; g.fill();
+      inside(head, () => { g.fillStyle = SKD; g.beginPath(); g.moveTo(108, 10); g.quadraticCurveTo(122, 56, 104, 100); g.lineTo(140, 100); g.lineTo(140, 10); g.fill(); });
+      ink(head, 3);
+      // Blindfold bandage, tails fluttering off the left.
+      const band = () => { g.beginPath(); g.moveTo(74, 36); g.quadraticCurveTo(100, 30, 126, 36); g.lineTo(127, 50); g.quadraticCurveTo(100, 44, 73, 50); g.closePath(); };
+      fillInk(band, '#efe8d6', 2.2);
+      inside(band, () => { g.fillStyle = 'rgba(120,100,90,.35)'; g.fillRect(104, 20, 40, 40); });
+      g.strokeStyle = 'rgba(120,100,80,.6)'; g.lineWidth = 1.2; for (let x = 78; x < 126; x += 7) { g.beginPath(); g.moveTo(x, 36); g.lineTo(x + 4, 48); g.stroke(); }
+      for (const [dy, len] of [[0, 30], [8, 22]]) {
+        const p = () => { g.beginPath(); g.moveTo(76, 40 + dy * .5); g.quadraticCurveTo(62, 34 + dy, 76 - len, 46 + dy); g.lineTo(78 - len + 6, 52 + dy); g.quadraticCurveTo(64, 44 + dy, 76, 47 + dy * .5); g.closePath(); };
+        fillInk(p, '#efe8d6', 1.8);
+      }
+      // Brow knot above the band, flared nostrils.
+      K.inkCurve(g, 82, 33, 100, 26, 118, 33, 2.6, { color: IN });
+      K.inkCurve(g, 92, 58, 96, 54, 99, 58, 2.2, { color: IN }); K.inkCurve(g, 101, 58, 104, 54, 108, 58, 2.2, { color: IN });
+      // Huge grinning maw with an underbite and two tusks.
+      const maw = () => { g.beginPath(); g.moveTo(80, 64); g.quadraticCurveTo(100, 70, 120, 64); g.quadraticCurveTo(118, 86, 100, 88); g.quadraticCurveTo(82, 86, 80, 64); g.closePath(); };
+      fillInk(maw, '#3a0a14', 2.4);
+      inside(maw, () => { g.fillStyle = '#7a1a2a'; g.beginPath(); g.ellipse(100, 86, 12, 6, 0, 0, TAU); g.fill(); });
       g.fillStyle = '#f6efdc';
-      for (const x of [84, 111]) { g.beginPath(); g.moveTo(x, 81); g.lineTo(x + 3, 92); g.lineTo(x + 6, 81); g.fill(); }
-      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(88 + i * 6, 97); g.lineTo(91 + i * 6, 90); g.lineTo(94 + i * 6, 97); g.fill(); }
+      for (let i = 0; i < 6; i++) { const x = 83 + i * 6; g.beginPath(); g.moveTo(x, 65 + Math.abs(i - 2.5) * -.6); g.lineTo(x + 3, 72); g.lineTo(x + 6, 65 + Math.abs(i - 2.5) * -.6); g.fill(); }
+      for (const s of [-1, 1]) fillInk(() => { g.beginPath(); g.moveTo(100 + s * 12, 86); g.quadraticCurveTo(100 + s * 17, 70, 100 + s * 14, 58); g.quadraticCurveTo(100 + s * 10, 70, 100 + s * 6, 86); g.closePath(); }, '#f4ecd8', 1.8);
+
+      // Front mane clumps over the brow and down the cheeks.
+      const clump = (x, y, w, h, lean) => () => { g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x - w * .3 + lean * .3, y - h * .5, x + lean, y - h); g.quadraticCurveTo(x + w * .2 + lean * .4, y - h * .45, x + w, y); g.closePath(); };
+      for (const [x, y, w, h, l] of [[84, 34, 12, 26, -14], [100, 30, 12, 30, -2], [116, 34, 12, 26, 12], [76, 56, 8, 26, -16], [124, 56, 8, 26, 16]]) {
+        const p = clump(x, y, w, h, l); fillInk(p, x > 104 ? HRD : HR, 2.2);
+        K.inkCurve(g, x, y - 2, x + l * .3, y - h * .4, x + l * .7, y - h * .8, 1.3, { color: IN });
+      }
+      // Horns, ringed.
       const hn = v === 1 ? [0] : [-1, 1];
-      for (const s of hn) cel(g, () => { g.beginPath(); g.moveTo(100 + s * 14 - 6, 46); g.quadraticCurveTo(100 + s * 22, 22, 100 + s * 18 + (s ? 0 : 2), 6); g.quadraticCurveTo(100 + s * 28 + 4, 26, 100 + s * 14 + 6, 46); g.closePath(); }, HN, 2.4);
+      for (const s of hn) {
+        const bx = 100 + s * 16, p = () => { g.beginPath(); g.moveTo(bx - 7, 26); g.quadraticCurveTo(bx + s * 6 - 4, 8, bx + s * 10 + (s ? 0 : 2), -2 + 6); g.quadraticCurveTo(bx + s * 16 + 4, 12, bx + 7, 28); g.closePath(); };
+        fillInk(p, HN, 2.4);
+        inside(p, () => { g.strokeStyle = 'rgba(80,60,40,.55)'; g.lineWidth = 1.4; for (let y = 10; y < 28; y += 5) { g.beginPath(); g.moveTo(bx - 12, y + 2); g.lineTo(bx + 12, y - 1); g.stroke(); } g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(bx - 5 + s * 2, 8, 2.5, 16); });
+      }
     });
   }
   function clubImg() {
@@ -1302,16 +1397,25 @@
   }
   // Kyodaigumo: Kidōmaru's giant summoned spider (3/4 top view, facing +x). Body centre at (120, 100).
   function spiderImg() {
-    return Kit().sprite('snd:spider', 240, 170, g => {
-      const B = '#3a2a24', BD = '#21160f', M = '#d89a2a';
-      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
-        const ax = 112 + i * 14, ay = 100, kx = ax + (i - 1.5) * 22, ky = ay + s * 42 - 26, fx = kx + (i - 1.5) * 26, fy = ay + s * 62 + 4;
-        g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = 11; g.beginPath(); g.moveTo(ax, ay); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
-        g.strokeStyle = s > 0 ? B : BD; g.lineWidth = 7; g.beginPath(); g.moveTo(ax, ay); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke();
-        g.strokeStyle = M; g.lineWidth = 2; g.beginPath(); g.moveTo(kx - 3, ky - 2); g.lineTo(kx + 3, ky + 2); g.stroke();
+    return Kit().sprite('snd:spiderM', 240, 170, g => {
+      const K = Kit(), IN = K.MANGA.ink, B = '#3a2a24', BD = '#21160f', M = '#d89a2a';
+      // jointed legs: femur arching up to the knee, tibia + tarsus down to a hooked tip, bristles, banded joints
+      const seg = (x0, y0, x1, y1, w0, w1, col) => {
+        K.inkStroke(g, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], Math.max(w0, w1) + 3, { color: IN, taper0: w0 / Math.max(w0, w1), taper1: w1 / Math.max(w0, w1), swell: .4 });
+        K.inkStroke(g, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]], Math.max(w0, w1), { color: col, taper0: w0 / Math.max(w0, w1) * .9, taper1: w1 / Math.max(w0, w1) * .8, swell: .4 });
+      };
+      for (const s of [-1, 1]) for (let i = 3; i >= 0; i--) {
+        const ax = 112 + i * 12, ay = 100 + s * 6, kx = ax + (i - 1.5) * 24, ky = ay + s * 30 - 34, mx = kx + (i - 1.5) * 18, my = ay + s * 40 - 8, fx = mx + (i - 1.5) * 14, fy = ay + s * 54 - 4;
+        const col = s > 0 ? B : BD;
+        seg(ax, ay, kx, ky, 9, 7, col); seg(kx, ky, mx, my, 7, 5, col); seg(mx, my, fx, fy, 5, 2, col);
+        g.fillStyle = M; for (const [jx, jy] of [[kx, ky], [mx, my]]) { g.beginPath(); g.ellipse(jx, jy, 3.4, 2.4, 0, 0, TAU); g.fill(); g.strokeStyle = IN; g.lineWidth = 1; g.stroke(); }
+        g.strokeStyle = IN; g.lineWidth = 1;
+        for (let k = 1; k < 4; k++) { const u = k / 4, bx = kx + (mx - kx) * u, by = ky + (my - ky) * u; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + 4, by - 4 * s); g.stroke(); }
       }
       cel(g, () => { g.beginPath(); g.ellipse(70, 92, 58, 46, -.1, 0, TAU); }, B, 3.4);
       g.fillStyle = BD; g.beginPath(); g.ellipse(76, 104, 50, 32, -.1, 0, TAU); g.fill();
+      K.tone(g, () => { g.beginPath(); g.ellipse(80, 112, 44, 22, -.1, 0, TAU); }, { size: 3.4, alpha: .6, color: 'rgba(0,0,0,.7)' });
+      K.hatch(g, () => { g.beginPath(); g.ellipse(70, 92, 56, 44, -.1, 0, TAU); }, { gap: 4, angle: -.7, w: .8, color: 'rgba(0,0,0,.35)', x: 70, y: 92 });
       g.fillStyle = M;
       for (const [x, y, r] of [[58, 76, 10], [82, 72, 8], [46, 98, 7], [70, 96, 9], [92, 92, 6]]) { g.beginPath(); g.ellipse(x, y, r, r * .7, 0, 0, TAU); g.fill(); }
       g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(56, 70, 22, 10, -.3, 0, TAU); g.fill();
@@ -1482,6 +1586,12 @@
     ctx.globalCompositeOperation = 'source-over';
     dustRing(ctx, x, y, r, t, seed, 14);
     if (t < 1.1) K.fx.debris(ctx, x, y, r * 1.1, t / 1.1, seed, '#3a2c22', 14);
+    if (r >= 150 && t < .16) {
+      // manga "BAM": focus lines and a jagged impact star on the heavy hits
+      const e = 1 - t / .16;
+      K.speedLines(ctx, x, y - 14, r * .5, r * 1.5, 24, seed | 0, { alpha: .4 * e, w: .016 });
+      ctx.save(); ctx.globalAlpha *= Math.min(1, e * 1.6); K.burst(ctx, x, y - 14, r * (.2 + t * 1.2), (seed | 0) + 1, { fill: '#fff6ee', lw: 3, spikes: 15 }); ctx.restore();
+    }
   }
   function scorchG(ctx, x, y, r, alpha, seed, col = '30,18,14') {
     if (alpha <= .01) return;
@@ -1561,8 +1671,11 @@
     // arm + club pivot at the right shoulder
     ctx.save(); ctx.translate(48, -H * .66); ctx.rotate(rot);
     ctx.drawImage(clubImg(), -20, -150, 40, 160);
-    ctx.strokeStyle = INK; ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, -2); ctx.stroke();
-    ctx.strokeStyle = DOKI[o.v][0]; ctx.lineWidth = 14; ctx.stroke();
+    const SK = DOKI[o.v][0], K = Kit();
+    ctx.beginPath(); ctx.moveTo(-13, 36); ctx.quadraticCurveTo(-15, 18, -9, 6); ctx.lineTo(9, 6); ctx.quadraticCurveTo(15, 18, 13, 36); ctx.closePath();
+    ctx.fillStyle = SK; ctx.fill(); ctx.lineJoin = 'round'; ctx.strokeStyle = K.MANGA.ink; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(20,10,30,.3)'; ctx.fillRect(2, 8, 10, 26);
+    K.hand(ctx, 0, 16, 19, -Math.PI / 2, { pose: 'fist', fill: SK, ink: K.MANGA.ink, claw: true, clawColor: '#efe6d0', lw: 2.4 });
     ctx.restore();
     ctx.restore();
   }

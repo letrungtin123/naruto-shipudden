@@ -748,15 +748,19 @@
   // Ibuse, the giant salamander: flat wide head, beady eyes, a long body low on four stubby legs,
   // a paddle tail; slate-dark hide with pale spots and a lilac belly. Faces +x; origin = ground under its head.
   function ibuseSpr(open) {
-    return Kit().sprite('dv:ibuse' + (open ? 1 : 0), 780, 340, g => {
+    return Kit().sprite('dv:ibuseM' + (open ? 1 : 0), 780, 340, g => {
       g.scale(2, 2); g.translate(270, 160);   // covers x -270..120, y -160..10
       g.lineJoin = 'round'; g.lineCap = 'round';
+      const K = Kit();
+      // A splayed salamander limb: fat upper arm bowing out, short forearm, wide four-toed foot.
       const leg = (x, y, w, h, c, fw) => {
-        cel(g, () => blob(g, [[x - w * .5, y - h], [x + w * .5, y - h], [x + w * .6, y - 6], [x + w * .5 + fw, y], [x - w * .6, y], [x - w * .6, y - 8]]), c, () => {
-          g.fillStyle = 'rgba(10,10,20,.3)'; g.fillRect(x - w, y - h * .5, w * .7, h);
-        }, 3);
-        g.strokeStyle = IB.line; g.lineWidth = 2;
-        for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + w * .1 + i * 6 + fw * .3, y - 2); g.lineTo(x + w * .2 + i * 7 + fw * .5, y + 3); g.stroke(); }
+        const pts = [[x, y - h], [x - 6, y - h * .38], [x + fw * .4, y - 13]];
+        const run = (ext, col, k = 1) => { g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w * .82 * k + ext; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[1][0], pts[1][1]); g.stroke(); g.lineWidth = w * .58 * k + ext; g.beginPath(); g.moveTo(pts[1][0], pts[1][1]); g.lineTo(pts[2][0], pts[2][1]); g.stroke(); };
+        run(5, IB.line); run(0, c);
+        g.save(); g.translate(-w * .16, w * .1); run(0, 'rgba(10,10,20,.28)', .4); g.restore();
+        g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.beginPath(); g.moveTo(pts[0][0] + w * .2, pts[0][1] + 4); g.lineTo(pts[1][0] + w * .15, pts[1][1] - 2); g.stroke();
+        K.inkCurve(g, pts[1][0] - w * .3, pts[1][1] + 2, pts[1][0], pts[1][1] + 6, pts[1][0] + w * .3, pts[1][1] + 1, 1.6, { color: IB.line });
+        K.paw(g, pts[2][0] - w * .4, y - 12, w * 1.2, .05, { fill: c, ink: IB.line, claw: false, toes: 4, lw: 2.8, shade: 'rgba(10,10,20,.3)', lite: 'rgba(255,255,255,.22)' });
       };
       // far legs
       leg(-150, -4, 26, 44, IB.dark, 10); leg(30, -6, 26, 46, IB.dark, 12);
@@ -781,6 +785,8 @@
         // skin folds along the flank
         g.strokeStyle = 'rgba(15,15,25,.55)'; g.lineWidth = 2.2;
         for (let i = 0; i < 6; i++) { const x = -140 + i * 30; g.beginPath(); g.moveTo(x, -52); g.quadraticCurveTo(x + 8, -42, x + 2, -30); g.stroke(); }
+        K.tone(g, () => { g.beginPath(); g.rect(-200, -34, 280, 26); }, { size: 3.2, alpha: .5 });
+        K.hatch(g, () => { g.beginPath(); g.rect(-200, -70, 270, 12); }, { gap: 3.4, angle: -.6, w: .9, x: -60, y: -64 });
       });
       // head: broad and flat, wider than the neck
       const head = () => blob(g, [[30, -112], [80, -120], [116, -98], [122, -62], [100, -36], [50, -32], [20, -56]]);

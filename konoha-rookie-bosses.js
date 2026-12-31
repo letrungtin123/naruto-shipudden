@@ -1066,29 +1066,53 @@
       for (const [x0, y0, x1, y1] of [[-14, -30, -2, 4], [-24, -14, -12, 24], [4, -14, 14, 20], [62, -6, 50, 4]]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 + 8, (y0 + y1) / 2, x1, y1); g.stroke(); }
     });
   }
-  // Katsuyu (big summon) facing +x: pale slug body, the blue stripes down her back, eyestalks.
+  // Katsuyu (big summon) facing +x: soft pale slug, a raised mantle with the blue stripes, glossy slime
+  // highlights, a frilled foot, curving eyestalks with gentle anime eyes.
   function slugImg() {
-    return spr('slug', 300, 210, g => {
-      g.translate(150, 170);
-      const body = () => { g.beginPath(); g.moveTo(-140, 30); g.quadraticCurveTo(-150, -40, -70, -70); g.quadraticCurveTo(10, -110, 70, -110); g.quadraticCurveTo(128, -110, 134, -60); g.quadraticCurveTo(140, -10, 118, 30); g.closePath(); };
-      body(); g.fillStyle = '#eef0f4'; g.fill();
+    return spr('slugM', 300, 210, g => {
+      const K = Kit(), IN = '#1a2236', W = '#eef1f6', WD = '#c6cfdd', WDD = '#9eabc2', BL = '#4a7ad0', BLD = '#2c4f98';
+      g.translate(150, 170); g.lineJoin = 'round'; g.lineCap = 'round';
+      // frilled foot skirt
+      const foot = () => { g.beginPath(); g.moveTo(-146, 24); for (let i = 0; i <= 14; i++) { const x = -146 + i * 19.5; g.quadraticCurveTo(x + 5, 36, x + 10, 30); g.quadraticCurveTo(x + 15, 26, x + 19.5, 31); } g.lineTo(130, 14); g.lineTo(-140, 10); g.closePath(); };
+      foot(); g.fillStyle = WD; g.fill(); K.inkOutline(g, foot, 2.4, { color: IN });
+      // body: low tail rising to the mantle hump, neck lifting the head
+      const body = () => { g.beginPath(); g.moveTo(-148, 24); g.quadraticCurveTo(-122, 2, -94, -22); g.bezierCurveTo(-72, -64, -22, -84, 18, -78); g.bezierCurveTo(48, -74, 62, -58, 76, -66); g.bezierCurveTo(88, -102, 128, -110, 138, -76); g.bezierCurveTo(146, -48, 140, -8, 128, 22); g.closePath(); };
+      body(); g.fillStyle = W; g.fill();
       g.save(); body(); g.clip();
-      g.fillStyle = '#cfd6e2'; g.fillRect(-160, -10, 320, 60);
-      g.fillStyle = '#b8c4d6'; g.fillRect(-160, 12, 320, 40);
-      g.fillStyle = '#4a7ad0';
-      for (const [o, w] of [[-20, 10], [8, 9]]) { g.beginPath(); g.moveTo(-138, 18 + o); g.quadraticCurveTo(-130, -54 + o, -60, -80 + o); g.quadraticCurveTo(20, -116 + o, 90, -112 + o); g.lineTo(90, -112 + o + w); g.quadraticCurveTo(20, -104 + o + w, -56, -70 + o + w); g.quadraticCurveTo(-120, -44 + o + w, -126, 18 + o); g.closePath(); g.fill(); }
-      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(40, -92, 40, 8, -.1, 0, TAU); g.fill();
-      g.restore();
-      body(); g.strokeStyle = '#1e2a40'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
-      // eyestalks and eyes
-      for (const [x, h] of [[96, 46], [118, 40]]) {
-        g.strokeStyle = '#1e2a40'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 8, -100); g.lineTo(x, -100 - h); g.stroke();
-        g.strokeStyle = '#e8ecf2'; g.lineWidth = 7; g.stroke();
-        g.fillStyle = '#1e2a40'; g.beginPath(); g.arc(x, -100 - h, 8, 0, TAU); g.fill();
-        g.fillStyle = '#ffd860'; g.beginPath(); g.arc(x + 1, -100 - h, 5, 0, TAU); g.fill();
-        g.fillStyle = '#1e2a40'; g.fillRect(x - .5, -104 - h, 2.6, 8);
+      g.fillStyle = WD; g.beginPath(); g.moveTo(-160, -4); g.quadraticCurveTo(0, 18, 160, -12); g.lineTo(160, 40); g.lineTo(-160, 40); g.fill();
+      K.tone(g, () => { g.beginPath(); g.moveTo(-160, 4); g.quadraticCurveTo(0, 24, 160, -4); g.lineTo(160, 40); g.lineTo(-160, 40); g.closePath(); }, { size: 3.6, alpha: .4, color: 'rgba(30,40,80,.6)' });
+      g.fillStyle = WDD; g.fillRect(-160, 14, 320, 20);
+      // the blue stripes running along the back and up the neck
+      for (const [o, w] of [[-16, 11], [10, 9]]) {
+        const p = () => { g.beginPath(); g.moveTo(-140, 20 + o); g.quadraticCurveTo(-104, -40 + o, -60, -64 + o * .7); g.bezierCurveTo(-20, -84 + o * .5, 40, -78 + o * .5, 74, -62 + o * .5); g.quadraticCurveTo(96, -100 + o * .4, 120, -104 + o * .3); g.lineTo(120, -104 + o * .3 + w); g.quadraticCurveTo(96, -90 + o * .4 + w, 74, -54 + o * .5 + w); g.bezierCurveTo(40, -70 + o * .5 + w, -20, -76 + o * .5 + w, -56, -56 + o * .7 + w); g.quadraticCurveTo(-96, -32 + o + w, -128, 20 + o); g.closePath(); };
+        p(); g.fillStyle = BL; g.fill(); g.save(); p(); g.clip(); g.fillStyle = BLD; g.fillRect(-160, -60 + o, 320, 80); g.restore();
       }
-      g.strokeStyle = '#1e2a40'; g.lineWidth = 3; g.beginPath(); g.moveTo(124, -40); g.quadraticCurveTo(132, -30, 128, -18); g.stroke();
+      // mantle bumps
+      for (let i = 0; i < 18; i++) { const x = -90 + hash(i * 3.3) * 170, y = -70 + hash(i * 5.1) * 50 + Math.abs(x) * .1, r = 2.4 + hash(i * 7.7) * 3; g.fillStyle = 'rgba(160,175,205,.55)'; g.beginPath(); g.ellipse(x, y, r, r * .7, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.arc(x - r * .3, y - r * .3, r * .35, 0, TAU); g.fill(); }
+      g.restore();
+      K.inkOutline(g, body, 3.4, { color: IN });
+      // glossy slime highlights
+      K.inkCurve(g, -70, -50, -30, -78, 20, -74, 5, { color: 'rgba(255,255,255,.9)' });
+      K.inkCurve(g, 90, -98, 110, -104, 124, -92, 3.4, { color: 'rgba(255,255,255,.9)' });
+      g.fillStyle = '#ffffff'; for (const [x, y] of [[-84, -34], [40, -70], [132, -56]]) { g.beginPath(); g.arc(x, y, 2.2, 0, TAU); g.fill(); }
+      // mantle rim crease
+      K.inkCurve(g, -110, -8, -40, -36, 60, -40, 1.8, { color: 'rgba(26,34,54,.6)' });
+      // eyestalks: soft curved stalks with gentle eyes
+      for (const [x, h, lean] of [[100, 46, -8], [122, 40, 6]]) {
+        const ex = x + lean, ey = -100 - h;
+        g.strokeStyle = IN; g.lineWidth = 12; g.beginPath(); g.moveTo(x - 8, -98); g.quadraticCurveTo(x - 6, -100 - h * .6, ex, ey); g.stroke();
+        g.strokeStyle = W; g.lineWidth = 8; g.stroke();
+        g.strokeStyle = WD; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x - 5, -98); g.quadraticCurveTo(x - 3, -100 - h * .6, ex + 2, ey + 4); g.stroke();
+        g.fillStyle = W; g.beginPath(); g.ellipse(ex, ey, 9, 8, 0, 0, TAU); g.fill(); g.strokeStyle = IN; g.lineWidth = 2.2; g.stroke();
+        g.fillStyle = '#1e2a50'; g.beginPath(); g.ellipse(ex + 2, ey + .5, 4, 5, 0, 0, TAU); g.fill();
+        g.fillStyle = '#5a8ae0'; g.beginPath(); g.ellipse(ex + 2, ey + 2, 2.6, 2.4, 0, 0, TAU); g.fill();
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex + .6, ey - 1.6, 1.6, 0, TAU); g.fill();
+        K.inkStroke(g, [[ex - 8, ey - 4], [ex, ey - 8], [ex + 8, ey - 5]], 2.4, { color: IN });
+      }
+      // small mouth and the lower tentacles
+      K.inkCurve(g, 126, -38, 134, -32, 132, -24, 2, { color: IN });
+      for (const dy of [0, 10]) { g.strokeStyle = IN; g.lineWidth = 6; g.beginPath(); g.moveTo(130, -16 + dy); g.quadraticCurveTo(144, -14 + dy, 148, -6 + dy); g.stroke(); g.strokeStyle = W; g.lineWidth = 3; g.stroke(); }
+      g.fillStyle = 'rgba(255,140,160,.35)'; g.beginPath(); g.ellipse(118, -52, 7, 4, 0, 0, TAU); g.fill();
     });
   }
   // Rotation sphere: clear centre, pale-blue chakra thickening toward the rim.

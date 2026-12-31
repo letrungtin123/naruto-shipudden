@@ -2022,12 +2022,9 @@
     ctx.fill();
     // the hammer fist: a heavy rounded block with knuckle ridges and spikes
     ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(ey - my, ex - mx));
-    ctx.beginPath(); ctx.moveTo(-size * .6, -size * .7); ctx.quadraticCurveTo(size * 1.1, -size * .95, size * .95, 0); ctx.quadraticCurveTo(size * 1.1, size * .95, -size * .6, size * .7); ctx.quadraticCurveTo(-size * .9, 0, -size * .6, -size * .7); ctx.closePath();
-    fleshFill(ctx, 1);
-    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(size * .1, -size * .45, size * .5, size * .14, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#1e120c'; ctx.lineWidth = 2.4; ctx.beginPath();
-    for (let i = -1; i <= 1; i++) { ctx.moveTo(size * .5, i * size * .3); ctx.lineTo(size * .92, i * size * .32); }
-    ctx.stroke();
+    // a huge clawed fist of curse-mark flesh, knuckles leading
+    K.hand(ctx, -size * .7, 0, size * 1.55, 0, { pose: 'fist', fill: '#685852', ink: '#1e120c', lite: 'rgba(255,230,210,.28)', shade: 'rgba(20,10,8,.35)', claw: true, clawColor: '#2a1c18', lw: 3, bony: true, flip: f < 0 });
+    ctx.strokeStyle = 'rgba(255,140,60,.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-size * .4, -size * .2); ctx.lineTo(-size * .05, -size * .05); ctx.lineTo(-size * .25, size * .2); ctx.stroke();
     ctx.fillStyle = '#3a2c28'; ctx.strokeStyle = '#1e120c'; ctx.lineWidth = 2;
     for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-size * .2 + i * size * .35, -size * .78); ctx.lineTo(-size * .05 + i * size * .35, -size * 1.15); ctx.lineTo(size * .1 + i * size * .35, -size * .78); ctx.closePath(); ctx.fill(); ctx.stroke(); }
     ctx.restore();

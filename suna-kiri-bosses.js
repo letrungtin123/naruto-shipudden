@@ -1689,20 +1689,59 @@
     };
     blades(false);
     ctx.scale(f, 1);
-    // legs, wooden body with the chest core, red hair
-    ctx.strokeStyle = O; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(-6, -36); ctx.lineTo(-10, 0); ctx.moveTo(6, -36); ctx.lineTo(10, 0); ctx.stroke();
-    ctx.strokeStyle = '#8a7462'; ctx.lineWidth = 4.4; ctx.stroke();
-    ctx.fillStyle = '#7e6a5a'; ctx.strokeStyle = O; ctx.lineWidth = 3;
-    rrect(ctx, -13, -78, 26, 44, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e8dcc0'; rrect(ctx, -6, -70, 12, 18, 3); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#b02a2a'; ctx.fillRect(-2, -66, 4, 10);
-    // arms forward, palms open (the flame jets)
-    ctx.strokeStyle = O; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(8, -70); ctx.lineTo(26, -60); ctx.lineTo(36, -58); ctx.stroke();
-    ctx.strokeStyle = '#9a8470'; ctx.lineWidth = 3.6; ctx.stroke();
-    ctx.fillStyle = '#e8d6c2'; ctx.strokeStyle = O; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.ellipse(0, -90, 11, 12, 0, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#c2342c';
-    ctx.beginPath(); ctx.moveTo(-12, -86); for (let i = 0; i <= 8; i++) { const an = Math.PI * .95 + i / 8 * Math.PI * 1.15, r = i % 2 ? 11 : 16; ctx.lineTo(Math.cos(an) * r, -92 + Math.sin(an) * r); } ctx.lineTo(10, -94); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#5a3020'; ctx.beginPath(); ctx.arc(4, -89, 1.8, 0, TAU); ctx.fill();
+    // Sasori's own puppet body: jointed lacquered wood, the heart cylinder in the chest, red hair, sleepy eyes.
+    const K = Kit(), IN = K.MANGA.ink, WOOD = '#c9b59a', WOOD_D = '#8a7460', SKIN = '#f1e2cf', HAIR = '#c8322a', HAIR_D = '#7a1612';
+    const joint = (jx, jy, r) => { ctx.fillStyle = WOOD_D; ctx.beginPath(); ctx.arc(jx, jy, r, 0, TAU); ctx.fill(); ctx.strokeStyle = IN; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.arc(jx - r * .3, jy - r * .3, r * .35, 0, TAU); ctx.fill(); };
+    const bone = (x0, y0, x1, y1, w0, w1, col) => {
+      const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+      const p = () => { ctx.beginPath(); ctx.moveTo(x0 + nx * w0, y0 + ny * w0); ctx.lineTo(x1 + nx * w1, y1 + ny * w1); ctx.lineTo(x1 - nx * w1, y1 - ny * w1); ctx.lineTo(x0 - nx * w0, y0 - ny * w0); ctx.closePath(); };
+      p(); ctx.fillStyle = col; ctx.fill();
+      ctx.save(); p(); ctx.clip(); ctx.fillStyle = 'rgba(40,20,10,.3)'; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1 + nx * 9, y1 + ny * 9); ctx.lineTo(x0 + nx * 9, y0 + ny * 9); ctx.fill(); ctx.restore();
+      p(); ctx.strokeStyle = IN; ctx.lineWidth = 1.8; ctx.stroke();
+    };
+    // far leg, near leg (wide stance)
+    bone(-5, -40, -12, -20, 4.6, 3.8, WOOD_D); bone(-12, -20, -14, -2, 3.8, 3, WOOD_D); joint(-12, -20, 3.4);
+    bone(6, -40, 13, -20, 4.6, 3.8, WOOD); bone(13, -20, 15, -2, 3.8, 3, WOOD); joint(13, -20, 3.4);
+    for (const [fx2, col] of [[-14, WOOD_D], [15, WOOD]]) { ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.ellipse(fx2 + 3, -1, 7, 3, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = IN; ctx.lineWidth = 1.4; ctx.stroke(); }
+    // hips + segmented torso, the black cloak hanging off the back shoulder
+    const cloak = () => { ctx.beginPath(); ctx.moveTo(-12, -76); ctx.quadraticCurveTo(-26, -50, -24, -24); ctx.lineTo(-16, -30); ctx.lineTo(-12, -22); ctx.quadraticCurveTo(-8, -50, -4, -74); ctx.closePath(); };
+    cloak(); ctx.fillStyle = '#1e1a26'; ctx.fill(); K.inkOutline(ctx, cloak, 1.8, { color: IN });
+    const torso = () => { ctx.beginPath(); ctx.moveTo(-12, -78); ctx.quadraticCurveTo(0, -82, 12, -78); ctx.lineTo(10, -50); ctx.quadraticCurveTo(0, -46, -10, -50); ctx.closePath(); };
+    torso(); ctx.fillStyle = WOOD; ctx.fill();
+    ctx.save(); torso(); ctx.clip(); ctx.fillStyle = 'rgba(40,20,10,.28)'; ctx.fillRect(3, -84, 12, 40); K.tone(ctx, () => { ctx.beginPath(); ctx.rect(5, -84, 10, 40); }, { size: 2.6, alpha: .5 }); ctx.restore();
+    K.inkOutline(ctx, torso, 2, { color: IN });
+    for (const yy of [-56, -52]) { ctx.strokeStyle = 'rgba(20,16,14,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-9, yy); ctx.lineTo(9, yy); ctx.stroke(); }
+    ctx.fillStyle = WOOD_D; ctx.beginPath(); ctx.ellipse(0, -44, 11, 5, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = IN; ctx.lineWidth = 1.6; ctx.stroke();
+    // the heart cylinder in the chest, kanji seal
+    ctx.fillStyle = '#e8dcc0'; rrect(ctx, -5, -74, 10, 15, 2.5); ctx.fill(); ctx.strokeStyle = IN; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#b02a2a'; ctx.fillRect(-1.5, -71, 3, 9);
+    // arms thrust forward, palms open for the flame jets
+    joint(10, -74, 3.6);
+    bone(10, -74, 24, -66, 3.6, 3, WOOD); joint(24, -66, 2.8); bone(24, -66, 33, -60, 3, 2.6, WOOD);
+    K.hand(ctx, 32, -60, 9, .4, { pose: 'open', fill: WOOD, ink: IN, lw: 1.2, shade: 'rgba(40,20,10,.3)', curl: .25 });
+    ctx.fillStyle = '#2a1010'; ctx.beginPath(); ctx.arc(36, -58, 1.6, 0, TAU); ctx.fill();
+    // neck and head
+    ctx.fillStyle = WOOD_D; ctx.fillRect(-2.6, -84, 5.2, 6);
+    const face = () => { ctx.beginPath(); ctx.moveTo(-10, -96); ctx.quadraticCurveTo(-10, -84, -2, -80); ctx.quadraticCurveTo(4, -79, 8, -84); ctx.quadraticCurveTo(12, -90, 10, -98); ctx.closePath(); };
+    face(); ctx.fillStyle = SKIN; ctx.fill();
+    ctx.save(); face(); ctx.clip(); ctx.fillStyle = 'rgba(150,90,70,.25)'; ctx.fillRect(-12, -88, 24, 10); ctx.restore();
+    K.inkOutline(ctx, face, 1.6, { color: IN });
+    // sleepy anime eye: heavy lid line, brown iris, highlight
+    ctx.fillStyle = '#6a3a2a'; ctx.beginPath(); ctx.ellipse(4, -90, 2.2, 2.4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(3.4, -90.8, .8, 0, TAU); ctx.fill();
+    K.inkStroke(ctx, [[0, -92], [4, -92.8], [8, -91.6]], 1.8, { color: IN, taper0: .3, taper1: .5 });
+    K.inkCurve(ctx, 3, -84.5, 5, -84, 6.5, -85, .9, { color: IN });
+    // spiky red hair: clumps with pointed tips and strand lines
+    const hair = () => {
+      ctx.beginPath(); ctx.moveTo(-12, -88);
+      const tips = [[-16, -96], [-12, -100], [-15, -108], [-6, -106], [-4, -114], [2, -106], [8, -112], [10, -103], [16, -104], [12, -96], [14, -90]];
+      for (let i = 0; i < tips.length; i++) { const [tx, ty] = tips[i]; ctx.lineTo(tx, ty); if (i < tips.length - 1) { const nx2 = tips[i + 1]; ctx.lineTo((tx + nx2[0]) / 2 * .8, (ty + nx2[1]) / 2 * .92 + 1); } }
+      ctx.lineTo(10, -95); ctx.quadraticCurveTo(2, -98, -2, -93); ctx.quadraticCurveTo(-6, -96, -10, -92); ctx.closePath();
+    };
+    hair(); ctx.fillStyle = HAIR; ctx.fill();
+    ctx.save(); hair(); ctx.clip(); ctx.fillStyle = HAIR_D; ctx.beginPath(); ctx.moveTo(2, -120); ctx.lineTo(20, -120); ctx.lineTo(20, -88); ctx.lineTo(4, -92); ctx.fill(); ctx.fillStyle = 'rgba(255,200,180,.5)'; ctx.beginPath(); ctx.ellipse(-4, -104, 5, 1.6, -.4, 0, TAU); ctx.fill(); ctx.restore();
+    K.inkOutline(ctx, hair, 1.6, { color: IN });
+    K.inkCurve(ctx, -2, -96, -4, -102, -6, -106, .9, { color: IN }); K.inkCurve(ctx, 4, -97, 6, -103, 8, -110, .9, { color: IN });
     ctx.restore();
     ctx.save(); ctx.translate(x, y); blades(true); ctx.restore();
   }

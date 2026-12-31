@@ -803,10 +803,24 @@
   // Ashura's Sage Art avatar: a towering golden chakra giant with six arms raised round a calm face.
   const AV_W = 760, AV_H = 600, AVC = AV_W / 2;
   function avatarSpr() {
-    return Kit().sprite('sg:asuraM', AV_W, AV_H, g => {
+    return Kit().sprite('sg:asuraM2', AV_W, AV_H, g => {
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const fill = '#ffbe5a', edge = '#fff4cd', ink = '#8a3c00', vein = 'rgba(200,110,20,.75)';
-      const shape = (build, w = 5) => { build(); g.strokeStyle = ink; g.lineWidth = w + 8; g.stroke(); build(); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = w; g.stroke(); };
+      // chakra body: hot white-gold core in the chest fading to deep orange at the extremities
+      const fill = g.createRadialGradient(AVC, 360, 20, AVC, 360, 360);
+      fill.addColorStop(0, '#fffbe6'); fill.addColorStop(.35, '#ffd774'); fill.addColorStop(.75, '#ffa632'); fill.addColorStop(1, '#ff7a1a');
+      const edge = '#fff4cd', ink = '#6a2a00', vein = 'rgba(200,110,20,.75)', builds = [];
+      const shape = (build, w = 5) => { builds.push([build, w]); build(); g.strokeStyle = ink; g.lineWidth = w + 8; g.stroke(); build(); g.fillStyle = fill; g.fill(); g.strokeStyle = edge; g.lineWidth = w; g.stroke(); };
+      // flame wisps licking off the silhouette (painted first so the body overlaps their roots)
+      const flame = (x, y, a, L, w) => {
+        const ca = Math.cos(a), sa = Math.sin(a), nx = -sa, ny = ca;
+        g.beginPath(); g.moveTo(x + nx * w, y + ny * w);
+        g.quadraticCurveTo(x + ca * L * .5 + nx * w * 1.1, y + sa * L * .5 + ny * w * 1.1, x + ca * L + nx * w * .4, y + sa * L + ny * w * .4);
+        g.quadraticCurveTo(x + ca * L * .55 - nx * w * .2, y + sa * L * .55 - ny * w * .2, x - nx * w, y - ny * w); g.closePath();
+        const fg = g.createLinearGradient(x, y, x + ca * L, y + sa * L); fg.addColorStop(0, 'rgba(255,210,90,.95)'); fg.addColorStop(1, 'rgba(255,120,20,.15)');
+        g.fillStyle = fg; g.fill(); g.strokeStyle = 'rgba(106,42,0,.75)'; g.lineWidth = 2.5; g.stroke();
+      };
+      for (let i = 0; i < 9; i++) { const a = Math.PI + .25 + i * (Math.PI - .5) / 8, r = 130 + (i % 2) * 14; flame(AVC + Math.cos(a) * r * .8, 220 + Math.sin(a) * r * .9, a - .1 * Math.sign(Math.cos(a)), 70 + (i % 3) * 22, 18); }
+      for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) flame(AVC + sd * (140 + i * 4), 420 + i * 46, sd > 0 ? -.5 - i * .1 : Math.PI + .5 + i * .1, 60 + (i % 2) * 20, 16);
       // A tapered limb through three points (shoulder, elbow, wrist) with half-widths w0, w1, w2.
       const limb = (p0, p1, p2, w0, w1, w2) => {
         const n = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
@@ -852,7 +866,15 @@
       g.strokeStyle = 'rgba(255,110,40,.9)'; g.lineWidth = 3;
       for (const s of [-1, 1]) { g.beginPath(); g.moveTo(AVC + s * 18, 228); g.lineTo(AVC + s * 40, 232); g.stroke(); }
       g.fillStyle = 'rgba(255,90,30,.9)'; g.beginPath(); g.arc(AVC, 182, 7, 0, TAU); g.fill();
-      g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(0, 0, AV_W, AV_H); g.globalCompositeOperation = 'source-over';
+      // manga screentone on the lower robe and under the arms
+      Kit().tone(g, () => { g.beginPath(); g.rect(AVC - 170, 470, 340, 130); }, { size: 5, alpha: .35, color: '#8a3c00' });
+      // translucent chakra interior...
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = 'rgba(0,0,0,.68)'; g.fillRect(0, 0, AV_W, AV_H); g.globalCompositeOperation = 'source-over';
+      // ...with an opaque inked silhouette and a luminous rim light (cached, so the blur is paid once)
+      for (const [build, w] of builds) { build(); g.strokeStyle = 'rgba(106,42,0,.85)'; g.lineWidth = w + 3; g.stroke(); }
+      g.save(); g.shadowColor = 'rgba(255,220,120,.95)'; g.shadowBlur = 16;
+      for (const [build, w] of builds) { build(); g.strokeStyle = '#fff6d8'; g.lineWidth = Math.max(2, w * .55); g.stroke(); }
+      g.restore();
     });
   }
 
@@ -1705,6 +1727,17 @@
     ctx.globalCompositeOperation = 'lighter';
     K.glow(ctx, x, y - h * .55 + bob, h * .75, '255,160,50', .4 * a);
     ctx.globalCompositeOperation = 'source-over';
+    // animated chakra flames rising off the head and shoulders (behind the giant)
+    { const sc = w / AV_W, top = y + 16 + bob - h;
+      ctx.save(); ctx.globalAlpha *= a * .85;
+      for (let i = 0; i < 7; i++) {
+        const ph = frac(time * 1.2 + i * .31), sx = (i - 3) * 46, bx = x + sx * sc, by = top + (190 + Math.abs(i - 3) * 40) * sc, Lh = (110 + 50 * hash(i)) * sc * (1 - .35 * ph), pts = [];
+        for (let k = 0; k <= 7; k++) { const t = k / 7; pts.push([bx + Math.sin(t * 4 + time * 6 + i) * 10 * sc * t + (i - 3) * 14 * sc * t, by - t * Lh - ph * 20 * sc]); }
+        K.inkStroke(ctx, pts, 26 * sc, { color: '#6a2a00', taper0: .7, taper1: 0, swell: .3 });
+        K.inkStroke(ctx, pts, 19 * sc, { color: i % 2 ? '#ffb43a' : '#ffd36a', taper0: .7, taper1: 0, swell: .3 });
+        K.inkStroke(ctx, pts.slice(0, 5), 7 * sc, { color: '#fffbe6', taper0: .8, taper1: 0 });
+      }
+      ctx.restore(); }
     spriteAt(ctx, avatarSpr(), x, y + 16 + bob, w, h, 0, a, .5, 1);
     const fire = K.puff('fire');
     for (let i = 0; i < 6; i++) { const ph = frac(time * .9 + i / 6), xx = x + (hash(i * 2.2) - .5) * w * .5; K.stamp(ctx, fire, xx, y - ph * h * .5, 26 * (1 - ph), .5 * a * (1 - ph)); }

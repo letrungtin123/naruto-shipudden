@@ -2023,30 +2023,77 @@
     const lvl = Math.min(1, st.seal * 1.5);
     if (lvl < .03) return;
     const K = Kit(), H = bodyH('sakura'), fy = z.y + 3 - st.lift, fac = facingOf(z);
-    ctx.globalCompositeOperation = 'lighter';
-    K.glow(ctx, z.x, fy - H * .5, H * .75, '190,110,255', .28 * lvl, false, 1.3);
-    ctx.globalCompositeOperation = 'source-over';
-    // seal lines (diamond chains) crawling down from the forehead
     const grow = clamp01((4.4 - st.seal) / .6 + .2) * lvl;
-    ctx.strokeStyle = `rgba(40,10,60,${.85 * lvl})`; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
-    const fx0 = z.x + fac * 6, fy0 = fy - H * .9;
-    ctx.beginPath();
-    for (const [dx, len] of [[-1, H * .5], [1, H * .5], [-1.6, H * .3], [1.6, H * .3]]) {
-      let x = fx0, y = fy0;
-      ctx.moveTo(x, y);
-      const n = Math.floor(6 * grow);
-      for (let i = 0; i < n; i++) { x += dx * 2.2 * (i % 2 ? -1 : 1) + dx * 1.2; y += len / 6; ctx.lineTo(x, y); }
+    ctx.globalCompositeOperation = 'lighter';
+    K.glow(ctx, z.x, fy - H * .5, H * .8, '190,110,255', .3 * lvl, false, 1.3);
+    ctx.globalCompositeOperation = 'source-over';
+    // seal lines: inked diamond chains spreading from the forehead down her body and out along both arms
+    const fx0 = z.x + fac * 4, fy0 = fy - H * .9;
+    const chains = [[0, 1, H * .7, 7], [-.9, .55, H * .45, 5], [.9, .55, H * .45, 5], [-1.6, .25, H * .4, 4], [1.6, .25, H * .4, 4]];
+    const n = grow;
+    for (const pass of [0, 1]) {
+      ctx.strokeStyle = pass ? `rgba(255,150,220,${lvl})` : `rgba(34,8,48,${.9 * lvl})`; ctx.lineWidth = pass ? 1 : 2.6; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (const [dx, dy, len, segs] of chains) {
+        const m = Math.floor(segs * n); if (m < 1) continue;
+        const ux = dx / Math.hypot(dx, dy), uy = dy / Math.hypot(dx, dy), nx = -uy, ny = ux, step = len / segs;
+        let x = fx0 + (dx ? ux * 6 : 0), y = fy0 + (dx ? H * .25 : 0); ctx.moveTo(x, y);
+        for (let i = 0; i < m; i++) { const zz = i % 2 ? -1 : 1; x += ux * step; y += uy * step; ctx.lineTo(x + nx * 2.6 * zz, y + ny * 2.6 * zz); }
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
-    ctx.fillStyle = `rgba(150,80,220,${lvl})`;
-    for (let i = 0; i < 6 * grow; i++) { const y = fy0 + i * H * .08, x = fx0 + (i % 2 ? -3 : 3); ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 1.6, y); ctx.lineTo(x, y + 2); ctx.lineTo(x - 1.6, y); ctx.fill(); }
-    // healing sparkles / petals rising off her
+    // the Byakugō rhombus, big and inked, blazing over her head
+    const pulse = 1 + .08 * Math.sin(time * 7), S = 34 * (.6 + .4 * lvl) * pulse, my = fy - H - 26 - st.lift * 0;
+    if (grow > .6 && st.seal > 3.6) K.speedLines(ctx, z.x, my, S * .7, S * 2.4, 16, 5, { alpha: .5 * lvl, w: .03, color: '#2a0a3a' });
+    ctx.save(); ctx.globalAlpha *= lvl; ctx.drawImage(byakugoMark(), z.x - S / 2, my - S / 2, S, S); ctx.restore();
+    // petals and sparks rising off her
     for (let i = 0; i < 8; i++) {
       const ph = (time * .8 + i / 8) % 1, x = z.x + Math.sin(i * 2.3 + time) * (14 + ph * 16), y = fy - 10 - ph * H * 1.1;
       ctx.globalCompositeOperation = 'lighter'; K.glow(ctx, x, y, 8, i % 2 ? '255,150,210' : '190,130,255', (1 - ph) * lvl);
       ctx.globalCompositeOperation = 'source-over';
     }
     petals(ctx, z.x, fy - H * .3, 60, (time * .5) % 1, 7, 5, .7 * lvl);
+  }
+  // Cached Byakugō mark: a violet rhombus with a hard ink rim, inner diamond and a white glint.
+  function byakugoMark() {
+    return spr('byakugoM', 72, 72, g => {
+      const d = (r, fill, lw, ink) => { g.beginPath(); g.moveTo(36, 36 - r); g.lineTo(36 + r * .62, 36); g.lineTo(36, 36 + r); g.lineTo(36 - r * .62, 36); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (lw) { g.lineWidth = lw; g.strokeStyle = ink; g.stroke(); } };
+      g.lineJoin = 'round';
+      d(32, null, 8, 'rgba(255,140,220,.5)');
+      const gr = g.createLinearGradient(20, 6, 52, 66); gr.addColorStop(0, '#e6a8ff'); gr.addColorStop(1, '#6a2aa8');
+      d(30, gr, 4.5, '#22082e');
+      d(16, '#9a4ad8', 2.5, '#22082e');
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(36, 10); g.lineTo(44, 30); g.lineTo(36, 24); g.closePath(); g.fill();
+      Kit().tone(g, () => d(30), { size: 3, alpha: .25, color: '#22082e' });
+    });
+  }
+  // Ground sigil while the seal is released: an inked rhombus lattice spreading under her feet.
+  function sealSigil(ctx, z, st, time) {
+    const lvl = Math.min(1, st.seal * 1.5); if (lvl < .03) return;
+    const R = 70 * (.6 + .4 * clamp01((4.4 - st.seal) / .8 + .3)), x = z.x, y = z.y + 3, rot = time * .4;
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, .5); ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'lighter'; Kit().glow(ctx, 0, 0, R * 1.3, '200,110,255', .25 * lvl, false); ctx.globalCompositeOperation = 'source-over';
+    for (const [r, w, c] of [[R, 3, `rgba(34,8,48,${.75 * lvl})`], [R, 1.2, `rgba(255,160,230,${.8 * lvl})`]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath();
+      for (let k = 0; k < 4; k++) { const a0 = rot + k * Math.PI / 2; ctx.moveTo(Math.cos(a0) * r, Math.sin(a0) * r); ctx.lineTo(Math.cos(a0 + Math.PI / 2) * r, Math.sin(a0 + Math.PI / 2) * r); }
+      for (let k = 0; k < 4; k++) { const a0 = rot + Math.PI / 4 + k * Math.PI / 2; ctx.moveTo(Math.cos(a0) * r * .55, Math.sin(a0) * r * .55); ctx.lineTo(Math.cos(a0 + Math.PI / 2) * r * .55, Math.sin(a0 + Math.PI / 2) * r * .55); }
+      for (let k = 0; k < 8; k++) { const a0 = rot + k * Math.PI / 4; ctx.moveTo(Math.cos(a0) * r * .3, Math.sin(a0) * r * .3); ctx.lineTo(Math.cos(a0) * r * 1.02, Math.sin(a0) * r * 1.02); }
+      ctx.stroke();
+    }
+    ctx.restore();
+    const K = Kit(), H = bodyH('sakura'), fy = z.y + 3 - st.lift;
+    // rising chakra: inked violet flame tongues licking up round her (left and right of the body)
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? 1 : -1, ph = (time * 1.1 + i * .37) % 1, base = z.x + side * (8 + (i >> 1) * 8), hh = H * (.55 + .35 * hash(i + 3)) * (.55 + .45 * lvl) * (1 - .3 * Math.abs(Math.sin(time * 5 + i)));
+      const pts = [];
+      for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([base + side * Math.sin(t * 4 + time * 7 + i) * 9 * t + side * t * 4, fy + 2 - t * hh - ph * 10]); }
+      const al = lvl * .85 * (1 - ph * .5);
+      ctx.save(); ctx.globalAlpha *= al;
+      K.inkStroke(ctx, pts, 15, { color: '#2a0a3a', taper0: .7, taper1: 0, swell: .25 });
+      K.inkStroke(ctx, pts, 11, { color: i % 3 ? '#c070ff' : '#ff7ac0', taper0: .5, taper1: 0, swell: .3 });
+      K.inkStroke(ctx, pts.slice(0, 6), 4, { color: '#fff0ff', taper0: .8, taper1: 0 });
+      ctx.restore();
+    }
   }
   // Twin Lion Fists: a chakra lion head roaring on each fist.
   function drawLionFists(ctx, z, st, time) {
@@ -2086,6 +2133,7 @@
       const k = 1 - st.windup / st.windMax, rgb = MOVES[z.bossId][st.move].rgb;
       for (const s of st.tele) teleShape(ctx, s, rgb, k, time);
     }
+    if (z.health > 0 && z.bossId === 'sakura' && st.seal > 0) sealSigil(ctx, z, st, time);
     if (z.health > 0 && st.bind && z.bossId === 'shikamaru' && !st.fx.some(f => f.caught)) {
       shadowBand(ctx, z.x, z.y + 2, Math.atan2(st.bind.y - z.y, st.bind.x - z.x), Math.hypot(st.bind.x - z.x, st.bind.y - z.y), 12, time, 3, 1);
       shadowPool(ctx, st.bind.x, st.bind.y + 3, 30, 1, time, 3);

@@ -1296,6 +1296,44 @@
     ctx.fillStyle = `rgba(62,160,232,${.84 * a})`; ctx.fill();
     ctx.strokeStyle = `rgba(190,238,255,${.8 * a})`; ctx.lineWidth = lw * .45; ctx.stroke();
   }
+  // Suigetsu's water arm, manga-inked: hard ink outline, toned water body, muscle bands and
+  // striations, flow lines streaming toward the fist, foam along the rim and droplets shed below.
+  function waterArm(ctx, ax, ay, cx, cy, bx, by, w0, w1, a, time, seed) {
+    if (a <= .02) return;
+    const K = Kit(), B = t => { const u = 1 - t; return [u * u * ax + 2 * u * t * cx + t * t * bx, u * u * ay + 2 * u * t * cy + t * t * by]; };
+    const N = t => { const u = 1 - t, dx = 2 * u * (cx - ax) + 2 * t * (bx - cx), dy = 2 * u * (cy - ay) + 2 * t * (by - cy), l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
+    const W = t => (w0 + (w1 - w0) * t) * (1 + Math.sin(Math.PI * t) * .18);
+    const side = (off, t0, t1) => { const p = []; for (let i = 0; i <= 12; i++) { const t = t0 + (t1 - t0) * i / 12, q = B(t), n = N(t), w = W(t) * off; p.push([q[0] + n[0] * w, q[1] + n[1] * w]); } return p; };
+    const path = () => tube(ctx, ax, ay, cx, cy, bx, by, w0, w1);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    path(); ctx.strokeStyle = `rgba(6,24,46,${.95 * a})`; ctx.lineWidth = 9; ctx.stroke();
+    ctx.fillStyle = `rgba(62,160,232,${.86 * a})`; ctx.fill();
+    ctx.globalAlpha *= a;
+    K.tone(ctx, path, { size: 5, alpha: .28, color: '#0a3a6a' });
+    // shadow half of the arm + a bright muscle ridge on the lit half
+    K.inkStroke(ctx, side(-.55, .04, .96), Math.max(4, (w0 + w1) * .35), { color: 'rgba(20,80,150,.55)', taper0: .3, taper1: .3 });
+    K.inkStroke(ctx, side(.45, .08, .9), Math.max(3, (w0 + w1) * .14), { color: 'rgba(225,248,255,.85)', taper0: .1, taper1: .2 });
+    // muscle striations: short curved ink bands across the arm
+    ctx.strokeStyle = 'rgba(6,24,46,.6)'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (const t of [.28, .46, .64]) { const q = B(t), n = N(t), w = W(t); ctx.moveTo(q[0] - n[0] * w * .8, q[1] - n[1] * w * .8); ctx.quadraticCurveTo(q[0] + (bx - ax) * .02, q[1] + (by - ay) * .02, q[0] + n[0] * w * .35, q[1] + n[1] * w * .35); }
+    ctx.stroke();
+    // flow lines running toward the fist (animated dashes)
+    ctx.setLineDash([16, 12]); ctx.lineDashOffset = -time * 140;
+    for (const off of [-.25, .15]) { const p = side(off, .02, .97); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (const q of p) ctx.lineTo(q[0], q[1]); ctx.stroke(); }
+    ctx.setLineDash([]);
+    // foam crawling along the rim
+    const wp = K.puff('water');
+    for (let i = 0; i < 7; i++) { const t = (i + .5) / 7, sg = i % 2 ? 1 : -1, q = B(t), n = N(t), w = W(t) * 1.02; K.stamp(ctx, wp, q[0] + n[0] * w * sg, q[1] + n[1] * w * sg, 8 + W(t) * .25 + 3 * Math.sin(time * 6 + i), .8, .9); }
+    // droplets shed from the underside
+    for (let i = 0; i < 6; i++) {
+      const ph = (time * 1.4 + hash(i + seed)) % 1, t = .15 + .75 * hash(i * 3 + seed), q = B(t), w = W(t);
+      const dx = q[0], dy = q[1] + w * .7 + ph * 46, r = 3.2 * (1 - ph * .4);
+      ctx.globalAlpha = a * (1 - ph);
+      ctx.beginPath(); ctx.moveTo(dx, dy - r * 2.2); ctx.quadraticCurveTo(dx + r * 1.3, dy, dx, dy + r); ctx.quadraticCurveTo(dx - r * 1.3, dy, dx, dy - r * 2.2);
+      ctx.fillStyle = '#9fe0ff'; ctx.fill(); ctx.strokeStyle = '#06182e'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    ctx.restore();
+  }
   function fleshFill(ctx, a) {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = `rgba(26,14,12,${a})`; ctx.lineWidth = 5; ctx.stroke();
@@ -1451,15 +1489,12 @@
         const sx = fx.x + f * 6, sy = fx.y - 50, ex = fx.x + ca * fx.L * k, ey = fx.y + sa * fx.L * k - 34;
         const mx = (sx + ex) / 2 - sa * 18 * f, my = (sy + ey) / 2 - 26;
         const fr = 26 + 24 * k;
-        tube(ctx, sx, sy, mx, my, ex, ey, 11, fr * .72); waterFill(ctx, a, 5);
-        // muscle highlights + bubbles inside the arm
-        ctx.strokeStyle = `rgba(230,250,255,${.55 * a})`; ctx.lineWidth = 3; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(sx + (mx - sx) * .3, sy + (my - sy) * .3 - 8); ctx.quadraticCurveTo(mx, my - 14, ex - ca * fr, ey - sa * fr - fr * .5); ctx.stroke();
+        waterArm(ctx, sx, sy, mx, my, ex, ey, 11, fr * .72, a, time, fx.seed | 0);
         ctx.fillStyle = `rgba(255,255,255,${.6 * a})`; ctx.beginPath();
         for (let i = 0; i < 7; i++) { const t = (hash(i + fx.seed) + time * .8) % 1, bx = sx + (ex - sx) * t + Math.sin(i * 3 + time * 5) * 6, by = sy + (ey - sy) * t + Math.cos(i * 2.2) * 6; ctx.moveTo(bx + 2.4, by); ctx.arc(bx, by, 2.4, 0, TAU); }
         ctx.fill();
         // the giant fist
-        ctx.beginPath(); ctx.ellipse(ex, ey, fr, fr * .86, fx.a, 0, TAU); waterFill(ctx, a, 5);
+        ctx.beginPath(); ctx.ellipse(ex, ey, fr, fr * .86, fx.a, 0, TAU); waterFill(ctx, a, 5); ctx.strokeStyle = `rgba(6,24,46,${.9 * a})`; ctx.lineWidth = 4; ctx.stroke();
         ctx.strokeStyle = `rgba(10,40,80,${.55 * a})`; ctx.lineWidth = 3;
         ctx.beginPath();
         for (let i = -1.5; i <= 1.5; i++) { const an = fx.a + i * .38; ctx.moveTo(ex + Math.cos(an) * fr * .55, ey + Math.sin(an) * fr * .5); ctx.lineTo(ex + Math.cos(an) * fr * .95, ey + Math.sin(an) * fr * .85); }
@@ -1540,9 +1575,7 @@
         const th = t0 + dA * s, u = [Math.cos(th), Math.sin(th)], n = [-u[1], u[0]];
         const Lb = (300 + (fx.L - 100 - 300) * s) * k1, W = 120 * k1;
         // the arm (behind the blade): base pool → elbow → fist
-        tube(ctx, bx, by, exx, exy, hx, hy, 52 * k1, 40 * k1); waterFill(ctx, a, 6);
-        ctx.strokeStyle = `rgba(230,250,255,${.5 * a})`; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(bx - 20, by - 30 * k1); ctx.quadraticCurveTo(exx - 20, exy, hx - 20, hy); ctx.stroke();
+        waterArm(ctx, bx, by, exx, exy, hx, hy, 52 * k1, 40 * k1, a, time, (fx.seed | 0) + 3);
         // the water Kubikiribōchō
         const P = (along, side) => [hx + u[0] * along + n[0] * side, hy + u[1] * along + n[1] * side];
         const pts = [P(10, -W * .42), P(Lb - 120, -W * .46), P(Lb - 120, -W * .46)];
@@ -1570,7 +1603,7 @@
         ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke();
         void pts;
         // the fist round the grip
-        ctx.beginPath(); ctx.ellipse(hx, hy, 46 * k1, 40 * k1, th, 0, TAU); waterFill(ctx, a, 5);
+        ctx.beginPath(); ctx.ellipse(hx, hy, 46 * k1, 40 * k1, th, 0, TAU); waterFill(ctx, a, 5); ctx.strokeStyle = `rgba(6,24,46,${.9 * a})`; ctx.lineWidth = 5; ctx.stroke();
         // water streaming off the blade and foam
         ctx.strokeStyle = `rgba(120,200,255,${.7 * a})`; ctx.lineWidth = 3; ctx.beginPath();
         for (let i = 0; i < 8; i++) { const al = (hash(i + fx.seed) * .9 + .05) * Lb, p0 = P(al, W * .5), dl = 20 + ((time * 200 + i * 37) % 70); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p0[0], p0[1] + dl); }

@@ -49,7 +49,7 @@
   // alternating slightly, legs going contact → passing → contact → passing (the hip drops on contact).
   const POSES = {
     idle:   { lean: .05, legN: [-.6, 8.6, -1.3, 17], legF: [1.6, 8.5, 3, 17], armN: [-.8, 6.6, .6, 12.8], armF: [1.6, 6.5, 3.6, 12.2], run: false },
-    attack: { lean: .2, legN: [4.6, 7, 8.4, 15.4], legF: [-3.6, 7.8, -8.6, 15.2], armN: [6.4, .6, 13.6, -.6], armF: [-3.8, 5, -6.4, 10.2], run: false, attack: true },
+    attack: { lean: .26, legN: [5.6, 6.8, 10.6, 15.1], legF: [-4.6, 7.6, -10.8, 14.9], armN: [6.8, .4, 14.4, -.8], armF: [-3.8, 5, -6.4, 10.2], run: false, attack: true },
     seal:   { lean: .06, legN: [2.4, 8.2, 4, 16.6], legF: [-1.8, 8.4, -3.8, 16.6], armN: [5.6, 4.6, 10.6, .2], armF: [3.6, 4.4, 6.6, -.2], run: false, seal: true },
     // Arm thrust overhead, holding up a Rasen Shuriken.
     // The hand rises beside the back of the head so it never hides the face.
@@ -74,7 +74,7 @@
   for (let i = 0; i < RUN_N; i++) {
     const s = Math.sin(i / RUN_N * TAU + .6), mixA = v => ARM_A.map((a, j) => a + (ARM_B[j] - a) * v);
     POSES['run' + i] = {
-      lean: .31 + .035 * Math.cos(i / RUN_N * TAU * 2), legN: RUN_LEGS[i], legF: RUN_LEGS[(i + 4) % RUN_N],
+      lean: .38 + .035 * Math.cos(i / RUN_N * TAU * 2), legN: RUN_LEGS[i], legF: RUN_LEGS[(i + 4) % RUN_N],
       armN: mixA(.5 + .5 * s), armF: mixA(.5 - .5 * s), lift: RUN_LIFT[i], run: true,
       // Secondary motion inputs: how hard cloth/hair streams back and where it is in its flutter.
       trail: 1, wave: i / RUN_N * TAU, bob: [0, -1, .4, 1, 0, -1, .4, 1][i]
@@ -273,6 +273,7 @@
       for (const [bx, by, r] of blobs) { ctx.moveTo(bx + r + grow, by); ctx.arc(bx, by, r + grow, 0, TAU); }
       ctx.rect(-5.8 - grow, -.2 - grow, 11.6 + grow * 2, 2.9 + grow * 2);
     };
+    ctx.fillStyle = '#14100e'; body(1.55); ctx.fill();
     ctx.fillStyle = '#f6f1ea'; body(1); ctx.fill();
     ctx.fillStyle = '#cf1f2d'; body(0); ctx.fill();
     ctx.fillStyle = '#9a1020';
@@ -454,10 +455,12 @@
 
   function drawEye(ctx, x, y, w, h, e, outline, near) {
     const type = e.type || 'normal', o = near ? -1 : 1;
+    // Big anime eyes: a touch wider and taller than the socket, sitting slightly low on the face.
+    w *= near ? 1.2 : 1.15; h *= 1.17; y += h * .05;
     const ix = x + w * .16, iy = y + h * .14, irx = w * .74, iry = h * .86;
     if (e.ring) {
       // Gaara's insomnia rings: a heavy dark smudge hugging the eye, thickest at the outer corner.
-      ctx.save(); ctx.translate(x, y); ctx.scale(1.38, 1.3); ctx.translate(-x - w * o * .08, -y);
+      ctx.save(); ctx.translate(x, y); ctx.scale(1.2, 1.16); ctx.translate(-x - w * o * .06, -y);
       eyeShape(ctx, x, y, w, h, o); ctx.fillStyle = 'rgba(30,14,22,.88)'; ctx.fill();
       ctx.restore();
     }
@@ -467,6 +470,12 @@
     ctx.fill();
     ctx.clip();
     paintIris(ctx, type, e, ix, iy, irx, iry, false);
+    if (CATCH.has(type) && type !== 'sleepy') {
+      // Hard dark band across the top of the iris (the lid's cast shadow, manga style).
+      ctx.save(); ell(ctx, ix, iy, irx, iry); ctx.clip();
+      ctx.fillStyle = 'rgba(12,6,20,.5)'; ell(ctx, ix, iy - iry * .78, irx * 1.3, iry * .62); ctx.fill();
+      ctx.restore();
+    }
     // Upper lid casts a two-step shadow over the eyeball.
     if (type !== 'blank') {
       ctx.fillStyle = 'rgba(40,24,60,.24)'; ell(ctx, x, y - h * .98, w * 1.8, h * .7); ctx.fill();
@@ -474,8 +483,8 @@
     }
     if (type === 'edoRinnegan') dot(ctx, ix - irx * .36, iy - iry * .4, Math.max(.3, w * .18), 'rgba(255,255,255,.75)');
     if (CATCH.has(type)) {
-      dot(ctx, ix - irx * .34, iy - iry * .36, Math.max(.42, w * .28), '#ffffff');
-      dot(ctx, ix + irx * .36, iy + iry * .42, Math.max(.24, w * .13), 'rgba(255,255,255,.9)');
+      ell(ctx, ix - irx * .3, iy - iry * .3, Math.max(.5, w * .32), Math.max(.6, w * .4), -.3); ctx.fillStyle = '#ffffff'; ctx.fill();
+      dot(ctx, ix + irx * .38, iy + iry * .44, Math.max(.3, w * .16), 'rgba(255,255,255,.95)');
     }
     if (type === 'sleepy') {
       ctx.fillStyle = e.lid || '#e9c5a6'; ctx.fillRect(x - w * 2, y - h * 2, w * 4, h * 1.85);
@@ -485,7 +494,7 @@
     // with the flick, a fine double-lid crease above and a light lower lash line.
     ctx.fillStyle = outline; ctx.strokeStyle = outline; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const top = type === 'sleepy' ? y - h * .12 : y - h * .62;
-    const th = near ? .62 : .5;
+    const th = near ? 1.05 : .82;
     ctx.beginPath();
     ctx.moveTo(x - w * o * 1.08, y - h * .08);
     if (type === 'sleepy') ctx.quadraticCurveTo(x, y - h * .32, x + w * o * 1.02, top);
@@ -494,12 +503,12 @@
     if (type === 'sleepy') ctx.quadraticCurveTo(x, y - h * .32 + th, x - w * o * 1.0, y - h * .08 + th * .7);
     else ctx.quadraticCurveTo(x - w * o * .3, y - h * 1.16 + th * 1.5, x - w * o * 1.0, y - h * .08 + th * .7);
     ctx.closePath(); ctx.fill();
-    ctx.lineWidth = near ? .7 : .6;
+    ctx.lineWidth = near ? .8 : .66;
     ctx.beginPath(); ctx.moveTo(x - w * o * 1.08, y - h * .08); ctx.quadraticCurveTo(x - w * o * .3, y - h * 1.16, x + w * o * 1.02, top); ctx.stroke();
     const fl = e.fem ? 1.5 : 1;
     ctx.beginPath();
     ctx.moveTo(x - w * o * .7, y - h * .74);
-    ctx.lineTo(x - w * o * (1.48 + .25 * fl), y - h * (.38 + .35 * fl));
+    ctx.lineTo(x - w * o * (1.62 + .3 * fl), y - h * (.5 + .38 * fl));
     ctx.lineTo(x - w * o * 1.08, y + h * .06);
     ctx.closePath(); ctx.fill();
     if (type !== 'sleepy') {
@@ -655,15 +664,18 @@
     }
     // Brows and nose
     if (h.brows !== false) {
-      const bc = h.browColor || O, bw = h.browW || (h.brows === 'thick' ? 1.7 : .72);
-      const ang = h.browAngle === 'angry' ? .9 : h.browAngle === 'sad' ? -.6 : 0;
-      brow(ctx, 4.6, -1.3 + ang, .2, -1.6 - ang * .3, bw, bc);
-      brow(ctx, 6.6, -1.4 + ang, 9.6, -1.4 - ang * .3, bw * .85, bc);
+      // Brows with attitude, raised clear of the bigger eyes; every attack frame knits them down hard.
+      const bc = h.browColor || O, bw = (h.browW || (h.brows === 'thick' ? 1.7 : .72)) * 1.15;
+      const fierce = pose && (pose.attack || pose.seal);
+      const ang = fierce ? 1.25 : h.browAngle === 'angry' ? .9 : h.browAngle === 'sad' ? -.6 : .15;
+      brow(ctx, 4.8, -2 + ang, .1, -2.5 - ang * .35, bw, bc);
+      brow(ctx, 6.5, -2.1 + ang, 9.8, -2.3 - ang * .35, bw * .85, bc);
     }
     // Nose: shadow-side stroke, a nostril tick and a tiny highlight on the tip.
     line(ctx, [[8.9, 4.0], [9.7, 5.2], [9.0, 5.5]], dark(shade, .25), .55);
     dot(ctx, 9.5, 4.5, .28, 'rgba(255,255,255,.55)');
-    const mouth = pose && pose.attack && h.attackMouth ? h.attackMouth : h.mouth || 'neutral';
+    // Attack frames: the battle shout (an own attackMouth wins).
+    const mouth = pose && pose.attack ? h.attackMouth || (h.mouth === 'lips' ? 'lips' : 'shout') : h.mouth || 'neutral';
     if (!h.mask) drawMouth(ctx, mouth, O, h.lipColor);
     if (h.marks) h.marks(ctx, spec);
     if (h.mask) h.mask(ctx, spec);
@@ -1111,7 +1123,7 @@
     const hem = -(sk.hem ?? 6);
     // Running: the back flap streams out and flutters frame to frame (secondary motion).
     const wv = pose.run ? Math.sin(pose.wave || 0) : 0, wv2 = pose.run ? Math.cos((pose.wave || 0) * 2) : 0;
-    const fb = pose.run ? 4 + wv * 1.4 : pose.attack ? 2 : 0;
+    const fb = pose.run ? 5.6 + wv * 1.8 : pose.attack ? 2.8 : 0;
     const ff = pose.run ? -1.6 - wv * .5 : pose.attack ? 1.4 : 0;
     const lift = pose.run ? 1.2 + wv2 * .8 : 0;
     const fl = sk.flare || 0;
@@ -1177,16 +1189,38 @@
     ctx.restore();
   }
 
+  // Attack smear: the pale crescent the striking hand sweeps through, thick at the hand and
+  // tapering back along the swing, with a few ink speed ticks (baked into the attack frame).
+  function attackSmear(ctx, sh, hand, spec) {
+    const dx = hand[0] - sh[0], dy = hand[1] - sh[1], R = Math.hypot(dx, dy) + 1.2, a1 = Math.atan2(dy, dx) - .1, a0 = a1 + 1.45;
+    const n = 14, outer = [], inner = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = a0 + (a1 - a0) * t, w = .2 + 4.2 * Math.pow(t, 1.6);
+      outer.push([sh[0] + Math.cos(a) * (R + w * .35), sh[1] + Math.sin(a) * (R + w * .35)]);
+      inner.push([sh[0] + Math.cos(a) * (R - w * .65), sh[1] + Math.sin(a) * (R - w * .65)]);
+    }
+    ctx.beginPath(); ctx.moveTo(outer[0][0], outer[0][1]);
+    for (const p of outer) ctx.lineTo(p[0], p[1]);
+    for (let i = n; i >= 0; i--) ctx.lineTo(inner[i][0], inner[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,252,236,.82)'; ctx.fill();
+    ctx.strokeStyle = rgba(mix(spec.outline || '#14100e', '#14100e', .4), .55); ctx.lineWidth = .35; ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const a = a0 + (a1 - a0) * (.45 + i * .17), r0 = R - 3.6 - i * .4, r1 = R - 1.4;
+      brush(ctx, sh[0] + Math.cos(a) * r0, sh[1] + Math.sin(a) * r0, sh[0] + Math.cos(a + .05) * (r0 + r1) / 2, sh[1] + Math.sin(a + .05) * (r0 + r1) / 2, sh[0] + Math.cos(a + .08) * r1, sh[1] + Math.sin(a + .08) * r1, .4, 'rgba(20,16,14,.5)');
+    }
+  }
+
   // Shippuden proportions: a slightly smaller head on longer legs than the old chibi build
   // (portraits keep the full-size head). Per-spec overrides: headScale, legK.
-  const HEAD_K = .88, LEG_K = 1.1;
+  const HEAD_K = .97, LEG_K = 1.1;
   function renderCharacter(ctx, spec, pose) {
     const O = spec.outline;
     HAND_POSE = pose;
     const lk = spec.legK || LEG_K;
     const legN = pose.legN.map(v => v * lk), legF = pose.legF.map(v => v * lk);
     const hipY = -Math.max(legN[3], legF[3]) - (pose.lift || 0);
-    const hk = (spec.headScale || 1) * HEAD_K, hy = HEAD[1] + (spec.headDrop || 0) + (1 - HEAD_K) * 6;
+    const hk = (spec.headScale || 1) * HEAD_K, hy = HEAD[1] + (spec.headDrop || 0) - .9 * (hk / HEAD_K);
     if (spec.ground) spec.ground(ctx, pose, hipY);
     // Breathing: the upper body rises a hair on the in-breath.
     const up = hipY - (pose.breath ? .45 : 0);
@@ -1226,6 +1260,7 @@
     if (spec.torso.over) spec.torso.over(ctx, pose);
     ctx.save(); ctx.translate(HEAD[0], hy); ctx.scale(hk, hk); drawHead(ctx, spec, pose); ctx.restore();
     if (spec.collar) spec.collar(ctx, pose);
+    if (pose.attack && !spec.noSmear) attackSmear(ctx, SH_N, [SH_N[0] + pose.armN[2], SH_N[1] + pose.armN[3]], spec);
     const handN = drawArm(ctx, spec, SH_N, pose.armN, false);
     if (pose.seal) drawSealHands(ctx, spec, handN, handF);
     if (spec.shoulder) spec.shoulder(ctx, pose);
@@ -1299,7 +1334,7 @@
         pattern(ctx, p0, p1, p2, far) { if (!far) cloud(ctx, ...lerp(p0, p1, .55), .26, Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) - Math.PI / 2); }
       },
       torso: { base: cloak, paint: ctx => {
-        cloud(ctx, 1.6, -7.6, .5, -.08); cloud(ctx, -5.6, -2.4, .34, .2);
+        cloud(ctx, 1.4, -7.4, .58, -.08); cloud(ctx, -5.6, -2.4, .4, .2);
         // Front closure and the heavy fabric's long vertical folds.
         line(ctx, [[3.6, -13], [4.2, .4]], '#07060a', .5);
         line(ctx, [[3.95, -13], [4.55, .4]], 'rgba(150,150,190,.25)', .3);
@@ -1309,7 +1344,7 @@
       skirt: {
         color: cloak, hem: 5.6,
         paint: (ctx, hem, hipY) => {
-          cloud(ctx, -4.6, hem - 3.8, .48, .05); cloud(ctx, 4.4, hipY + 4.6, .42, -.1);
+          cloud(ctx, -4.8, hem - 3.8, .56, .05); cloud(ctx, 4.4, hipY + 4.6, .5, -.1);
           ctx.strokeStyle = 'rgba(120,120,170,.22)'; ctx.lineWidth = .35;
           for (const x of [-6, 1.2, 6.4]) { ctx.beginPath(); ctx.moveTo(x, hipY + 1); ctx.quadraticCurveTo(x - .6, (hipY + hem) / 2, x - 1, hem); ctx.stroke(); }
         }
@@ -5659,7 +5694,8 @@
     const key = id + '|' + frame;
     let entry = cache.get(flip ? key + '|m' : key);
     if (entry) return entry;
-    const box = (META[id] && META[id].box) || [-36, -82, 36, 8];
+    // Generous margin round the nominal box (bigger heads, swept hair, attack smears); trimmed below.
+    const b0 = (META[id] && META[id].box) || [-36, -82, 36, 8], box = [b0[0] - 5, b0[1] - 7, b0[2] + 8, b0[3] + 1];
     const w = box[2] - box[0], h = box[3] - box[1];
     const W = Math.ceil(w * S), H = Math.ceil(h * S);
     const r = document.createElement('canvas'); r.width = W; r.height = H;

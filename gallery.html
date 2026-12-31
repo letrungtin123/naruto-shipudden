@@ -357,6 +357,24 @@
       }
       el.appendChild(row);
     }
+    // Crowd looks (village grunts): the same unit drawn with draw(..., { variant }).
+    const nv = S.variants ? S.variants(id) : 1;
+    if (nv > 1) {
+      const vt = document.createElement('div'); vt.className = 'row-title';
+      vt.textContent = 'Biến thể đám đông (' + nv + ' kiểu, game chọn theo seed của từng lính) · phóng 2×'; el.appendChild(vt);
+      const row = document.createElement('div'); row.className = 'frames';
+      const k = scale * 2, cw = Math.ceil(64 * k), ch = Math.ceil(92 * k);
+      for (let v = 0; v < nv; v++) for (const f of ['idle', 'attack']) {
+        const fig = document.createElement('figure');
+        const [c, g] = makeCanvas(cw, ch, 'cell');
+        S.shadow(g, cw / 2, ch - 8 * k, 12 * k, .32);
+        S.draw(g, id, cw / 2, ch - 8 * k, { facing, frame: f, phase: 0, scale: 2, variant: v });
+        fig.appendChild(c);
+        const cap = document.createElement('figcaption'); cap.textContent = 'Kiểu ' + (v + 1) + ' · ' + FRAME_LABEL(f); fig.appendChild(cap);
+        row.appendChild(fig);
+      }
+      el.appendChild(row);
+    }
     const t = document.createElement('div'); t.className = 'row-title'; t.textContent = 'Hoạt ảnh · chân dung · cận cảnh'; el.appendChild(t);
     const ex = document.createElement('div'); ex.className = 'extras';
     // Live loop: run cycle at game speed, then idle breathing.
@@ -454,8 +472,15 @@
   function applyFilter() {
     const q = document.getElementById('filter').value.trim().toLowerCase();
     for (const c of document.querySelectorAll('.card')) c.style.display = !q || c.dataset.key.includes(q) ? '' : 'none';
+    // Hide groups left empty by the search (and the eye close-up demo while searching).
+    for (const sec of document.querySelectorAll('section.group')) {
+      if (sec.id === 'g-eyes') { sec.style.display = q ? 'none' : ''; continue; }
+      const cards = sec.querySelectorAll('.card');
+      if (cards.length) sec.style.display = [...cards].some(c => c.style.display !== 'none') ? '' : 'none';
+    }
   }
   document.getElementById('filter').addEventListener('input', applyFilter);
+  if (params.get('q')) document.getElementById('filter').value = params.get('q');   // ?q=kiri pre-fills the search
   document.getElementById('bg').addEventListener('change', e => { document.body.className = e.target.value === 'dark' ? '' : 'bg-' + e.target.value; });
   document.getElementById('facing').addEventListener('change', () => build());
   load();

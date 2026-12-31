@@ -243,7 +243,7 @@
         const x = n.x + f.dx, y = n.y + f.dy + lunge;
         const swing = Math.sin(time * (f.ally ? 4.2 : 3.6) + n.seed * 1.7 + i * 2.1) > .35;
         const frame = won ? (f.ally ? 'raise' : 'idle') : swing ? 'attack' : 'run';
-        S.draw(ctx, f.id, x, y, { facing: f.ally ? (f.dx > 0 ? -1 : 1) : (f.dx > 0 ? -1 : 1), frame, phase: time * 8 + n.seed + i, alpha });
+        S.draw(ctx, f.id, x, y, { facing: f.ally ? (f.dx > 0 ? -1 : 1) : (f.dx > 0 ? -1 : 1), frame, phase: time * 8 + n.seed + i, variant: n.seed * 7 + i, alpha });
       }
       ctx.globalAlpha = 1;
       if (won) continue;

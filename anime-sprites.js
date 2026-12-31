@@ -1851,8 +1851,78 @@
     });
   }
 
-  function gruntSpec(kind) {
-    const base = {
+  // Village grunt looks. Each village has its own silhouette (hair shape, hood, straw hat, face
+  // mask, rebreather or bandage wrap) and four looks per village; look 0 is the registered sprite,
+  // looks 1-3 are crowd variants picked by draw(..., { variant }) so a squad does not look cloned.
+  // Fields: style 'spiky'|'smooth'|'bald', count/len (spiky), hair, hood, hat, mask (null = none),
+  // face 'rebreather'|'bandage', scar, mouth, brows, iris, skinK (+ lighter / - darker).
+  const GRUNT_LOOKS = {
+    walker:       [{ count: 6, len: .8 }, { style: 'smooth', mask: '#2e3440' }, { hood: '#33405a' }, { mask: null, scar: true, mouth: 'smirk', count: 9, len: .5, hair: '#4a5266' }],
+    kiri_ninja:   [{ style: 'smooth' }, { count: 8, len: .6, hair: '#5a6a7a' }, { face: 'bandage', count: 5, len: .9, mask: null }, { hood: '#2c4a72', mask: '#3a4656', skinK: -.06 }],
+    ame_ninja:    [{ hood: '#3a4152', face: 'rebreather' }, { hat: '#b9a46e', face: 'rebreather', style: 'smooth' }, { face: 'rebreather', count: 6, len: 1 }, { hood: '#4c5262', face: 'rebreather', scar: true }],
+    oto_ninja:    [{ count: 6, len: .95 }, { face: 'bandage', count: 5, len: .7 }, { style: 'smooth', mask: '#4a3f58' }, { style: 'bald', scar: true, brows: 'thick', mouth: 'smirk' }],
+    spitter:      [{ count: 6, len: .8 }, { face: 'bandage', style: 'smooth', mask: null }, { count: 8, len: .5, mask: null, mouth: 'smirk' }, { hood: '#4a3a5a' }],
+    suna_ninja:   [{}, { mask: '#d8ccb0' }, { wrap: null, count: 6, len: .9, hair: '#b08a4a' }, { wrap: '#a89070', scar: true, skinK: -.05 }],
+    runner:       [{}, { style: 'smooth', hair: '#f2e6a6' }, { style: 'bald', brows: 'thick', mouth: 'smirk' }, { count: 5, len: 1.4, hair: '#1e1e26', skinK: -.08 }],
+    kumo_ninja:   [{ count: 5, len: 1.1 }, { style: 'smooth', hair: '#ecebf2' }, { style: 'bald', mouth: 'smirk', brows: 'thick' }, { count: 8, len: .8, hair: '#f0d070', skinK: .08 }],
+    iwa_ninja:    [{ count: 5, len: .75 }, { style: 'smooth', hair: '#1e1a1c' }, { style: 'bald', scar: true, brows: 'thick' }, { count: 6, len: .55, hair: '#8a8a8a', mouth: 'neutral' }],
+    brute:        [{}, { style: 'bald', mouth: 'smirk' }, { count: 4, len: 1, hair: '#2a1e16', scar: true }, { style: 'smooth', hair: '#6a6a66' }],
+    taki_ninja:   [{ count: 7, len: .9 }, { style: 'smooth', hair: '#3a6a5a' }, { hood: '#33503f' }, { count: 8, len: .5, scar: true }],
+    kusa_ninja:   [{ hat: '#d0b66a', style: 'smooth' }, { count: 6, len: .9 }, { hat: '#bca258', style: 'smooth', mask: '#3a4a26' }, { style: 'smooth', mouth: 'neutral' }],
+    yu_ninja:     [{ style: 'smooth' }, { style: 'bald', brows: 'thick', mouth: 'smirk' }, { count: 6, len: .8, scar: true }, { hat: '#b89860', style: 'smooth' }],
+    konoha_ninja: [{}, { style: 'smooth', hair: '#1c1a20' }, { mask: '#2a3040', hair: '#8a8a92', count: 6, len: .9 }, { count: 5, len: 1.1, hair: '#6a4a2a', scar: true }],
+    shinobi_ally: [{}, { style: 'smooth', hair: '#1e1a1c' }, { count: 5, len: 1, hair: '#8a5a2a' }, { mask: '#2a3040', scar: true }],
+    shinobi_ally_suna: [{}, { hood: '#d8ccb0' }, { style: 'smooth', hair: '#5a3a22' }, { count: 6, len: .7, scar: true }],
+    shinobi_ally_kumo: [{}, { style: 'bald', brows: 'thick' }, { style: 'smooth', hair: '#ecebf2' }, { count: 7, len: .7, hair: '#1e1e26' }],
+    shinobi_ally_kiri: [{}, { mask: '#e8e4da', smoothHair: false, count: 7, len: .7 }, { hood: '#34445a', mask: '#3a4656' }, { smoothHair: false, count: 5, len: 1, hair: '#5a6a7a', scar: true }],
+    shinobi_ally_iwa:  [{}, { style: 'bald', scar: true }, { style: 'smooth', hair: '#5a3a22' }, { count: 5, len: .6, hair: '#8a8a8a' }]
+  };
+  const GRUNT_VARIANTS = 4;
+  // Straw kasa for grunts: woven cone over a short cap of hair, a cloth band, chin cord.
+  function strawHat(ctx, c, O) {
+    paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-15.4, -4.6); ctx.quadraticCurveTo(-4, -18.6, 1.2, -19.2); ctx.quadraticCurveTo(6.4, -18.6, 17, -4); ctx.quadraticCurveTo(1, -7, -15.4, -4.6); ctx.closePath(); }, c, O, 1.05, () => {
+      ctx.fillStyle = SHADE; ctx.beginPath(); ctx.moveTo(-16, -4.4); ctx.quadraticCurveTo(-6, -16.6, 1, -19.2); ctx.lineTo(-2, -4.4); ctx.fill();
+      ctx.fillStyle = 'rgba(255,250,220,.35)'; ctx.beginPath(); ctx.moveTo(2.6, -18.4); ctx.quadraticCurveTo(9, -13, 13.6, -6.4); ctx.lineTo(11.4, -6.2); ctx.quadraticCurveTo(7.4, -11.6, 2.2, -17.6); ctx.fill();
+      ctx.strokeStyle = rgba(dark(c, .45), .6); ctx.lineWidth = .35;
+      for (let i = -3; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(1.2, -19.2); ctx.lineTo(.8 + i * 3.9, -5.2); ctx.stroke(); }
+      ctx.strokeStyle = rgba(dark(c, .3), .5);
+      for (const y of [-14.6, -10.4]) { ctx.beginPath(); ctx.moveTo(-10 + (y + 14.6) * .9, y + .4); ctx.quadraticCurveTo(1, y - 1.6, 12 - (y + 14.6) * -.6, y + .8); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(40,30,60,.25)'; ctx.beginPath(); ctx.moveTo(-15.4, -4.6); ctx.quadraticCurveTo(1, -7, 17, -4); ctx.lineTo(17, -5.4); ctx.quadraticCurveTo(1, -8.6, -15.4, -6); ctx.fill();
+    });
+    line(ctx, [[-3.2, -5.6], [-3.6, 5.4], [-1.4, 10.6]], dark(c, .55), .45);
+  }
+  // Ame rebreather: a plated lower-face mask, a round filter at the mouth and a hose to the collar.
+  function rebreather(ctx, O) {
+    const M = '#4a5262';
+    line(ctx, [[8.6, 10], [4, 12.6], [-1.4, 11.6]], O, 1.6); line(ctx, [[8.6, 10], [4, 12.6], [-1.4, 11.6]], '#6a7282', .9);
+    paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-3, 3.6); ctx.lineTo(10.8, 3.3); ctx.quadraticCurveTo(10.6, 9.6, 6, 10.9); ctx.quadraticCurveTo(0, 11.6, -3.6, 8.6); ctx.closePath(); }, M, O, .8, () => {
+      ctx.fillStyle = SHADE; ctx.fillRect(-5, 3, 5.4, 10);
+      ctx.strokeStyle = dark(M, .4); ctx.lineWidth = .4; ctx.beginPath(); ctx.moveTo(-2.6, 6.4); ctx.lineTo(10.6, 6); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(1, 4.2, 8, .6);
+    });
+    paint(ctx, () => ell(ctx, 9.4, 7.6, 2.1, 2.6), '#7c8494', O, .75, () => {
+      ctx.fillStyle = dark('#7c8494', .35); ell(ctx, 9.7, 7.8, 1.25, 1.7); ctx.fill();
+      ctx.strokeStyle = '#2a2e38'; ctx.lineWidth = .35; for (const dy of [-.9, 0, .9]) { ctx.beginPath(); ctx.moveTo(8.7, 7.8 + dy); ctx.lineTo(10.7, 7.8 + dy); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ell(ctx, 8.6, 6.2, .6, .35); ctx.fill();
+    });
+  }
+  // Oto bandage wrap (Dosu style): strips round the lower face and over the far eye, the near eye left free.
+  function faceBandage(ctx, O) {
+    const B = '#e6dfcd';
+    paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-3.4, 3.4); ctx.lineTo(5, 3.6); ctx.lineTo(5.6, -1.2); ctx.lineTo(11, -1.6); ctx.quadraticCurveTo(11.2, 8.8, 6, 11); ctx.quadraticCurveTo(0, 11.8, -3.8, 8.8); ctx.closePath(); }, B, O, .8, () => {
+      ctx.fillStyle = SHADE; ctx.fillRect(-5, 3, 5.6, 10);
+      ctx.strokeStyle = dark(B, .32); ctx.lineWidth = .4;
+      for (let y = -.2; y < 11; y += 1.7) { ctx.beginPath(); ctx.moveTo(y < 3.6 ? 5.4 : -3.4, y + .5); ctx.lineTo(11.4, y - .4); ctx.stroke(); }
+      ctx.strokeStyle = rgba(dark(B, .2), .6); ctx.lineWidth = .3; ctx.beginPath(); ctx.moveTo(5.2, 2); ctx.lineTo(10.6, 5.6); ctx.stroke();
+    });
+  }
+  // A pale old scar across the near eye.
+  function gruntScar(skin) {
+    return ctx => { line(ctx, [[1, -1.6], [2.6, 2.4], [3.8, 6.6]], dark(skin, .38), .75); line(ctx, [[1.1, -1.4], [2.6, 2.4], [3.7, 6.3]], light(skin, .28), .3); };
+  }
+
+  function gruntSpec(kind, variant = 0) {
+    const base = Object.assign({}, {
       walker: { skin: '#eec39c', hair: '#2a2b38', cloth: '#2f3d5c', vest: '#7c8c80', band: { cloth: '#355a8c', symbol: 'mist', slash: true }, mask: '#3a4152', vestOpts: { ribs: true } },
       runner: { skin: '#b57a50', hair: '#ecebf2', cloth: '#30343f', vest: '#e8e1cf', band: { cloth: '#1d2532', symbol: 'cloud' }, vestOpts: { kumo: true } },
       brute:  { skin: '#e2b088', hair: '#5a3a24', cloth: '#8c3a32', vest: '#6e5a48', band: { cloth: '#7d2a24', symbol: 'stone' }, bulk: 1.6, vestOpts: { strap: true } },
@@ -1876,9 +1946,25 @@
       shinobi_ally_kumo: { skin: '#a8704a', hair: '#f2e6a6', iris: '#d8a31a', cloth: '#262a36', vest: '#e8eef8', band: { cloth: '#1c1d26', symbol: 'nin' }, vestOpts: { kumo: true }, bareArms: true, len: 1.1 },
       shinobi_ally_kiri: { skin: '#eec7a4', hair: '#2e6a76', iris: '#3a5a6a', cloth: '#34445a', vest: '#7f90a8', band: { cloth: '#1c1d26', symbol: 'nin' }, vestOpts: { ribs: true }, smoothHair: true },
       shinobi_ally_iwa:  { skin: '#e6b48c', hair: '#1e1a1c', iris: '#3a2a1e', cloth: '#8a3a2c', vest: '#7a5a46', band: { cloth: '#1c1d26', symbol: 'nin' }, vestOpts: { strap: true }, oneSleeve: true, scarf: '#b4582e' }
-    }[kind];
+    }[kind]);
+    const look = (GRUNT_LOOKS[kind] || [])[variant % GRUNT_VARIANTS] || {};
+    Object.assign(base, look);
+    if (look.style === 'smooth') base.smoothHair = true;
+    if (look.hood || look.hat || look.style === 'bald') base.smoothHair = false;
+    if (look.hood) base.wrap = look.hood;
+    if (look.face) base.mask = null;
+    if (look.skinK) base.skin = look.skinK > 0 ? light(base.skin, look.skinK) : dark(base.skin, -look.skinK);
+    const O0 = '#1a1612';
+    const spikyHair = HAIR.spiky(base.hair, { count: base.count || (kind === 'brute' ? 5 : 7), len: base.len || (kind === 'runner' ? 1.2 : .7) });
+    let hairFn = base.smoothHair ? HAIR.smooth(base.hair, { nape: 7 }) : spikyHair;
+    if (base.style === 'bald') hairFn = (ctx) => {
+      // Shaved head: stubble tone over the crown under the band, a hard gloss.
+      ctx.fillStyle = rgba(dark(base.hair, .1), .32); ctx.beginPath(); ctx.moveTo(-11.4, 1); ctx.quadraticCurveTo(-12, -12.4, 1, -12.8); ctx.quadraticCurveTo(11.6, -13, 10.2, -3.2); ctx.quadraticCurveTo(0, -5.4, -4.6, .6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.4)'; ell(ctx, 2.4, -10.4, 4, 1.2, -.2); ctx.fill();
+    };
+    const smoothCap = HAIR.smooth(base.hair, { nape: 5.4 });
     const spec = {
-      outline: '#1a1612', skin: base.skin, bulk: base.bulk || 0,
+      outline: O0, skin: base.skin, bulk: base.bulk || 0,
       legs: { thigh: dark(base.cloth, .1), shin: dark(base.cloth, .1), foot: '#242a38', wrap: '#e8e4da', w1: kind === 'brute' ? 6.4 : 5.4, w2: kind === 'brute' ? 5.2 : 4.4, holster: '#2a2a30' },
       arms: {
         upper: kind === 'runner' || base.bareArms ? base.skin : base.cloth, lower: kind === 'runner' || base.bareArms ? base.skin : base.cloth,
@@ -1887,11 +1973,12 @@
       },
       torso: { base: base.cloth, over: flakVest(base.vest, base.vestOpts) },
       head: {
-        hair: base.smoothHair ? HAIR.smooth(base.hair, { nape: 7 }) : HAIR.spiky(base.hair, { count: kind === 'brute' ? 5 : 7, len: base.len || (kind === 'runner' ? 1.2 : .7) }),
+        hair: base.hat ? smoothCap : hairFn,
         eyes: { type: 'normal', iris: base.iris || (kind === 'runner' ? '#d8a31a' : kind === 'spitter' ? '#7a3a2a' : kind === 'brute' ? '#6a4a2a' : '#4a4e5c') },
-        browAngle: 'angry', brows: kind === 'brute' ? 'thick' : true, browColor: dark(base.hair, .3), mouth: base.mouth || 'frown', attackMouth: 'shout',
+        browAngle: 'angry', brows: base.brows || (kind === 'brute' ? 'thick' : true), browColor: dark(base.hair, .3), mouth: base.mouth || 'frown', attackMouth: 'shout',
+        marks: base.scar ? gruntScar(base.skin) : undefined,
         band: Object.assign({ plate: '#c3cad3' }, base.band),
-        mask: base.mask ? (ctx, spec) => {
+        mask: base.face === 'rebreather' ? ctx => rebreather(ctx, O0) : base.face === 'bandage' ? ctx => faceBandage(ctx, O0) : base.mask ? (ctx, spec) => {
           paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-3, 3.8); ctx.lineTo(10.6, 3.5); ctx.quadraticCurveTo(10.4, 9.6, 6, 10.9); ctx.quadraticCurveTo(0, 11.6, -3.6, 8.6); ctx.closePath(); }, base.mask, '#1a1612', .8, () => {
             ctx.fillStyle = SHADE; ctx.fillRect(-5, 3, 5, 10);
             ctx.strokeStyle = dark(base.mask, .3); ctx.lineWidth = .4;
@@ -1908,7 +1995,10 @@
         ctx.restore();
       }
     };
-    spec.closeUp = { hair: base.wrap || base.hair, fringe: base.wrap ? 'wrap' : base.smoothHair ? 'part' : 'spiky', mask: base.mask, accent: light(base.band.cloth, .3) };
+    spec.closeUp = { hair: base.wrap || base.hair, fringe: base.wrap ? 'wrap' : base.style === 'bald' ? 'bald' : base.smoothHair || base.hat ? 'part' : 'spiky',
+      mask: base.mask || (base.face === 'rebreather' ? '#4a5262' : base.face === 'bandage' ? '#e6dfcd' : undefined), accent: light(base.band.cloth, .3) };
+    if (base.hat) spec.head.front = (ctx, sp) => strawHat(ctx, base.hat, sp.outline);
+    spec.gruntKind = kind;
     if (base.rope) spec.torso.paint = ctx => {
       // Sound ninja: purple rope belt tied in a bow.
       ctx.fillStyle = '#6a3d96'; ctx.fillRect(-8, -2.8, 17, 2.4);
@@ -5723,18 +5813,31 @@
     x0 = Math.max(0, x0 - 3); y0 = Math.max(0, y0 - 3);
     return [x0, y0, Math.min(W, x1 + 4) - x0, Math.min(H, y1 + 4) - y0];
   }
+  // Crowd variants of the village grunts ('kiri_ninja~2'): built on first use, never listed in SPECS.
+  const VSPECS = {};
+  function lookKey(id, opts) {
+    if (opts.variant === undefined || !SPECS[id] || SPECS[id].gruntKind !== id) return id;
+    const v = Math.floor(Math.abs(+opts.variant || 0) * 1009) % GRUNT_VARIANTS;
+    if (!v) return id;
+    const key = id + '~' + v;
+    if (!VSPECS[key]) VSPECS[key] = gruntSpec(id, v);
+    return key;
+  }
+  const specOf = key => SPECS[key] || VSPECS[key];
+  const metaOf = key => META[key] || META[key.split('~')[0]];
   function sprite(id, frame, flip) {
     const key = id + '|' + frame;
     let entry = cache.get(flip ? key + '|m' : key);
     if (entry) return entry;
     // Generous margin round the nominal box (bigger heads, swept hair, attack smears); trimmed below.
-    const b0 = (META[id] && META[id].box) || [-36, -82, 36, 8], box = [b0[0] - 5, b0[1] - 7, b0[2] + 8, b0[3] + 1];
+    const spec = specOf(id), meta = metaOf(id);
+    const b0 = (meta && meta.box) || [-36, -82, 36, 8], box = [b0[0] - 5, b0[1] - 7, b0[2] + 8, b0[3] + 1];
     const w = box[2] - box[0], h = box[3] - box[1];
     const W = Math.ceil(w * S), H = Math.ceil(h * S);
     const r = document.createElement('canvas'); r.width = W; r.height = H;
     const g = r.getContext('2d', { willReadFrequently: true });
     g.save(); g.scale(S, S); g.translate(-box[0], -box[1]);
-    try { renderCharacter(g, SPECS[id], poseOf(SPECS[id], frame)); } catch (err) { console.warn('sprite', id, frame, err); }
+    try { renderCharacter(g, spec, poseOf(spec, frame)); } catch (err) { console.warn('sprite', id, frame, err); }
     g.restore();
     let bx = 0, by = 0, bw = W, bh = H;
     try { [bx, by, bw, bh] = alphaBounds(g, W, H); } catch (err) { /* keep the full box */ }
@@ -5744,7 +5847,7 @@
     const m = document.createElement('canvas'); m.width = bw; m.height = bh;
     const mg = m.getContext('2d'); mg.translate(bw, 0); mg.scale(-1, 1); mg.drawImage(c, 0, 0);
     // Contour each facing on its own so the heavy line weight always falls on the screen's shadow side.
-    const ink = mix(SPECS[id].outline || '#1a1612', '#14100e', .35);
+    const ink = mix(spec.outline || '#1a1612', '#14100e', .35);
     try { contour(c, ink); contour(m, ink); } catch (err) { /* keep the plain render */ }
     // (No screen-space rim light: the manga look is ink + hard cel tones only.)
     const ax = -box[0] - bx / S, ay = -box[1] - by / S, cw = bw / S, ch = bh / S;
@@ -5775,11 +5878,12 @@
   // Same speed as the old 4-frame cycle: one phase unit = a quarter of the stride.
   function runFrame(phase) { return 'run' + (((Math.floor(phase * RUN_N / 4) % RUN_N) + RUN_N) % RUN_N); }
 
-  // opts: { facing: 1|-1, frame: 'idle'|'attack'|'seal'|'raise'|'run'|exact frame name, phase, scale, alpha, flash }
+  // opts: { facing: 1|-1, frame: 'idle'|'attack'|'seal'|'raise'|'run'|exact frame name, phase, scale, alpha, flash,
+  //         variant (optional, any number such as the enemy's seed: picks one of the grunt crowd looks) }
   function draw(ctx, id, x, y, opts = {}) {
     if (!SPECS[id]) return 0;
     const frame = opts.frame === 'run' ? runFrame(opts.phase || 0) : frameName(opts.frame || 'idle', opts.seed === undefined && opts.phase === undefined ? { seed: x * .013 } : opts);
-    const e = sprite(id, frame, (opts.facing || 1) < 0);
+    const e = sprite(lookKey(id, opts), frame, (opts.facing || 1) < 0);
     const k = (opts.scale || 1) * ((META[id] && META[id].scale) || 1);
     const dx = x - e.ax * k, dy = y - e.ay * k + (opts.yOffset || 0);
     const alpha = opts.alpha === undefined ? 1 : opts.alpha;
@@ -5798,7 +5902,7 @@
   // Fallen ninja: the idle sprite laid on the ground and fading.
   function drawFallen(ctx, id, x, y, opts = {}) {
     if (!SPECS[id]) return;
-    const e = sprite(id, 'idle', (opts.facing || 1) < 0);
+    const e = sprite(lookKey(id, opts), 'idle', (opts.facing || 1) < 0);
     const k = (opts.scale || 1) * ((META[id] && META[id].scale) || 1);
     ctx.save();
     ctx.translate(x, y + 2);
@@ -5993,6 +6097,8 @@
         [-1.95, top, -2.25, .72, .42, -.2], [1.95, top, 2.25, .72, .42, .2],
         [-1.35, top, -1.55, -.42, .3, -.06], [1.35, top, 1.55, -.42, .3, .06],
         [-.5, top, -.62, -1.06, .24, 0], [.55, top, .66, -1.04, .24, 0]];
+      // Knit cap (Tayuya): only the side locks escape from under the brim.
+      case 'cap': return [[-2.15, -1.3, -2.55, .7, .32, -.16], [2.15, -1.3, 2.55, .7, .32, .16], [-1.7, -1.2, -1.85, -.2, .24, -.06]];
       case 'spiky': return [
         [-2.0, top, -2.35, -.1, .32, -.1], [2.0, top, 2.35, -.1, .32, .1],
         [-1.35, top, -1.55, low + .05, .3, -.05], [-.55, top, -.62, low - .08, .28, 0],
@@ -6214,6 +6320,16 @@
       } else if (m === 'wrinkles') {
         for (const s of [-1, 1]) { line(ctx, [[s * .7, .42], [s * 1.2, .5], [s * 1.6, .42]], 'rgba(150,100,80,.6)', .03); line(ctx, [[s * 1.9, -.2], [s * 2.05, .05]], 'rgba(150,100,80,.6)', .03); }
         line(ctx, [[-.5, -.92], [.5, -.92]], 'rgba(150,100,80,.5)', .03);
+      } else if (m === 'karma') {
+        // Kawaki's Karma seal spreading: black tapered lines out of the screen-right eye corner
+        // climbing the temple and running down the cheek, each with a small diamond node.
+        ctx.fillStyle = '#121016';
+        for (const [x0, y0, cx, cy, x1, y1, w] of [[1.85, -.2, 2.0, -.9, 1.7, -1.7, .09], [1.9, -.05, 2.25, -.5, 2.3, -1.3, .07],
+          [1.75, .15, 1.95, .7, 1.6, 1.4, .08], [1.4, .35, 1.3, .8, .95, 1.1, .055], [1.6, -.55, 1.25, -.95, .9, -1.4, .05]]) {
+          const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w, ny = dx / L * w;
+          ctx.beginPath(); ctx.moveTo(x0 + nx, y0 + ny); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.quadraticCurveTo(cx, cy, x0 - nx, y0 - ny); ctx.closePath(); ctx.fill();
+        }
+        for (const [x, y] of [[1.95, -1.05], [1.82, .85]]) { ctx.beginPath(); ctx.moveTo(x, y - .14); ctx.lineTo(x + .1, y); ctx.lineTo(x, y + .14); ctx.lineTo(x - .1, y); ctx.closePath(); ctx.fill(); }
       } else if (m === 'nose') {
         paint(ctx, () => ell(ctx, 0, .82, .4, .3), '#e05a4a', O, .04, () => { ctx.fillStyle = 'rgba(255,255,255,.5)'; ell(ctx, -.1, .72, .12, .07); ctx.fill(); });
       }
@@ -6309,6 +6425,7 @@
       else if (f === 'bowl') ctx.fillRect(-3, -1, 6, .38);
       else if (f === 'slick') { ctx.beginPath(); ctx.moveTo(-3, -1.6); ctx.lineTo(3, -1.6); ctx.lineTo(2.5, -.9); ctx.quadraticCurveTo(0, -1.36, -2.5, -.9); ctx.closePath(); ctx.fill(); }
       else if (f === 'hat') ctx.fillRect(-3, -1.6, 6, .82);
+      else if (f === 'cap') ctx.fillRect(-3, -1.1, 6, .34);
       if (!band) for (const [x0, y0, x1, y1, w, b] of cuFringe(f, false)) {
         const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
         const ox = .08, oy = .14, mx = (x0 + x1) / 2 + nx * b + ox, my = (y0 + y1) / 2 + ny * b + oy;
@@ -6386,6 +6503,20 @@
         ctx.strokeStyle = 'rgba(80,60,40,.3)'; ctx.lineWidth = .025; for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(i * .2, -2.5); ctx.lineTo(i * 1.05, -.6); ctx.stroke(); }
       });
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold .62px "Yu Mincho","MS Mincho",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('火', 0, -1.5);
+      return;
+    }
+    if (f === 'cap') {
+      // Tayuya's black knit cap pulled low over the brow; red side locks spill out under it.
+      for (const [x0, y0, x1, y1, w, b] of cuFringe('cap', false)) cuLock(ctx, c, O, x0, y0, x1, y1, w, b);
+      const cc = conf.cap || '#1c1a22';
+      paint(ctx, () => { ctx.beginPath(); ctx.moveTo(-2.75, -.95); ctx.bezierCurveTo(-2.9, -3.4, 2.9, -3.4, 2.75, -.95); ctx.quadraticCurveTo(0, -1.25, -2.75, -.95); ctx.closePath(); }, cc, O, .06, () => {
+        ctx.fillStyle = light(cc, .12); ell(ctx, -.7, -2.4, 1.6, .4, -.1); ctx.fill();
+        // Folded-up cuff band with its rib knit.
+        ctx.fillStyle = dark(cc, .35); ctx.beginPath(); ctx.moveTo(-3, -1.55); ctx.quadraticCurveTo(0, -1.9, 3, -1.55); ctx.lineTo(3, -.9); ctx.quadraticCurveTo(0, -1.25, -3, -.9); ctx.fill();
+        ctx.strokeStyle = rgba(light(cc, .3), .45); ctx.lineWidth = .03;
+        for (let x = -2.6; x <= 2.6; x += .22) { ctx.beginPath(); ctx.moveTo(x, -1.6 - (1 - Math.abs(x) / 3) * .3); ctx.lineTo(x, -1.0 - (1 - Math.abs(x) / 3) * .3); ctx.stroke(); }
+        ctx.strokeStyle = O; ctx.lineWidth = .045; ctx.beginPath(); ctx.moveTo(-2.95, -1.55); ctx.quadraticCurveTo(0, -1.9, 2.95, -1.55); ctx.stroke();
+      });
       return;
     }
     if (f === 'bald') {
@@ -6693,6 +6824,8 @@
   window.AnimeSprites = {
     LIFT, FRAMES, SPECS, META,
     has: id => !!SPECS[id],
+    // Number of crowd looks a sprite has (grunts: 4, everyone else: 1); pass opts.variant to draw().
+    variants: id => SPECS[id] && SPECS[id].gruntKind === id ? GRUNT_VARIANTS : 1,
     draw, drawFallen, shadow, height, prewarm, drawPortrait, drawCloseUp,
     drawBaryonBehind, drawBaryonAbove, drawGatesAura, drawSmoke,
     renderCharacter: (ctx, id, frame) => renderCharacter(ctx, SPECS[id], poseOf(SPECS[id], frame)),

@@ -864,7 +864,7 @@
     if (a.id === 'tsunade' && a.act && a.act.kind === 'leap' && K) leapStreak(ctx, a, y, time, K);
     if (a.id === 'gaara' && K) gourdSand(ctx, a, y, time, facing);
     const appear = a.age < .45;
-    if (!appear || a.age > .12) S.draw(ctx, id, a.x, y, { facing, frame, phase: time * (a.moving ? 10 : 6) + a.seed, flash: a.hitFlash > 0 ? a.hitFlash * 3 : 0 });
+    if (!appear || a.age > .12) S.draw(ctx, id, a.x, y, { facing, frame, phase: time * (a.moving ? 10 : 6) + a.seed, variant: a.seed, flash: a.hitFlash > 0 ? a.hitFlash * 3 : 0 });
     if (a.id === 'ay' && K) ayAura(ctx, a, y, time, K, true);
     if (a.id === 'onoki' && K && (a.flying || (a.act && a.act.kind === 'fly'))) lightRings(ctx, a, y, time, true);
     if (a.id === 'onoki' && K && a.act && a.act.kind === 'jinton') jintonCharge(ctx, a, y, time, K);

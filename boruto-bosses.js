@@ -317,7 +317,7 @@
     S.addSprite('boruto', borutoSpec(), { scale: 1.1 }, { hair: '#f7d24c', fringe: 'naruto', accent: '#5ab0ff', marks: ['whiskers'] });
     S.addSprite('sarada', saradaSpec(), { scale: 1.1 }, { hair: '#1e1a28', fringe: 'part', accent: '#e03a3a', glasses: { color: '#d8283a', lens: 'rgba(255,160,170,.14)' } });
     S.addSprite('mitsuki', mitsukiSpec(), { scale: 1.12 }, { hair: '#a8d8ea', fringe: 'part', accent: '#b0e0ff' });
-    S.addSprite('kawaki', kawakiSpec(), { scale: 1.2 }, { hair: '#1b1b22', fringe: 'spiky', accent: '#9a9ab0' });
+    S.addSprite('kawaki', kawakiSpec(), { scale: 1.2 }, { hair: '#1b1b22', fringe: 'spiky', accent: '#9a9ab0', marks: ['karma'] });
   })();
 
   // ================================================================== roster

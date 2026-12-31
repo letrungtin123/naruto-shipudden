@@ -339,7 +339,7 @@
     const reg = (id, spec, meta, cu) => S.addSprite(id, spec, meta, cu);
     reg('kimimaro', kimimaroSpec(), { scale: 1.3, box: [-40, -86, 42, 8] }, { hair: '#efece6', fringe: 'part', accent: '#e8e2d0', long: true });
     reg('sakon', sakonSpec(), { scale: 1.26, box: [-42, -86, 40, 8] }, { hair: '#bdb6c8', fringe: 'madara', accent: '#8a6ab0' });
-    reg('tayuya', tayuyaSpec(), { scale: 1.22, box: [-40, -88, 44, 8] }, { hair: '#d23a55', fringe: 'part', accent: '#e04a5a', long: true });
+    reg('tayuya', tayuyaSpec(), { scale: 1.22, box: [-40, -88, 44, 8] }, { hair: '#d23a55', fringe: 'cap', cap: '#1c1a22', accent: '#e04a5a', long: true });
     reg('kidomaru', kidomaruSpec(), { scale: 1.28, box: [-46, -90, 44, 8] }, { hair: '#3a2a22', fringe: 'spiky', accent: '#c8a050' });
     reg('jirobo', jiroboSpec(), { scale: 1.58, box: [-44, -86, 46, 8] }, { hair: '#e2843a', fringe: 'bald', accent: '#a07050' });
   })();

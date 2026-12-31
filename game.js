@@ -3868,7 +3868,7 @@
     // A boss that turned invisible (Mu) leaves only its shadow.
     if (boss && bossModuleOf(z)?.hidden?.(z)) return;
     const hover = boss ? bossModuleOf(z)?.bodyLift?.(z) || 0 : 0;
-    S.draw(ctx, id, z.x, feetY - hover, { facing, frame: enemyFrame(z), phase: z.pulse * 1.6 + z.seed,
+    S.draw(ctx, id, z.x, feetY - hover, { facing, frame: enemyFrame(z), phase: z.pulse * 1.6 + z.seed, variant: z.seed,
       flash: z.hitFlash > 0 ? z.hitFlash * 6 : 0 });
     if (z.rootTimer > 0) {
       // Wood Release roots binding the legs.

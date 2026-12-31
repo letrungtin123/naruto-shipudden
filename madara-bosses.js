@@ -596,7 +596,10 @@
     }
     // the resting off-hand
     const od = -sd;
-    ctx.beginPath(); ctx.moveTo(od * 58, -124); ctx.lineTo(od * 76, -86); ctx.lineTo(od * 62, -52); boneStroke(ctx, 7, a * .85);
+    ctx.beginPath(); ctx.moveTo(od * 58, -124); ctx.lineTo(od * 76, -86); ctx.lineTo(od * 64, -60); boneStroke(ctx, 7, a * .85);
+    ctx.globalAlpha = a * .9;
+    Kit().hand(ctx, od * 64, -60, 17, Math.PI / 2 + od * .35, { pose: 'open', curl: .45, bony: true, fill: 'rgba(110,140,245,.85)', ink: 'rgba(20,30,110,.95)', lite: 'rgba(220,232,255,.75)', shade: 'rgba(20,30,120,.3)', claw: true, clawColor: '#dfe8ff', lw: 1.4, flip: od > 0 });
+    ctx.globalAlpha = 1;
     // the sword arm
     const sx = sd * 56, sy = -122;
     let hx, hy, bladeAng, bladeA = a;
@@ -613,6 +616,10 @@
     const ex = (sx + hx) / 2 + sd * 18, ey = (sy + hy) / 2 + 12;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); boneStroke(ctx, 8, a);
     drawChakraBlade(ctx, hx, hy, bladeAng, 175 * (.4 + .6 * a), 12, bladeA, time, '50,80,220', '#cfe0ff');
+    // bony fist wrapped round the hilt
+    ctx.globalAlpha = a;
+    Kit().hand(ctx, hx - Math.cos(bladeAng) * 14, hy - Math.sin(bladeAng) * 14, 15, bladeAng, { pose: 'fist', bony: true, fill: 'rgba(120,150,248,.92)', ink: 'rgba(20,30,110,.95)', lite: 'rgba(220,232,255,.8)', shade: 'rgba(20,30,120,.3)', lw: 1.4, flip: sd < 0 });
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -1151,12 +1158,20 @@
         ang = -Math.PI / 2 + side * (.2 + .4 * rise);
       }
       const ex = (shx + hx) / 2 + side * 30 * s, ey = (shy + hy) / 2 + 26 * s;
-      ctx.beginPath(); ctx.moveTo(shx, shy); ctx.lineTo(ex, ey); ctx.lineTo(hx, hy);
-      ctx.strokeStyle = `rgba(52,64,205,${.6 * a})`; ctx.lineWidth = 24 * s; ctx.stroke();
-      ctx.strokeStyle = `rgba(196,206,255,${.9 * a})`; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = `rgba(70,86,228,${.6 * a})`; ctx.beginPath(); ctx.arc(hx, hy, 13 * s, 0, TAU); ctx.fill(); ctx.stroke();
+      // armoured arm: tapered upper arm and forearm with brush outline, a bracer at the wrist
+      const K = Kit(), wx = hx - Math.cos(ang) * 22 * s, wy = hy - Math.sin(ang) * 22 * s;
+      ctx.globalAlpha = a;
+      for (const [x0, y0, x1, y1, w0, w1] of [[shx, shy, ex, ey, 34 * s, 28 * s], [ex, ey, wx, wy, 28 * s, 20 * s]]) {
+        const pts = [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]];
+        K.inkStroke(ctx, pts, w0 + 5, { color: 'rgba(16,20,90,.9)', taper0: .9, taper1: w1 / w0, swell: .4 });
+        K.inkStroke(ctx, pts, w0, { color: 'rgba(66,82,222,.78)', taper0: .9, taper1: w1 / w0 * .92, swell: .4 });
+        ctx.strokeStyle = 'rgba(206,216,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 - 2, y0 - w0 * .25); ctx.lineTo(x1 - 2, y1 - w1 * .25); ctx.stroke();
+      }
       const fade = slash && side === slash.side ? 1 - win(slash.age, .5, slash.dur) : 1;
       drawChakraBlade(ctx, hx, hy, ang, 290 * s, 20 * s, a * fade, time, '60,70,220', '#d4dcff');
+      ctx.globalAlpha = a;
+      K.hand(ctx, wx, wy, 26 * s, ang, { pose: 'fist', fill: 'rgba(84,100,236,.95)', ink: 'rgba(16,20,90,.95)', lite: 'rgba(210,220,255,.7)', shade: 'rgba(20,24,110,.35)', lw: 2.2, flip: side < 0 });
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }

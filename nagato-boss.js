@@ -452,7 +452,10 @@
         g.fillStyle = far ? S : B; g.strokeStyle = O; g.lineWidth = 4;
         g.beginPath(); g.moveTo(x - 17, y); g.lineTo(x - 15 + s * .5, y + 34); g.lineTo(x - 17 + s, 156); g.lineTo(x + 15 + s, 156); g.lineTo(x + 15 + s * .5, y + 34); g.lineTo(x + 17, y); g.closePath();
         g.fill(); g.stroke();
-        g.fillStyle = far ? DK : S; g.beginPath(); g.ellipse(x + s, 155, 18, 5, 0, 0, TAU); g.fill(); g.stroke();
+        // three blunt toenails splayed on the ground
+        g.fillStyle = far ? '#9a917f' : '#e4dac2'; g.lineWidth = 2.4;
+        for (const tx of [-11, 0, 11]) { g.beginPath(); g.moveTo(x + s + tx - 6, 152); g.quadraticCurveTo(x + s + tx, 145, x + s + tx + 6, 152); g.lineTo(x + s + tx + 5, 158); g.lineTo(x + s + tx - 5, 158); g.closePath(); g.fill(); g.stroke(); }
+        if (!far) Kit().tone(g, () => { g.beginPath(); g.moveTo(x + 4, y); g.lineTo(x + 6 + s * .5, y + 34); g.lineTo(x + 6 + s, 150); g.lineTo(x + 15 + s, 150); g.lineTo(x + 15 + s * .5, y + 34); g.lineTo(x + 17, y); g.closePath(); }, { size: 4, alpha: .5 });
         if (!far) { g.strokeStyle = 'rgba(30,24,20,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 10 + s * .4, y + 30); g.lineTo(x + 8 + s * .4, y + 33); g.stroke(); }
       };
       leg(72, 104, -16 * sw, true); leg(172, 104, 16 * sw, true);
@@ -464,6 +467,8 @@
       body(); g.fillStyle = B; g.fill();
       g.save(); body(); g.clip();
       g.fillStyle = S; g.beginPath(); g.ellipse(120, 140, 120, 34, 0, 0, TAU); g.fill();
+      Kit().tone(g, () => { g.beginPath(); g.ellipse(120, 136, 120, 30, 0, 0, TAU); }, { size: 4, alpha: .45 });
+      Kit().hatch(g, () => { g.beginPath(); g.ellipse(200, 100, 20, 40, 0, 0, TAU); }, { gap: 4, w: 1, x: 200, y: 100, r: 60 });
       g.fillStyle = L; g.beginPath(); g.ellipse(118, 34, 80, 16, -.05, 0, TAU); g.fill();
       // armour folds at shoulder and hip, skin pebbling
       g.strokeStyle = DK; g.lineWidth = 3;
@@ -474,7 +479,7 @@
       g.fillStyle = 'rgba(40,34,30,.35)';
       for (let i = 0; i < 40; i++) { g.beginPath(); g.arc(30 + hash(i * 2.3) * 180, 40 + hash(i * 5.1) * 80, 1.6 + hash(i) * 1.8, 0, TAU); g.fill(); }
       g.restore();
-      body(); g.strokeStyle = O; g.lineWidth = 5; g.stroke();
+      Kit().inkOutline(g, body, 5, { color: O });
       // head: heavy wedge with the great horn on the snout
       const head = () => {
         g.beginPath(); g.moveTo(186, 48); g.bezierCurveTo(222, 48, 248, 78, 254, 106); g.quadraticCurveTo(256, 122, 240, 126);

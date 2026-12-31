@@ -561,17 +561,15 @@
   function palmSprite() {
     return Kit().sprite('ot:palm', 200, 240, g => {
       g.lineJoin = 'round'; g.lineCap = 'round';
-      const hand = () => {
-        g.beginPath();
-        g.moveTo(52, 230); g.lineTo(46, 130); g.lineTo(18, 92); g.quadraticCurveTo(14, 80, 26, 80); g.lineTo(56, 110);
-        g.lineTo(58, 30); g.quadraticCurveTo(66, 18, 74, 30); g.lineTo(80, 100);
-        g.lineTo(92, 14); g.quadraticCurveTo(102, 4, 110, 16); g.lineTo(112, 100);
-        g.lineTo(126, 24); g.quadraticCurveTo(136, 14, 142, 28); g.lineTo(138, 108);
-        g.lineTo(156, 50); g.quadraticCurveTo(166, 42, 170, 56); g.lineTo(158, 140); g.lineTo(150, 230); g.closePath();
-      };
-      hand(); g.fillStyle = 'rgba(230,240,255,.55)'; g.fill(); g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.95)'; g.stroke();
-      g.lineWidth = 2; g.strokeStyle = 'rgba(160,180,230,.8)';
-      g.beginPath(); g.moveTo(66, 150); g.quadraticCurveTo(100, 132, 140, 150); g.moveTo(70, 180); g.quadraticCurveTo(100, 166, 136, 176); g.stroke();
+      // a giant open palm of pressurised air (Kaguya's hand, fingers spread), inked in pale violet
+      const K = Kit();
+      g.save(); g.globalAlpha = .5;
+      K.hand(g, 100, 236, 112, -Math.PI / 2, { pose: 'open', curl: -.05, bony: true, fill: '#ffffff', ink: 'rgba(255,255,255,0)', lite: 'rgba(255,255,255,0)', shade: 'rgba(0,0,0,0)', lw: 22 });
+      g.restore();
+      K.hand(g, 100, 236, 108, -Math.PI / 2, { pose: 'open', curl: -.05, bony: true, fill: 'rgba(236,242,255,.96)', ink: 'rgba(96,96,170,.95)', lite: 'rgba(255,255,255,.8)', shade: 'rgba(120,130,200,.3)', nail: 'rgba(255,255,255,.9)', lw: 3.4 });
+      // palm creases
+      K.inkCurve(g, 62, 150, 100, 132, 142, 146, 3, { color: 'rgba(110,110,180,.6)' });
+      K.inkCurve(g, 70, 186, 104, 166, 136, 178, 2.6, { color: 'rgba(110,110,180,.5)' });
     });
   }
 
@@ -1265,6 +1263,14 @@
     ctx.save(); ctx.translate(fx.x + ca * pd, fx.y + sa * pd - L - 30); ctx.rotate(fx.a + Math.PI / 2); ctx.globalAlpha = .85 * fade;
     ctx.drawImage(palmSprite(), -100 * ps, -120 * ps, 200 * ps, 240 * ps);
     ctx.restore();
+    // manga accents: motion streaks behind the palm, a burst where it lands
+    if (fade > .05) {
+      const px = fx.x + ca * pd, py = fx.y + sa * pd - L - 30;
+      ctx.globalAlpha = .6 * fade;
+      K.dashLines(ctx, px - ca * 60, py - sa * 60, fx.a, 220 + 200 * k, 180 * ps, 14, fx.seed || 3, { w: 4, color: 'rgba(70,70,130,.75)' });
+      ctx.globalAlpha = 1;
+      if (fx.age < .45) { ctx.globalAlpha = 1 - fx.age / .45; K.burst(ctx, fx.x + ca * fx.r * k, fx.y + sa * fx.r * k - L, 50 + 60 * k, 7, { spikes: 14, fill: 'rgba(246,248,255,.92)', ink: '#4a4a86', lw: 3, rot: fx.a }); ctx.globalAlpha = 1; }
+    }
     const dust = K.puff('dust');
     for (let i = 0; i < 7; i++) {
       const aa = fx.a + (i / 6 - .5) * 2 * fx.h * .9, d = fx.r * k;

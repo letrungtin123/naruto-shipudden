@@ -1094,11 +1094,63 @@
     ctx.strokeStyle = C.line; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.ellipse(x, y, r * 1.25, r * .96, 0, 0, TAU); ctx.stroke();
   }
-  function limb(ctx, x0, y0, x1, y1, x2, y2, w, fill) {
+  // A muscular limb segment: a quadratic spine that swells in the middle and tapers from w0 to w1,
+  // flat cel fill, a hard shadow band + screentone on the side away from the light (top-left),
+  // a lit ridge, and a brush ink outline.
+  const LMB = { L: [], R: [], M: [] };
+  for (let i = 0; i <= 12; i++) { LMB.L.push([0, 0]); LMB.R.push([0, 0]); LMB.M.push([0, 0]); }
+  function limb(ctx, x0, y0, x1, y1, x2, y2, w, fill, w1, bulge) {
+    const K = Kit(), N = 12, L = LMB.L, R = LMB.R, M = LMB.M, wa = w * 1.12, wb = (w1 == null ? w * .78 : w1), bg = bulge == null ? .16 : bulge;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, m = 1 - t;
+      const px = m * m * x0 + 2 * m * t * x1 + t * t * x2, py = m * m * y0 + 2 * m * t * y1 + t * t * y2;
+      let dx = 2 * m * (x1 - x0) + 2 * t * (x2 - x1), dy = 2 * m * (y1 - y0) + 2 * t * (y2 - y1);
+      const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const hw = (wa + (wb - wa) * t) * (1 + bg * Math.sin(Math.PI * Math.min(1, t * 1.25))) * .5;
+      L[i][0] = px - dy * hw; L[i][1] = py + dx * hw; R[i][0] = px + dy * hw; R[i][1] = py - dx * hw; M[i][0] = px; M[i][1] = py;
+    }
+    // which side faces away from the light (bottom-right)
+    const mid = N >> 1, sx = L[mid][0] - M[mid][0], sy = L[mid][1] - M[mid][1], S = sx + sy > 0 ? L : R, O = S === L ? R : L;
+    const outline = () => {
+      ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(L[i][0], L[i][1]);
+      let tx = M[N][0] - M[N - 1][0], ty = M[N][1] - M[N - 1][1], td = Math.hypot(tx, ty) || 1, hw = Math.hypot(L[N][0] - M[N][0], L[N][1] - M[N][1]) * 1.25;
+      ctx.quadraticCurveTo(M[N][0] + tx / td * hw, M[N][1] + ty / td * hw, R[N][0], R[N][1]);
+      for (let i = N - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+      tx = M[1][0] - M[0][0]; ty = M[1][1] - M[0][1]; td = Math.hypot(tx, ty) || 1; hw = Math.hypot(L[0][0] - M[0][0], L[0][1] - M[0][1]) * 1.25;
+      ctx.quadraticCurveTo(M[0][0] - tx / td * hw, M[0][1] - ty / td * hw, L[0][0], L[0][1]);
+      ctx.closePath();
+    };
+    const shadow = () => {
+      ctx.beginPath(); ctx.moveTo(S[0][0], S[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(S[i][0], S[i][1]);
+      for (let i = N; i >= 0; i--) { const k = .18 + .14 * Math.sin(i / N * Math.PI); ctx.lineTo(M[i][0] + (O[i][0] - M[i][0]) * k, M[i][1] + (O[i][1] - M[i][1]) * k); }
+      ctx.closePath();
+    };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2);
-    ctx.strokeStyle = C.line; ctx.lineWidth = w + 7; ctx.stroke();
-    ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
+    outline(); ctx.fillStyle = fill; ctx.fill();
+    ctx.save(); outline(); ctx.clip();
+    shadow(); ctx.fillStyle = 'rgba(22,14,32,.42)'; ctx.fill();
+    K.tone(ctx, shadow, { size: 6, alpha: .35 });
+    // lit ridge on the light side
+    ctx.beginPath();
+    for (let i = 1; i < N; i++) { const x = M[i][0] + (O[i][0] - M[i][0]) * .62, y = M[i][1] + (O[i][1] - M[i][1]) * .62; i === 1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.strokeStyle = 'rgba(214,206,232,.55)'; ctx.lineWidth = Math.max(3, w * .1); ctx.stroke();
+    // muscle crease across the swell
+    const ci = Math.round(N * .45), cx = M[ci][0], cy = M[ci][1];
+    K.inkCurve(ctx, S[ci][0], S[ci][1], cx + (S[ci][0] - cx) * .2, cy + (S[ci][1] - cy) * .2 + 6, M[ci + 2][0], M[ci + 2][1], 3.2, { color: 'rgba(19,14,23,.7)' });
+    ctx.restore();
+    K.inkOutline(ctx, outline, 5, { color: C.line });
+  }
+  // Clawed hand of the giant: Kit.hand with bone talons, ink-heavy.
+  function giantHand(ctx, x, y, ang, sz, pose, flip, fill) {
+    Kit().hand(ctx, x, y, sz, ang, { pose, fill, ink: C.line, lite: 'rgba(214,206,232,.5)', shade: 'rgba(22,14,32,.4)', claw: true, clawColor: C.bone, bony: true, flip, lw: 4, fingers: 4, curl: .35 });
+  }
+  // Clawed foot planted on the ground, foreshortened toward the viewer.
+  function giantFoot(ctx, x, y, s, fill) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, .72);
+    Kit().paw(ctx, -s * 16, -34, 78, Math.PI / 2 - s * .38, { toes: 3, fill, ink: C.line, lite: 'rgba(214,206,232,.5)', shade: 'rgba(22,14,32,.4)', claw: C.bone, lw: 4 });
+    ctx.restore();
   }
   function claws(ctx, x, y, dir, size, down) {
     ctx.fillStyle = C.bone; ctx.strokeStyle = C.line; ctx.lineWidth = 2.5;
@@ -1218,11 +1270,9 @@
     const ph = Math.sin(st.walk * TAU), liftL = st.moving * Math.max(0, ph), liftR = st.moving * Math.max(0, -ph);
     for (const s of [-1, 1]) {
       const lift = s < 0 ? liftL : liftR, hx = s * 80, hy = -150, kx = s * 158, ky = -96 - lift * 22, fx = s * 116, fy = -10 - lift * 34;
-      limb(ctx, hx, hy, kx, ky - 30, kx, ky, 62, s < 0 ? C.skin : C.dark);
-      limb(ctx, kx, ky, kx - s * 10, (ky + fy) / 2, fx, fy, 50, s < 0 ? C.skin : C.dark);
-      ctx.fillStyle = s < 0 ? C.skin : C.dark; ctx.strokeStyle = C.line; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(fx, fy + 2, 44, 18, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      claws(ctx, fx, fy + 8, s, 14, true);
+      limb(ctx, hx, hy, kx, ky - 30, kx, ky, 72, s < 0 ? C.skin : C.dark, 54, .22);
+      limb(ctx, kx, ky, kx - s * 10, (ky + fy) / 2, fx, fy - 18, 54, s < 0 ? C.skin : C.dark, 40, .12);
+      giantFoot(ctx, fx, fy, s, s < 0 ? C.skin : C.dark);
     }
     // ---- the hunched torso
     for (let i = 0; i < TORSO.length; i++) { TP[i][0] = TORSO[i][0] * (1 + P.spread * .04); TP[i][1] = TORSO[i][1] + U(TORSO[i][1]); }
@@ -1233,6 +1283,9 @@
     ctx.fillStyle = C.dark;
     ctx.beginPath(); ctx.ellipse(150, -210, 120, 230, -.2, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -60, 220, 70, 0, 0, TAU); ctx.fill();
+    // manga shading: screentone over the shadow flank, pen hatching under the belly
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(150, -210, 120, 230, -.2, 0, TAU); }, { size: 7, alpha: .4 });
+    K.hatch(ctx, () => { ctx.beginPath(); ctx.ellipse(0, -66, 200, 52, 0, 0, TAU); }, { gap: 9, angle: -.9, w: 2, x: 0, y: -66, r: 260 });
     ctx.fillStyle = C.light;
     ctx.beginPath(); ctx.ellipse(-80, topY + 70, 100, 50, -.35, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(205,196,222,.35)';
@@ -1293,16 +1346,12 @@
         ex = lerp(ex, (sx + hx) / 2 + s * 70, r.k); ey = lerp(ey, Math.min(sy, hy) - 110, r.k);
       }
       const fill = s < 0 ? C.skin : C.dark;
-      limb(ctx, sx, sy, s * 205, sy - 10, ex, ey, 58, fill);
-      limb(ctx, ex, ey, (ex + hx) / 2 + s * 8, (ey + hy) / 2, hx, hy, 48, fill);
-      ctx.strokeStyle = 'rgba(205,196,222,.45)'; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(sx - s * 6, sy - 14); ctx.quadraticCurveTo(s * 200, sy - 26, ex - s * 4, ey - 18); ctx.stroke();
-      // fist / palm with bone claws
-      ctx.fillStyle = fill; ctx.strokeStyle = C.line; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(hx, hy - 8, 38, 26, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(205,196,222,.4)'; ctx.beginPath(); ctx.ellipse(hx - 10, hy - 18, 18, 8, -.2, 0, TAU); ctx.fill();
-      const pointUp = P.raise > .5 && r.k < .3;
-      claws(ctx, hx, pointUp ? hy - 26 : hy + 6, s, 16, !pointUp);
+      // forearm ends at the wrist; the hand carries on past it toward (hx, hy)
+      const fa = Math.atan2(hy - ey, hx - ex), wx = hx - Math.cos(fa) * 46, wy = hy - Math.sin(fa) * 46;
+      limb(ctx, sx, sy, s * 205, sy - 10, ex, ey, 70, fill, 52, .24);
+      limb(ctx, ex, ey, (ex + wx) / 2 + s * 8, (ey + wy) / 2, wx, wy, 52, fill, 36, .18);
+      const pointUp = P.raise > .5 && r.k < .3, pose = r.k > .3 ? 'open' : pointUp ? 'open' : P.spread > .4 ? 'open' : 'fist';
+      giantHand(ctx, wx, wy, fa, pose === 'fist' ? 78 : 70, pose, s > 0, fill);
     }
     // ---- the head: horn crown, one great eye, the jagged maw
     const hx = P.look, hy = -362 + U(-362) - st.recoil * 14, gape = P.gape, hornL = 1 + P.grow * .9;

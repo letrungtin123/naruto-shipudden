@@ -552,22 +552,54 @@
   }
   // A stone giant: wide shoulders, rubble arms, glowing eye slits.
   const GW = 180, GH = 230;
+  // Faceted boulders, each with a lit top-left facet, a hard shadow facet + screentone and a brush
+  // ink edge, stacked into a hulking stone giant with clenched rock fists and burning eye slits.
   function golemSprite() {
-    return Kit().sprite('kg:golem', GW, GH, g => {
-      const blobAt = (x, y, rx, ry, c1, c2) => {
-        g.fillStyle = '#231a14'; g.beginPath(); g.ellipse(x, y, rx + 3, ry + 3, 0, 0, TAU); g.fill();
-        g.fillStyle = c1; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill();
-        g.fillStyle = c2; g.beginPath(); g.ellipse(x - rx * .25, y - ry * .3, rx * .6, ry * .5, 0, 0, TAU); g.fill();
+    return Kit().sprite('kg:golem2', GW, GH, g => {
+      const K = Kit(), INK = '#1e1610';
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      const rock = (x, y, rx, ry, seed, base, n = 7, rot = 0) => {
+        const P = [];
+        for (let i = 0; i < n; i++) { const an = rot + i / n * TAU + (hash(seed + i) - .5) * .5, r = .82 + hash(seed * 3 + i) * .26; P.push([x + Math.cos(an) * rx * r, y + Math.sin(an) * ry * r]); }
+        const path = () => { g.beginPath(); P.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); };
+        path(); g.fillStyle = base; g.fill();
+        g.save(); path(); g.clip();
+        const sh = () => { g.beginPath(); g.moveTo(x - rx * 1.4, y + ry * .9); g.lineTo(x + rx * .9, y - ry * 1.3); g.lineTo(x + rx * 1.5, y + ry * 1.5); g.closePath(); };
+        sh(); g.fillStyle = 'rgba(30,18,10,.38)'; g.fill();
+        K.tone(g, sh, { size: 4, alpha: .45 });
+        g.fillStyle = 'rgba(255,240,215,.28)'; g.beginPath(); g.moveTo(P[3 % n][0], P[3 % n][1]); g.lineTo(P[4 % n][0], P[4 % n][1]); g.lineTo(P[5 % n][0], P[5 % n][1]); g.lineTo(x - rx * .1, y - ry * .1); g.closePath(); g.fill();
+        // facet edges
+        g.strokeStyle = 'rgba(30,18,10,.55)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - rx * .1, y - ry * .1); g.lineTo(P[1][0], P[1][1]); g.moveTo(x - rx * .1, y - ry * .1); g.lineTo(P[5 % n][0], P[5 % n][1]); g.stroke();
+        g.restore();
+        K.inkOutline(g, path, 2.6, { color: INK });
       };
-      blobAt(62, 200, 20, 28, '#6b5a4a', '#8a7562'); blobAt(118, 200, 20, 28, '#6b5a4a', '#8a7562');
-      blobAt(90, 140, 52, 48, '#7a6654', '#9c8670');
-      blobAt(28, 112, 22, 26, '#6b5a4a', '#8a7562'); blobAt(152, 112, 22, 26, '#6b5a4a', '#8a7562');
-      blobAt(22, 160, 18, 26, '#62523f', '#806b56'); blobAt(158, 160, 18, 26, '#62523f', '#806b56');
-      blobAt(20, 196, 20, 18, '#5a4a3a', '#7d6852'); blobAt(160, 196, 20, 18, '#5a4a3a', '#7d6852');
-      blobAt(90, 74, 30, 26, '#7a6654', '#a08a72');
-      g.strokeStyle = 'rgba(30,22,16,.7)'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(70, 120); g.lineTo(84, 140); g.lineTo(78, 162); g.moveTo(112, 118); g.lineTo(102, 146); g.lineTo(114, 170); g.stroke();
-      g.fillStyle = '#ffcf6a'; g.fillRect(74, 70, 12, 4); g.fillRect(95, 70, 12, 4);
+      // legs
+      rock(62, 206, 22, 22, 11, '#6b5a4a'); rock(118, 206, 22, 22, 13, '#64543f');
+      rock(64, 178, 20, 18, 15, '#73614f'); rock(116, 178, 20, 18, 17, '#6b5a47');
+      // torso: a great boulder chest with a smaller belly stone
+      rock(90, 156, 38, 26, 19, '#75614e', 8);
+      rock(90, 122, 56, 40, 23, '#806b57', 9);
+      // arms: rubble chains down to big knuckled fists
+      for (const sd of [-1, 1]) {
+        const x0 = 90 + sd * 62;
+        rock(x0, 104, 26, 24, 31 + sd, '#7a6551');
+        rock(x0 + sd * 8, 140, 18, 20, 37 + sd, '#6b5845');
+        rock(x0 + sd * 10, 170, 16, 16, 41 + sd, '#625140');
+        // fist: a squarish boulder with knuckle ridges
+        rock(x0 + sd * 10, 202, 24, 20, 47 + sd, '#5d4c3b', 6, .5);
+        g.strokeStyle = INK; g.lineWidth = 2;
+        for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(x0 + sd * 10 + i * 10, 204); g.lineTo(x0 + sd * 10 + i * 10 + 2, 216); g.stroke(); }
+      }
+      // head sunk between the shoulders, heavy brow
+      rock(90, 76, 30, 26, 53, '#857059', 8);
+      g.fillStyle = INK; g.beginPath(); g.moveTo(62, 70); g.lineTo(118, 70); g.lineTo(112, 78); g.lineTo(68, 78); g.closePath(); g.fill();
+      g.fillStyle = '#ffd36a'; g.beginPath(); g.moveTo(72, 74); g.lineTo(86, 76); g.lineTo(73, 79); g.closePath(); g.fill(); g.beginPath(); g.moveTo(108, 74); g.lineTo(94, 76); g.lineTo(107, 79); g.closePath(); g.fill();
+      // deep cracks
+      K.inkStroke(g, [[70, 104], [82, 124], [76, 146], [84, 164]], 3.4, { color: INK });
+      K.inkStroke(g, [[114, 102], [104, 128], [114, 150]], 3, { color: INK });
+      // moss tufts
+      g.fillStyle = '#5c7a34';
+      for (let i = 0; i < 7; i++) { const x = 40 + hash(i * 7.1) * 100, y = 90 + hash(i * 3.3) * 40; g.beginPath(); g.ellipse(x, y, 5, 2.5, 0, 0, TAU); g.fill(); }
     });
   }
 
@@ -1342,15 +1374,16 @@
       const { sl, k } = armUp, sx = fx.x + (sl.x > fx.x ? 1 : -1) * 70, sy = fx.y - H * .55;
       const up = k < .6 ? easeOut(k / .6) : 1, down = k < .6 ? 0 : easeIn((k - .6) / .4);
       const ax = lerp(sx, sl.x, down), ay = lerp(sy - 120 * up, sl.y - 40, down) - Math.sin(Math.PI * down) * 60;
-      ctx.strokeStyle = '#4d3e31'; ctx.lineWidth = 34; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ax, ay); ctx.stroke();
-      ctx.strokeStyle = '#7d6a56'; ctx.lineWidth = 24; ctx.stroke();
-      rockAt(ctx, ax, ay, 50, k * 3);
+      // the arm: a chain of boulders from the shoulder to the fist
+      for (let i = 0; i < 4; i++) { const t = (i + .5) / 4.5; rockAt(ctx, lerp(sx, ax, t), lerp(sy, ay, t), 34 - i * 2, i * 1.7 + k); }
+      if (down > .2) { ctx.globalAlpha = Math.min(1, (down - .2) * 3); K.dashLines(ctx, ax, ay, Math.atan2(ay - sy, ax - sx), 120, 60, 7, 5, { w: 4, color: 'rgba(30,20,12,.7)' }); ctx.globalAlpha = 1; }
+      rockAt(ctx, ax, ay, 56, k * 3);
     }
     for (const sl of fx.slams) {
       if (!sl.set) continue;
       const u = fx.age - sl.t0 - .8;
       if (u > 0 && u < 1.5) {
+        if (u < .25) { ctx.globalAlpha = 1 - u / .25; K.speedLines(ctx, sl.x, sl.y - 20, 90, 260, 26, sl.t0 * 9 + 1, { color: 'rgba(30,20,12,.75)', w: .014 }); K.burst(ctx, sl.x, sl.y - 20, 60 + u * 200, sl.t0 * 5 + 2, { spikes: 13, fill: 'rgba(250,240,220,.95)', ink: '#2a1c10', lw: 4 }); ctx.globalAlpha = 1; }
         if (u < .8) K.fx.shockRing(ctx, sl.x, sl.y, 240, u / .8, 1 - u / .8, '220,200,170');
         dustBurst(ctx, sl.x, sl.y, 170, u, sl.t0 + fx.seed, 'dust', 10);
       }

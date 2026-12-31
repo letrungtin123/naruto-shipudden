@@ -1147,6 +1147,53 @@
     ctx.strokeStyle = C.line; ctx.lineWidth = w + 8; ctx.stroke();
     ctx.strokeStyle = fill; ctx.lineWidth = w; ctx.stroke();
   }
+  // A muscular limb segment: a quadratic spine that swells in the middle and tapers from w0 to w1,
+  // flat cel fill, a hard shadow band + screentone on the side away from the light (top-left),
+  // a lit ridge, a muscle crease, and a brush ink outline.
+  const LMB = { L: [], R: [], M: [] };
+  for (let i = 0; i <= 12; i++) { LMB.L.push([0, 0]); LMB.R.push([0, 0]); LMB.M.push([0, 0]); }
+  function muscle(ctx, x0, y0, x1, y1, x2, y2, w, fill, w1, bulge, o) {
+    const K = Kit(), N = 12, L = LMB.L, R = LMB.R, M = LMB.M, wa = w * 1.12, wb = (w1 == null ? w * .78 : w1), bg = bulge == null ? .16 : bulge;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, m = 1 - t;
+      const px = m * m * x0 + 2 * m * t * x1 + t * t * x2, py = m * m * y0 + 2 * m * t * y1 + t * t * y2;
+      let dx = 2 * m * (x1 - x0) + 2 * t * (x2 - x1), dy = 2 * m * (y1 - y0) + 2 * t * (y2 - y1);
+      const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const hw = (wa + (wb - wa) * t) * (1 + bg * Math.sin(Math.PI * Math.min(1, t * 1.25))) * .5;
+      L[i][0] = px - dy * hw; L[i][1] = py + dx * hw; R[i][0] = px + dy * hw; R[i][1] = py - dx * hw; M[i][0] = px; M[i][1] = py;
+    }
+    const mid = N >> 1, sx = L[mid][0] - M[mid][0], sy = L[mid][1] - M[mid][1], S = sx + sy > 0 ? L : R, O = S === L ? R : L;
+    const outline = () => {
+      ctx.beginPath(); ctx.moveTo(L[0][0], L[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(L[i][0], L[i][1]);
+      let tx = M[N][0] - M[N - 1][0], ty = M[N][1] - M[N - 1][1], td = Math.hypot(tx, ty) || 1, hw = Math.hypot(L[N][0] - M[N][0], L[N][1] - M[N][1]) * 1.25;
+      ctx.quadraticCurveTo(M[N][0] + tx / td * hw, M[N][1] + ty / td * hw, R[N][0], R[N][1]);
+      for (let i = N - 1; i >= 0; i--) ctx.lineTo(R[i][0], R[i][1]);
+      tx = M[1][0] - M[0][0]; ty = M[1][1] - M[0][1]; td = Math.hypot(tx, ty) || 1; hw = Math.hypot(L[0][0] - M[0][0], L[0][1] - M[0][1]) * 1.25;
+      ctx.quadraticCurveTo(M[0][0] - tx / td * hw, M[0][1] - ty / td * hw, L[0][0], L[0][1]);
+      ctx.closePath();
+    };
+    const shadow = () => {
+      ctx.beginPath(); ctx.moveTo(S[0][0], S[0][1]);
+      for (let i = 1; i <= N; i++) ctx.lineTo(S[i][0], S[i][1]);
+      for (let i = N; i >= 0; i--) { const k = .18 + .14 * Math.sin(i / N * Math.PI); ctx.lineTo(M[i][0] + (O[i][0] - M[i][0]) * k, M[i][1] + (O[i][1] - M[i][1]) * k); }
+      ctx.closePath();
+    };
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    outline(); ctx.fillStyle = fill; ctx.fill();
+    ctx.save(); outline(); ctx.clip();
+    shadow(); ctx.fillStyle = o.shade; ctx.fill();
+    K.tone(ctx, shadow, { size: 6, alpha: .3 });
+    ctx.beginPath();
+    for (let i = 1; i < N; i++) { const x = M[i][0] + (O[i][0] - M[i][0]) * .62, y = M[i][1] + (O[i][1] - M[i][1]) * .62; i === 1 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.strokeStyle = o.lite; ctx.lineWidth = Math.max(3, w * .1); ctx.stroke();
+    const ci = Math.round(N * .45), cx = M[ci][0], cy = M[ci][1];
+    K.inkCurve(ctx, S[ci][0], S[ci][1], cx + (S[ci][0] - cx) * .2, cy + (S[ci][1] - cy) * .2 + 6, M[ci + 2][0], M[ci + 2][1], 3.2, { color: o.crease });
+    ctx.restore();
+    K.inkOutline(ctx, outline, 5, { color: o.ink });
+  }
+  const KYM = { shade: 'rgba(110,20,4,.42)', lite: 'rgba(255,200,130,.6)', crease: 'rgba(60,12,4,.7)', ink: C.line };
+  const KYP = { ink: C.line, lite: 'rgba(255,215,150,.55)', shade: 'rgba(110,20,4,.4)' };
   // Four hooked black claws along the front of a paw.
   function claws(ctx, x, y, size, down) {
     ctx.fillStyle = C.claw; ctx.strokeStyle = C.line; ctx.lineWidth = 2;
@@ -1240,9 +1287,12 @@
       ctx.moveTo(BL[k * 2] * .4 + cx * .6, BL[k * 2 + 1] * .4 + cy * .6); ctx.quadraticCurveTo(cx, cy, cx * .5 + ex * .5, cy * .5 + ey * .5);
     }
     ctx.stroke();
+    // screentone on the shaded underside of the tail
+    const K = Kit();
+    if (K) K.tone(ctx, () => { ctx.beginPath(); ctx.moveTo(BR[0], BR[1]); for (let k = 1; k <= N; k++) ctx.lineTo(BR[k * 2], BR[k * 2 + 1]); for (let k = N; k >= 0; k--) ctx.lineTo(BR[k * 2] * .62 + BL[k * 2] * .38, BR[k * 2 + 1] * .62 + BL[k * 2 + 1] * .38); ctx.closePath(); }, { size: 7, alpha: near ? .3 : .4, color: 'rgba(90,16,4,.8)' });
     ctx.restore();
-    tailPath(ctx, N);
-    ctx.strokeStyle = C.line; ctx.lineWidth = 4.5; ctx.stroke();
+    if (K) K.inkOutline(ctx, () => tailPath(ctx, N), 4.5, { color: C.line });
+    else { tailPath(ctx, N); ctx.strokeStyle = C.line; ctx.lineWidth = 4.5; ctx.stroke(); }
   }
 
   // The whole fox in body-local units (feet at the origin, y up = negative). P is the pose; out
@@ -1277,14 +1327,21 @@
     const ph = Math.sin(P.walk * TAU), liftL = P.moving * Math.max(0, ph), liftR = P.moving * Math.max(0, -ph);
     for (const s of [-1, 1]) {
       const lift = s < 0 ? liftL : liftR, c = s < 0 ? C.fur : C.dark, cy = -128 - lift * 12 + P.crouch * 14;
-      limb(ctx, s * 164, cy + 30, s * 186, -60 - lift * 18, s * 152, -26 - lift * 30, 46, c);
-      ctx.fillStyle = c; ctx.strokeStyle = C.line; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(s * 124, cy, 76, 98, s * .38, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = s < 0 ? 'rgba(255,190,120,.45)' : 'rgba(120,30,6,.3)'; ctx.beginPath(); ctx.ellipse(s * 106, cy - 36, 34, 46, s * .38, 0, TAU); ctx.fill();
+      muscle(ctx, s * 164, cy + 30, s * 186, -60 - lift * 18, s * 152, -40 - lift * 30, 52, c, 40, .14, KYM);
+      // the haunch: a fur-edged thigh with a cel shadow and screentone
+      const thigh = () => { ctx.beginPath(); ctx.ellipse(s * 124, cy, 76, 98, s * .38, 0, TAU); };
+      thigh(); ctx.fillStyle = c; ctx.fill();
+      ctx.save(); thigh(); ctx.clip();
+      ctx.fillStyle = 'rgba(110,20,4,.4)'; ctx.beginPath(); ctx.ellipse(s * 124 + 40, cy + 40, 70, 90, s * .38, 0, TAU); ctx.fill();
+      K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(s * 124 + 44, cy + 46, 60, 80, s * .38, 0, TAU); }, { size: 6, alpha: .3 });
+      ctx.fillStyle = s < 0 ? 'rgba(255,190,120,.45)' : 'rgba(255,150,80,.25)'; ctx.beginPath(); ctx.ellipse(s * 106, cy - 36, 34, 46, s * .38, 0, TAU); ctx.fill();
+      ctx.restore();
+      K.inkOutline(ctx, thigh, 5, { color: C.line });
+      K.inkCurve(ctx, s * 90, cy - 50, s * 140, cy - 20, s * 150, cy + 40, 4, { color: 'rgba(60,12,4,.6)' });
       tufts(ctx, [[s * 186, cy + 10, s * .2 + .3, 34, 12], [s * 192, cy + 40, s * .4 + .9, 30, 11]], c);
-      ctx.fillStyle = c; ctx.strokeStyle = C.line; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(s * 150, -14 - lift * 30, 54, 20, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      claws(ctx, s * 150 + s * 4, -6 - lift * 30, 15, true);
+      ctx.save(); ctx.translate(s * 150, -14 - lift * 30); ctx.scale(1, .72);
+      K.paw(ctx, -s * 12, -40, 84, Math.PI / 2 - s * .42, { toes: 4, fill: c, ink: C.line, lite: KYP.lite, shade: KYP.shade, claw: C.claw, lw: 4 });
+      ctx.restore();
     }
     // ---- the torso
     for (let i = 0; i < TORSO.length; i++) { TP[i][0] = TORSO[i][0] * (1 + P.spread * .04 + Math.sin(time * 1.6) * .012); TP[i][1] = TORSO[i][1] + U(TORSO[i][1]); }
@@ -1295,6 +1352,8 @@
     ctx.fillStyle = C.dark;
     ctx.beginPath(); ctx.ellipse(150, -220, 110, 220, -.2, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, -70, 220, 60, 0, 0, TAU); ctx.fill();
+    K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(160, -220, 100, 210, -.2, 0, TAU); }, { size: 7, alpha: .28 });
+    K.hatch(ctx, () => { ctx.beginPath(); ctx.ellipse(0, -74, 200, 44, 0, 0, TAU); }, { gap: 9, angle: -.9, w: 2, x: 0, y: -74, r: 260, color: 'rgba(70,12,4,.5)' });
     ctx.fillStyle = C.light;
     ctx.beginPath(); ctx.ellipse(-90, topY + 80, 90, 46, -.35, 0, TAU); ctx.fill();
     // the pale chest ruff, jagged at its lower edge
@@ -1331,27 +1390,23 @@
       }
       if (out) { out.sh[s < 0 ? 0 : 2] = sx; out.sh[s < 0 ? 1 : 3] = sy; }
       const fill = s < 0 ? C.fur : C.dark;
-      limb(ctx, sx, sy, s * 236, sy - 18, ex, ey, 80, fill);
-      // bulging biceps
-      const bmx = (sx + ex) / 2 + s * 18, bmy = (sy + ey) / 2 - 18, ba = Math.atan2(ey - sy, ex - sx);
-      ctx.fillStyle = fill; ctx.strokeStyle = C.line; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(bmx, bmy, 62, 40, ba, Math.PI, TAU); ctx.fill(); ctx.stroke();
-      limb(ctx, ex, ey, (ex + hx) / 2 + s * 14, (ey + hy) / 2, hx, hy, 64, fill);
-      ctx.strokeStyle = s < 0 ? 'rgba(255,200,130,.55)' : 'rgba(255,170,100,.3)'; ctx.lineWidth = 9;
-      ctx.beginPath(); ctx.moveTo(sx - s * 6, sy - 22); ctx.quadraticCurveTo(s * 226, sy - 38, ex - s * 4, ey - 26); ctx.stroke();
-      ctx.strokeStyle = 'rgba(110,26,6,.4)'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(ex - s * 14, ey + 30); ctx.quadraticCurveTo((ex + hx) / 2 - s * 18, (ey + hy) / 2, hx - s * 20, hy - 50); ctx.stroke();
+      const pointUp = (P.raise > .5 || P.spread > .5) && !(reach && reach.k > .3 && reach.side === s);
+      const planted = !pointUp && !(reach && reach.k > .3 && reach.side === s) && P.spread < .3 && P.raise < .3;
+      const fa = Math.atan2(hy - ey, hx - ex), wx = hx - Math.cos(fa) * (planted ? 30 : 54), wy = hy - Math.sin(fa) * (planted ? 30 : 54);
+      muscle(ctx, sx, sy, s * 236, sy - 18, ex, ey, 88, fill, 66, .3, KYM);
+      muscle(ctx, ex, ey, (ex + wx) / 2 + s * 14, (ey + wy) / 2, wx, wy, 70, fill, 50, .16, KYM);
       // a ruff of fur at the elbow
       const ea = Math.atan2(ey - sy, ex - sx) + s * .9;
       tufts(ctx, [[ex + s * 18, ey, ea, 38, 13], [ex + s * 12, ey + 22, ea + s * .4, 30, 11]], fill);
-      // the paw with black claws
-      ctx.fillStyle = fill; ctx.strokeStyle = C.line; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(hx, hy - 12, 58, 34, 0, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(110,26,6,.5)'; ctx.lineWidth = 3;
-      ctx.beginPath(); for (let f = -1; f <= 1; f++) { ctx.moveTo(hx + f * 24, hy + 4); ctx.lineTo(hx + f * 22, hy - 16); } ctx.stroke();
-      ctx.fillStyle = 'rgba(255,200,130,.4)'; ctx.beginPath(); ctx.ellipse(hx - 14, hy - 28, 24, 9, -.2, 0, TAU); ctx.fill();
-      const pointUp = (P.raise > .5 || P.spread > .5) && !(reach && reach.k > .3 && reach.side === s);
-      claws(ctx, hx, pointUp ? hy - 40 : hy + 8, 22, !pointUp);
+      // the forepaw: planted on the ground it is a big clawed paw; raised or reaching it opens into
+      // a clawed hand
+      if (planted) {
+        ctx.save(); ctx.translate(wx, wy + 8); ctx.scale(1, .74);
+        K.paw(ctx, -s * 8, -14, 114, Math.PI / 2 - s * .3, { toes: 4, fill, ink: C.line, lite: KYP.lite, shade: KYP.shade, claw: C.claw, lw: 4.5 });
+        ctx.restore();
+      } else {
+        K.hand(ctx, wx, wy, 84, fa, { pose: 'open', fill, ink: C.line, lite: KYP.lite, shade: KYP.shade, claw: true, clawColor: C.claw, flip: s > 0, lw: 4.5, fingers: 4, curl: .4 });
+      }
     }
     // ---- the head
     const hx = P.look, hy = -458 + U(-458) - P.recoil * 12 + P.crouch * 26, g = P.gape, HS = 1.18;
@@ -1361,9 +1416,10 @@
     for (const s of [-1, 1]) {
       const tw = Math.sin(time * 2.3 + s * 1.3) * 5, tipX = s * (158 + P.spread * 60) + tw, tipY = -276 + P.spread * 90 + P.crouch * 30;
       ctx.beginPath(); ctx.moveTo(s * 24, -100); ctx.quadraticCurveTo(s * 64, -230, tipX, tipY); ctx.quadraticCurveTo(s * 148, -150, s * 108, -54); ctx.closePath();
-      ctx.fillStyle = s < 0 ? C.fur : C.dark; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 4.5; ctx.stroke();
+      ctx.fillStyle = s < 0 ? C.fur : C.dark; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 5.5; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(s * 44, -94); ctx.quadraticCurveTo(s * 74, -200, lerp(s * 70, tipX, .86), lerp(-90, tipY, .86)); ctx.quadraticCurveTo(s * 128, -140, s * 94, -68); ctx.closePath();
       ctx.fillStyle = C.inner; ctx.fill();
+      if (K) K.hatch(ctx, () => { ctx.beginPath(); ctx.moveTo(s * 44, -94); ctx.quadraticCurveTo(s * 74, -200, lerp(s * 70, tipX, .86), lerp(-90, tipY, .86)); ctx.quadraticCurveTo(s * 128, -140, s * 94, -68); ctx.closePath(); }, { gap: 6, angle: s * .7, w: 1.4, x: s * 80, y: -150, r: 200, color: 'rgba(120,30,20,.55)' });
       ctx.strokeStyle = 'rgba(210,60,30,.55)'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(s * 70, -96); ctx.quadraticCurveTo(s * 92, -180, lerp(s * 70, tipX, .7), lerp(-90, tipY, .7)); ctx.stroke();
     }
@@ -1379,8 +1435,15 @@
     ctx.fillStyle = C.dark; ctx.beginPath(); ctx.ellipse(104, 0, 46, 130, 0, 0, TAU); ctx.fill();
     ctx.beginPath(); ctx.ellipse(0, 118 + g * 70, 100, 30, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,205,140,.5)'; ctx.beginPath(); ctx.ellipse(-34, -100, 54, 16, -.15, 0, TAU); ctx.fill();
+    if (K) {
+      K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(108, 10, 40, 120, 0, 0, TAU); }, { size: 6, alpha: .35, color: 'rgba(90,16,4,.8)' });
+      K.tone(ctx, () => { ctx.beginPath(); ctx.ellipse(0, 122 + g * 70, 96, 26, 0, 0, TAU); }, { size: 6, alpha: .35, color: 'rgba(90,16,4,.8)' });
+      // fur clumps on the cheeks: tapered strand strokes
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) K.inkCurve(ctx, sd * (70 + i * 10), -10 + i * 24, sd * (92 + i * 8), 4 + i * 24, sd * (112 - i * 4), 14 + i * 26, 3.2, { color: 'rgba(90,20,6,.7)' });
+    }
     ctx.restore();
-    smoothPath(ctx, HEADP); ctx.strokeStyle = C.line; ctx.lineWidth = 5; ctx.stroke();
+    if (K) K.inkOutline(ctx, () => smoothPath(ctx, HEADP), 5.5, { color: C.line });
+    else { smoothPath(ctx, HEADP); ctx.strokeStyle = C.line; ctx.lineWidth = 5; ctx.stroke(); }
     // forehead furrows
     ctx.strokeStyle = 'rgba(110,26,6,.55)'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.moveTo(-10, -112); ctx.quadraticCurveTo(-16, -90, -8, -70); ctx.moveTo(10, -112); ctx.quadraticCurveTo(16, -90, 8, -70); ctx.stroke();
@@ -1400,8 +1463,10 @@
       ctx.fillStyle = '#ffb060'; ctx.beginPath(); ctx.ellipse(s * 50, -48, 10, 4, -s * .4, 0, TAU); ctx.fill();
       ctx.fillStyle = C.black; ctx.beginPath(); ctx.ellipse(s * 55 + P.look * .12, -38, 4.6 - flare * 1.2, 16, -s * .22, 0, TAU); ctx.fill();
       ctx.restore();
-      ctx.strokeStyle = C.black; ctx.lineWidth = 3; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,245,230,.9)'; ctx.beginPath(); ctx.arc(s * 44 - 4, -44, 3.4, 0, TAU); ctx.fill();
+      ctx.strokeStyle = C.black; ctx.lineWidth = 5; ctx.stroke();
+      // upper lid: a thick tapered brush line flicking out toward the ear
+      if (K) K.inkCurve(ctx, s * 16, -26, s * 46, -72, s * 100, -60, 7, { color: C.black, taper0: .3 });
+      ctx.fillStyle = 'rgba(255,245,230,.95)'; ctx.beginPath(); ctx.arc(s * 44 - 4, -44, 4, 0, TAU); ctx.fill();
       // angry brow ridge
       ctx.strokeStyle = C.deep; ctx.lineWidth = 7;
       ctx.beginPath(); ctx.moveTo(s * 12, -54); ctx.quadraticCurveTo(s * 52, -90, s * 104, -96); ctx.stroke();
@@ -1410,7 +1475,8 @@
     const MUZ = [[-28, -42], [28, -42], [48, 10], [52, 52], [0, 70], [-52, 52], [-48, 10]];
     smoothPath(ctx, MUZ); ctx.fillStyle = '#f06a24'; ctx.fill();
     ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(180,60,14,.45)'; ctx.beginPath(); ctx.ellipse(36, 20, 20, 60, 0, 0, TAU); ctx.fill(); ctx.restore();
-    smoothPath(ctx, MUZ); ctx.strokeStyle = 'rgba(90,24,6,.6)'; ctx.lineWidth = 2.5; ctx.stroke();
+    if (K) K.inkOutline(ctx, () => smoothPath(ctx, MUZ), 3, { color: 'rgba(60,14,4,.85)' }); else { smoothPath(ctx, MUZ); ctx.strokeStyle = 'rgba(90,24,6,.6)'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    if (K) { K.inkCurve(ctx, -22, -36, -30, 6, -40, 40, 2.6, { color: 'rgba(60,14,4,.6)' }); K.inkCurve(ctx, 22, -36, 30, 6, 40, 40, 2.6, { color: 'rgba(60,14,4,.6)' }); }
     ctx.fillStyle = 'rgba(255,215,160,.5)'; ctx.beginPath(); ctx.ellipse(-8, -4, 9, 40, 0, 0, TAU); ctx.fill();
     // the grin: black lips stretched almost to the cheeks; the jaws gape wide for a Bijūdama
     const L0 = [-104, 40], L1 = [-56, 88], LM = [0, 78], R1 = [56, 88], R0 = [104, 40];
@@ -1426,12 +1492,13 @@
       ctx.fillStyle = C.tooth;
       ctx.beginPath();
       for (let i = 1; i < 10; i++) {
-        const t = i / 10, [x, y] = t < .5 ? qPt(L0, L1, LM, t * 2) : qPt(LM, R1, R0, t * 2 - 1), fang = i === 2 || i === 8, l = fang ? 26 : 12;
-        ctx.moveTo(x - 6, y - 2); ctx.lineTo(x, y + l); ctx.lineTo(x + 6, y - 2);
+        const t = i / 10, [x, y] = t < .5 ? qPt(L0, L1, LM, t * 2) : qPt(LM, R1, R0, t * 2 - 1), fang = i === 2 || i === 8, l = fang ? 40 : 18;
+        ctx.moveTo(x - (fang ? 10 : 7), y - 2); ctx.quadraticCurveTo(x - 2, y + l * .6, x + (fang ? 2 : 0), y + l); ctx.lineTo(x + (fang ? 10 : 7), y - 2);
         const [bx, by] = t < .5 ? qPt(L0, B0, BM, t * 2) : qPt(BM, B1, R0, t * 2 - 1);
-        if (i > 1 && i < 9) { ctx.moveTo(bx - 5.5, by + 2); ctx.lineTo(bx, by - (fang ? 20 : 10)); ctx.lineTo(bx + 5.5, by + 2); }
+        if (i > 1 && i < 9) { ctx.moveTo(bx - 7, by + 2); ctx.lineTo(bx, by - (fang ? 30 : 15)); ctx.lineTo(bx + 7, by + 2); }
       }
       ctx.fill();
+      ctx.strokeStyle = 'rgba(40,8,4,.8)'; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.strokeStyle = C.black; ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(L0[0], L0[1]); ctx.quadraticCurveTo(L1[0], L1[1], LM[0], LM[1]); ctx.quadraticCurveTo(R1[0], R1[1], R0[0], R0[1]);
       ctx.quadraticCurveTo(B1[0], B1[1], BM[0], BM[1]); ctx.quadraticCurveTo(B0[0], B0[1], L0[0], L0[1]); ctx.stroke();
@@ -1728,5 +1795,13 @@
     if (AS && AS.addSprite && AS.kit) AS.addSprite(ID, kuramaSpec(), { scale: .02 }, { hair: '#f0661c', fringe: 'bald', accent: '#ff6a1a' });
   } catch (e) { /* sprite registration is cosmetic */ }
 
-  window.KyubiBoss = { members, order, moveLabels, pick, update, draw, drawOverlay, hidden, moves };
+  // Shared painter so other modules (Minato's Yin Kurama summon) draw the same fox: body-local units,
+  // feet at the origin, ~620 units tall. o: { gape, rage, look, tailsUp, crouch }.
+  const PAINT_POSE = Object.assign({}, PORTRAIT_POSE);
+  function paintKurama(ctx, time, o) {
+    const P = PAINT_POSE; o = o || {};
+    P.gape = o.gape == null ? .3 : o.gape; P.rage = o.rage || 0; P.look = o.look || 0; P.tailsUp = o.tailsUp || 0; P.crouch = o.crouch || 0;
+    paintBeast(ctx, P, time, null);
+  }
+  window.KyubiBoss = { members, order, moveLabels, pick, update, draw, drawOverlay, hidden, moves, paintKurama };
 })();

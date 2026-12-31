@@ -478,13 +478,23 @@
       g.beginPath(); g.moveTo(146, 10); g.lineTo(156, 6); g.lineTo(161, 22); g.lineTo(151, 25); g.closePath(); fillStroke('#c8a050', 2);
       g.strokeStyle = 'rgba(160,150,200,.4)'; g.lineWidth = 2; g.beginPath(); g.moveTo(156, 28); g.lineTo(190, 146); g.stroke();
     }
-    // Haunches and body.
-    g.beginPath(); g.ellipse(30, 128, 28, 24, -.3, 0, TAU); fillStroke(T.dark);
-    g.beginPath(); g.ellipse(170, 128, 28, 24, .3, 0, TAU); fillStroke(T.dark);
+    const K = Kit();
+    // Haunches folded at the sides, big webbed hind feet splayed outward.
+    for (const s of [-1, 1]) {
+      const thigh = () => { g.beginPath(); g.ellipse(100 + s * 70, 126, 30, 26, s * .3, 0, TAU); };
+      thigh(); g.fillStyle = T.dark; g.fill();
+      K.tone(g, () => { g.beginPath(); g.ellipse(100 + s * 70 + 8, 136, 24, 16, s * .3, 0, TAU); }, { size: 3, alpha: .5 });
+      g.fillStyle = 'rgba(255,230,200,.25)'; g.beginPath(); g.ellipse(100 + s * 66 - 6, 116, 14, 7, s * .3, 0, TAU); g.fill();
+      K.inkOutline(g, thigh, 3, { color: O });
+      K.inkCurve(g, 100 + s * 50, 112, 100 + s * 66, 132, 100 + s * 92, 140, 2.2, { color: O });
+    }
     const body = () => { g.beginPath(); g.ellipse(100, 108, 86, 54, 0, 0, TAU); };
     body(); g.fillStyle = T.skin; g.fill();
     g.save(); body(); g.clip();
     g.fillStyle = T.dark; g.beginPath(); g.ellipse(100, 166, 120, 50, 0, 0, TAU); g.fill();
+    // cel shadow on the right flank, screentone in it
+    g.fillStyle = 'rgba(60,15,8,.22)'; g.beginPath(); g.ellipse(176, 116, 50, 70, 0, 0, TAU); g.fill();
+    K.tone(g, () => { g.beginPath(); g.ellipse(180, 118, 42, 64, 0, 0, TAU); }, { size: 3, alpha: .4 });
     g.fillStyle = T.light; g.beginPath(); g.ellipse(90, 74, 66, 24, -.1, 0, TAU); g.fill();
     g.fillStyle = T.belly; g.beginPath(); g.ellipse(100, 132, 54, 30, 0, 0, TAU); g.fill();
     g.fillStyle = 'rgba(80,40,20,.18)'; g.beginPath(); g.ellipse(100, 142, 54, 18, 0, 0, TAU); g.fill();
@@ -505,7 +515,9 @@
       g.fillText('油', 34, 118); g.fillText('油', 166, 118);
     }
     g.restore();
-    body(); g.lineWidth = 3.4; g.strokeStyle = O; g.stroke();
+    K.inkOutline(g, body, 3.4, { color: O });
+    // big webbed hind feet splayed out under the haunches
+    for (const s of [-1, 1]) K.paw(g, 100 + s * 80, 146, 30, Math.PI / 2 - s * 1.15, { toes: 3, fill: T.dark, ink: O, claw: false, pad: T.light, lw: 2.4, lite: 'rgba(255,230,200,.35)', shade: 'rgba(40,10,5,.3)' });
     // Wide mouth.
     g.strokeStyle = O; g.lineWidth = 3.4; g.beginPath(); g.moveTo(30, 84); g.quadraticCurveTo(100, 116, 170, 84); g.stroke();
     g.strokeStyle = 'rgba(255,220,190,.5)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(40, 82); g.quadraticCurveTo(100, 110, 160, 82); g.stroke();
@@ -522,8 +534,12 @@
     if (T.scar) { g.strokeStyle = '#4a120a'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(46, 18); g.lineTo(58, 40); g.lineTo(52, 50); g.lineTo(68, 72); g.stroke(); }
     // Front legs with splayed toes.
     for (const [lx, s] of [[56, -1], [144, 1]]) {
-      g.beginPath(); g.moveTo(lx - 14, 120); g.quadraticCurveTo(lx + s * 4, 136, lx - 12, 160); g.lineTo(lx + 16, 160); g.quadraticCurveTo(lx + 14, 136, lx + 12, 118); g.closePath(); fillStroke(T.skin, 2.6);
-      for (let k = -1; k <= 1; k++) { g.beginPath(); g.ellipse(lx + k * 11 + 2, 163, 7, 5, k * .4, 0, TAU); fillStroke(T.light, 2.2); }
+      const arm = () => { g.beginPath(); g.moveTo(lx - 15, 116); g.quadraticCurveTo(lx + s * 6, 128, lx - 9, 138); g.lineTo(lx + 11, 138); g.quadraticCurveTo(lx + 16, 132, lx + 13, 114); g.closePath(); };
+      arm(); g.fillStyle = T.skin; g.fill();
+      K.tone(g, () => { g.beginPath(); g.moveTo(lx + 3, 118); g.quadraticCurveTo(lx + 12, 128, lx + 6, 138); g.lineTo(lx + 11, 138); g.quadraticCurveTo(lx + 16, 132, lx + 13, 114); g.closePath(); }, { size: 3, alpha: .45 });
+      K.inkOutline(g, arm, 2.6, { color: O });
+      // webbed four-fingered hand splayed flat on the ground
+      K.hand(g, lx + 1, 136, 16, Math.PI / 2 + s * .12, { pose: 'open', curl: -.1, fingers: 4, fill: T.skin, ink: O, nail: T.light, lite: 'rgba(255,230,200,.45)', shade: 'rgba(60,15,8,.25)', lw: 2.2, flip: s < 0 });
     }
     if (T.pipe) {
       g.strokeStyle = O; g.lineWidth = 7; g.beginPath(); g.moveTo(150, 92); g.lineTo(186, 70); g.stroke();
@@ -532,12 +548,14 @@
       g.fillStyle = '#ff9a3a'; g.fillRect(184, 53, 11, 3);
     }
   }
-  function toadSprite(kind) { return Kit().sprite('sn:toad:' + kind, 400, 340, g => { g.scale(2, 2); paintToad(g, TOADS[kind]); }); }
+  // (the 200×170 box sits inside a margin so splayed feet and fingers are not clipped)
+  function toadSprite(kind) { return Kit().sprite('sn:toad2:' + kind, 480, 400, g => { g.translate(40, 40); g.scale(2, 2); paintToad(g, TOADS[kind]); }); }
   // Draw a toad standing at (x, y) (feet), w px wide; squash for a landing / breathing bounce.
   function drawToad(ctx, kind, x, y, w, f, squash = 1, alpha = 1) {
     const img = toadSprite(kind), h = w * .85;
     ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, y); if (f < 0) ctx.scale(-1, 1);
-    ctx.drawImage(img, -w / 2, -h * squash, w, h * squash);
+    const u = w / 200, v = h * squash / 170;
+    ctx.drawImage(img, -w / 2 - 20 * u, -h * squash - 20 * v, 240 * u, 200 * v);
     ctx.restore();
   }
 

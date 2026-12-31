@@ -1410,7 +1410,7 @@
       const vg = (y0, y1, c0, c1) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, c0); gr.addColorStop(1, c1); return gr; };
       // far arm hanging at the side
       shape(() => { g.beginPath(); g.moveTo(-118, -440); g.quadraticCurveTo(-176, -360, -160, -250); g.lineTo(-124, -250); g.quadraticCurveTo(-130, -350, -84, -420); g.closePath(); }, 'rgba(40,110,210,.62)');
-      shape(() => { g.beginPath(); g.ellipse(-144, -238, 26, 20, 0, 0, TAU); }, 'rgba(70,140,230,.66)');
+      Kit().hand(g, -142, -268, 58, Math.PI / 2 + .1, { pose: 'fist', fill: 'rgba(70,140,230,.92)', ink: 'rgba(4,20,52,.92)', lite: 'rgba(214,240,255,.6)', shade: 'rgba(10,40,110,.35)', lw: 3.4, flip: true });
       // armoured skirt plates
       for (let i = -2; i <= 2; i++) {
         const x0 = i * 40, w = 25 - Math.abs(i) * 1.5;
@@ -1418,6 +1418,7 @@
       }
       // torso
       shape(() => { g.beginPath(); g.moveTo(-30, -470); g.quadraticCurveTo(-100, -468, -128, -430); g.lineTo(-104, -370); g.quadraticCurveTo(-98, -300, -74, -256); g.lineTo(74, -256); g.quadraticCurveTo(98, -300, 104, -370); g.lineTo(128, -430); g.quadraticCurveTo(100, -468, 30, -470); g.closePath(); }, vg(-470, -256, 'rgba(100,180,255,.72)', 'rgba(30,90,200,.66)'), 1.1);
+      Kit().tone(g, () => { g.beginPath(); g.moveTo(30, -466); g.quadraticCurveTo(100, -466, 126, -430); g.lineTo(102, -370); g.quadraticCurveTo(96, -300, 72, -258); g.lineTo(30, -258); g.closePath(); }, { size: 6, alpha: .45, color: 'rgba(4,20,52,.7)' });
       for (const s of [-1, 1]) shape(() => { g.beginPath(); g.moveTo(s * 8, -440); g.quadraticCurveTo(s * 80, -440, s * 88, -380); g.quadraticCurveTo(s * 50, -356, s * 8, -362); g.closePath(); }, 'rgba(150,210,255,.6)', .8);
       for (let i = 0; i < 3; i++) shape(() => { const y = -346 + i * 26, w = 66 - i * 6; g.beginPath(); g.moveTo(-w, y); g.quadraticCurveTo(0, y - 7, w, y); g.lineTo(w - 5, y + 20); g.quadraticCurveTo(0, y + 13, -w + 5, y + 20); g.closePath(); }, 'rgba(60,140,240,.6)', .7);
       // lightning-bolt chest crest
@@ -1430,8 +1431,10 @@
       }, p ? 'rgba(50,130,235,.7)' : vg(-470, -410, 'rgba(170,225,255,.8)', 'rgba(60,140,240,.75)'));
       // raised near arm, hand up holding the shuriken
       shape(() => { g.beginPath(); g.moveTo(110, -460); g.quadraticCurveTo(190, -520, 196, -600); g.lineTo(168, -606); g.quadraticCurveTo(160, -540, 90, -420); g.closePath(); }, 'rgba(60,140,240,.66)');
-      shape(() => { g.beginPath(); g.moveTo(170, -600); g.lineTo(212, -600); g.lineTo(206, -680); g.lineTo(176, -680); g.closePath(); }, 'rgba(90,170,255,.7)', .8);
-      shape(() => { g.beginPath(); g.ellipse(SUS_HAND[0], SUS_HAND[1] + 2, 24, 20, 0, 0, TAU); }, 'rgba(120,195,255,.72)', .8);
+      shape(() => { g.beginPath(); g.moveTo(166, -600); g.quadraticCurveTo(160, -630, 176, -664); g.lineTo(204, -664); g.quadraticCurveTo(218, -630, 214, -600); g.closePath(); }, 'rgba(90,170,255,.72)', .8);
+      // armoured bracer
+      shape(() => { g.beginPath(); g.moveTo(164, -640); g.lineTo(216, -640); g.lineTo(212, -616); g.lineTo(168, -616); g.closePath(); }, 'rgba(20,60,150,.85)', .7);
+      Kit().hand(g, 190, -660, 56, -Math.PI / 2, { pose: 'grab', fill: 'rgba(110,190,255,.95)', ink: 'rgba(4,20,52,.95)', lite: 'rgba(230,248,255,.7)', shade: 'rgba(10,40,110,.35)', lw: 3.4 });
       // head: helmet with swept horns and a crest, a mask over the lower face like Kakashi's own
       for (const s of [-1, 1]) shape(() => { g.beginPath(); g.moveTo(s * 22, -560); g.quadraticCurveTo(s * 70, -590, s * 110, -650); g.quadraticCurveTo(s * 66, -600, s * 34, -540); g.closePath(); }, 'rgba(70,150,240,.8)', .85);
       shape(() => { g.beginPath(); g.ellipse(0, -520, 40, 44, 0, 0, TAU); }, vg(-564, -476, 'rgba(120,195,255,.85)', 'rgba(30,90,200,.85)'));
@@ -2457,8 +2460,17 @@
     if (u > 0 && u < 1) K.fx.beastBlast(ctx, fx.x + ca * fx.len, fx.y + sa * fx.len, fx.r, u, 1 - u, time, fx.seed);
   }
   const KUR_S = .8;
+  // When the Nine-Tails boss module is loaded, Yin Kurama is painted with its manga fox (front view,
+  // jaws opening toward the target); otherwise the baked side-view sprite is used.
+  const KUR2_S = .5, KUR2_GAPE = .85;
+  const kuramaPainter = () => window.KyubiBoss && window.KyubiBoss.paintKurama;
   function kuramaFrame(fx) {
-    const facing = Math.cos(fx.a) >= 0 ? 1 : -1, bx = fx.x - facing * 90, by = fx.y + 70;
+    const facing = Math.cos(fx.a) >= 0 ? 1 : -1;
+    if (kuramaPainter()) {
+      const bx = fx.x - Math.cos(fx.a) * 70, by = fx.y + 60, look = facing * 26;
+      return { facing, bx, by, look, mx: bx + look * KUR2_S, my: by + (-458 + (86 + KUR2_GAPE * 50) * 1.18) * KUR2_S };
+    }
+    const bx = fx.x - facing * 90, by = fx.y + 70;
     return { facing, bx, by, mx: bx + facing * KUR_MOUTH[0] * KUR_S, my: by + KUR_MOUTH[1] * KUR_S };
   }
   function kuramaAlpha(fx) { return easeOut(fx.age / .7) * (1 - easeIn(win(fx.age, fx.dur - 1, fx.dur))); }
@@ -2475,12 +2487,20 @@
       ctx.globalCompositeOperation = 'source-over';
       const smoke = K.puff('fire');
       if (fx.age < 1) for (let i = 0; i < 10; i++) K.stamp(ctx, smoke, f.bx + (i - 4.5) * 50, f.by - 40 - hash(i) * 200 - fx.age * 80, 60, (1 - fx.age) * .6);
-      ctx.save(); ctx.globalAlpha = a; ctx.translate(f.bx, f.by); ctx.scale(f.facing * KUR_S, KUR_S);
-      ctx.drawImage(kuramaSprite(), -KUR_OX, -KUR_OY);
-      ctx.restore();
-      ctx.globalCompositeOperation = 'lighter';
-      K.glow(ctx, f.bx + f.facing * 222 * KUR_S, f.by - 328 * KUR_S, 30, '255,80,40', a, true);
-      ctx.globalCompositeOperation = 'source-over';
+      const paint = kuramaPainter();
+      if (paint) {
+        const open = clamp01(fx.age / .8);
+        ctx.save(); ctx.globalAlpha = a; ctx.translate(f.bx, f.by); ctx.scale(KUR2_S, KUR2_S);
+        paint(ctx, time, { gape: lerp(.2, KUR2_GAPE, easeOut(open)), rage: .6, look: f.look, tailsUp: .4 });
+        ctx.restore();
+      } else {
+        ctx.save(); ctx.globalAlpha = a; ctx.translate(f.bx, f.by); ctx.scale(f.facing * KUR_S, KUR_S);
+        ctx.drawImage(kuramaSprite(), -KUR_OX, -KUR_OY);
+        ctx.restore();
+        ctx.globalCompositeOperation = 'lighter';
+        K.glow(ctx, f.bx + f.facing * 222 * KUR_S, f.by - 328 * KUR_S, 30, '255,80,40', a, true);
+        ctx.globalCompositeOperation = 'source-over';
+      }
     }
     const u = fx.age - arrive;
     if (u > 0) { craterG(ctx, ex, ey, fx.R * .8, .95 * (1 - win(fx.age, fx.dur - .5, fx.dur)), fx.seed); cracks(ctx, ex, ey, fx.R * 1.6, easeOut(u * 3), fx.seed, 12, 5); }

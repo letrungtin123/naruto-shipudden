@@ -1,5 +1,5 @@
 /* konoha-world.js — procedural Hidden Leaf Village (Konoha) environment in 3/4 oblique view.
-   Exposes window.KonohaWorld = { init, drawStatic, drawAmbient, drawMinimap }.
+   Exposes window.KonohaWorld = { init, drawStatic (opts.flora=false leaves street trees to drawFlora), drawFlora, drawAmbient, drawMinimap, footprint }.
    Everything is original procedural Canvas 2D art (no external images). */
 (() => {
   'use strict';
@@ -1937,7 +1937,7 @@
         }
         // margin trees (west / east of the footprint)
         const WX = gx + ROAD + 17, EX = gx + BLOCK - 18;
-        const add = (list, s, x, y) => list.push({ s, x: Math.round(x), y: Math.round(y) });
+        const add = (list, s, x, y) => list.push({ s, x: Math.round(x), y: Math.round(y), sway: list !== cell.front ? 0 : A.trees.includes(s) ? 1 : A.bushes.includes(s) ? .7 : 0 });
         for (const [mx, n] of [[WX, lm === 'hokage' ? 2 : Math.floor(R() * 3)], [EX, lm === 'hokage' ? 2 : Math.floor(R() * 3)]]) {
           for (let k = 0; k < n; k++) {
             const y = fy + 60 + k * 130 + R() * 60;
@@ -1984,7 +1984,7 @@
     mini = null; miniKey = '';
   }
 
-  function drawCells(ctx, x0, y0, x1, y1) {
+  function drawCells(ctx, x0, y0, x1, y1, flora = true) {
     const cx0 = Math.max(0, Math.floor((x0 - 200) / BLOCK)), cx1 = Math.min(CELLS - 1, Math.floor((x1 + 60) / BLOCK));
     const cy0 = Math.max(0, Math.floor((y0 - 60) / BLOCK)), cy1 = Math.min(CELLS - 1, Math.floor((y1 + 40) / BLOCK));
     if (cx1 < cx0 || cy1 < cy0 || !cells.length) return;
@@ -2001,9 +2001,9 @@
     for (let cy = cy0; cy <= cy1; cy++) {
       for (let cx = cx0; cx <= cx1; cx++) {
         const cell = cells[cx][cy];
-        for (const p of cell.back) drawSprite(ctx, p.s, p.x, p.y);
+        for (const p of cell.back) if (flora || !p.sway) drawSprite(ctx, p.s, p.x, p.y);
         if (cell.img && cell.b && !cell.b.destroyed) ctx.drawImage(cell.img, cell.fx, cell.fy);
-        for (const p of cell.front) drawSprite(ctx, p.s, p.x, p.y);
+        for (const p of cell.front) if (flora || !p.sway) drawSprite(ctx, p.s, p.x, p.y);
       }
       // sagging power lines along the row
       ctx.strokeStyle = 'rgba(38,30,26,.85)'; ctx.lineWidth = 1.2; ctx.beginPath();
@@ -2021,7 +2021,7 @@
     }
   }
 
-  function drawStatic(ctx, bounds, world) {
+  function drawStatic(ctx, bounds, world, opts) {
     if (!ready) { ctx.fillStyle = GRASS.base; ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h); return; }
     const WD = (world && world.WORLD) || (worldRef && worldRef.WORLD) || { w: 7280, h: 7280 };
     const x0 = bounds.x, y0 = bounds.y, x1 = bounds.x + bounds.w, y1 = bounds.y + bounds.h;
@@ -2037,7 +2037,7 @@
       if (x1 > WD.w - 60) for (let ty = ty0; ty < ty1; ty += BLOCK) ctx.drawImage(A.edgeE, WD.w - 30, ty);
     }
     drawForestOfDeath(ctx, x0, y0, x1, y1);
-    drawCells(ctx, x0, y0, x1, y1);
+    drawCells(ctx, x0, y0, x1, y1, !opts || opts.flora !== false);
     drawStatues(ctx, x0, y0, x1, y1);
     if (y0 < 0) {
       for (let tx = Math.floor(x0 / BLOCK) * BLOCK; tx < x1; tx += BLOCK) ctx.drawImage(A.cliff, tx, CLIFF_TOP);
@@ -2058,6 +2058,36 @@
       if (x1 > gx0 && x0 < gx0 + GATE_W) ctx.drawImage(A.gate, gx0, WD.h + GATE_Y);
     }
     ctx.restore();
+  }
+
+  // Street trees and bushes, drawn every frame (when drawStatic was told flora:false) so they sway in the wind
+  // and shake when someone brushes past. view is in Konoha-local px; (ox, oy) is Konoha's world origin for fx.
+  const floraBuf = [], shakes = new Map();
+  function drawFlora(ctx, view, time, fx, ox = 0, oy = 0) {
+    if (!ready || !cells.length) return 0;
+    const cx0 = Math.max(0, Math.floor((view.x - 200) / BLOCK)), cx1 = Math.min(CELLS - 1, Math.floor((view.x + view.w + 60) / BLOCK));
+    const cy0 = Math.max(0, Math.floor((view.y - 60) / BLOCK)), cy1 = Math.min(CELLS - 1, Math.floor((view.y + view.h + 200) / BLOCK));
+    const items = floraBuf; items.length = 0;
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) for (const list of [cells[cx][cy].back, cells[cx][cy].front]) for (const p of list) {
+      if (!p.sway || p.x + 80 < view.x || p.x - 80 > view.x + view.w || p.y - 160 > view.y + view.h || p.y + 20 < view.y) continue;
+      items.push(p);
+    }
+    items.sort((a, b) => a.y - b.y);
+    const m = ctx.getTransform();
+    for (const p of items) {
+      const sp = p.s, wx = p.x + ox, wy = p.y + oy, ph = wx * .013 + wy * .007, g = fx ? fx.gust(wx, wy, time) : 0;
+      let sk = -p.sway * (.035 * Math.sin(time * 1.7 + ph) + .01 * Math.sin(time * 4.3 + ph * 3) + .11 * g);
+      if (fx) {
+        const key = p.x * 3 + p.y * 7919; let t0 = shakes.get(key);
+        if ((t0 === undefined || time - t0 > 1.4) && fx.near(wx, wy, p.sway < 1 ? 36 : 26)) { t0 = time; shakes.set(key, t0); fx.leaves(wx, wy - sp.ay * .55, p.sway < 1 ? '#4f9a3a' : '#5a9a35', 3, sp.ax * .7); }
+        if (t0 !== undefined) { const e = time - t0; if (e < 1.4) sk += Math.sin(e * 26) * .2 * Math.exp(-e * 3.5) / Math.max(.6, p.sway); else shakes.delete(key); }
+      }
+      ctx.setTransform(m.a, m.b, m.a * sk + m.c, m.b * sk + m.d, m.a * p.x + m.c * p.y + m.e, m.b * p.x + m.d * p.y + m.f);
+      ctx.drawImage(sp.cv, -sp.ax, -sp.ay);
+    }
+    ctx.setTransform(m);
+    if (shakes.size > 300) shakes.clear();
+    return items.length;
   }
 
   function drawAmbient(ctx, view, time) {
@@ -2187,5 +2217,5 @@
     return k.split(':').map(Number);
   }
 
-  window.KonohaWorld = { init, drawStatic, drawAmbient, drawMinimap, footprint };
+  window.KonohaWorld = { init, drawStatic, drawFlora, drawAmbient, drawMinimap, footprint };
 })();

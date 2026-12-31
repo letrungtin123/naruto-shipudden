@@ -4074,14 +4074,15 @@
   const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
   function drawStaticWorld(view) {
-    window.WorldMap.drawStatic(ctx, view);
+    // With TerrainFX loaded the swaying plants are drawn every frame by TerrainFX.drawGround, not baked into tiles.
+    window.WorldMap.drawStatic(ctx, view, { flora: !window.TerrainFX });
     // Konoha with its Hokage Rock above and the wall and A-Un gate below.
     const k = { x: KONOHA.x - 140, y: KONOHA.y - 560, w: KONOHA.size + 280, h: KONOHA.size + 560 + 330 };
     if (overlaps(view, k)) {
       ctx.save();
       ctx.beginPath(); ctx.rect(k.x, k.y, k.w, k.h); ctx.clip();
       ctx.translate(KONOHA.x, KONOHA.y);
-      window.KonohaWorld.drawStatic(ctx, { x: view.x - KONOHA.x, y: view.y - KONOHA.y, w: view.w, h: view.h }, konohaWorld);
+      window.KonohaWorld.drawStatic(ctx, { x: view.x - KONOHA.x, y: view.y - KONOHA.y, w: view.w, h: view.h }, konohaWorld, { flora: !window.TerrainFX });
       ctx.restore();
     }
     for (const v of villageList) {
@@ -4447,11 +4448,28 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Units whose feet touch the terrain this frame (for TerrainFX ripples, dust, footprints, brushed bushes).
+  const terrainList = [];
+  function terrainUnits() {
+    terrainList.length = 0;
+    for (const n of ninjas()) {
+      if ((n !== localNinja || heroOnField()) && !(n.p.down > 0)) terrainList.push(n.p);
+      for (const c of n.sk.clones) terrainList.push(c);
+      for (const a of n.hk.allies) terrainList.push(a);
+      if (n.mg.ally) terrainList.push(n.mg.ally);
+    }
+    for (const z of zombies) if (z.type !== 'beast' && z.health > 0 && visible(z.x - 40, z.y - 40, 80, 80)) terrainList.push(z);
+    if (warState.active) for (const a of warState.forces.allies) if (visible(a.x - 40, a.y - 40, 80, 80)) terrainList.push(a);
+    return terrainList;
+  }
+
   function drawWorld() {
     ctx.save();
     const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0; shake *= .82;
     ctx.translate(-camera.x + sx, -camera.y + sy);
     drawStaticTiles();
+    // footsteps on the terrain, wind, swaying plants, wildlife on the ground (terrain-fx.js)
+    window.TerrainFX?.drawGround(ctx, camera.x, camera.y, W, H, elapsed, terrainUnits(), nightAmount());
     if (window.DestructionVFX) {
       if (!destructionState.view) destructionState.view = { x: 0, y: 0, w: 0, h: 0 };
       Object.assign(destructionState.view, { x: camera.x - 100, y: camera.y - 100, w: W + 200, h: H + 200 });
@@ -4481,6 +4499,7 @@
     if (teamOn()) { drawTeamRings(); drawDashTrails(); }
     for (const n of team) drawGuyAfterimages(n.mg);
     drawCharacters();
+    window.TerrainFX?.drawOver(ctx, elapsed, nightAmount());
     for (const n of team) if (window.HokageVFX?.drawOverlay && n.hk.effects.length) window.HokageVFX.drawOverlay(ctx, n.hk, elapsed);
     for (const z of zombies) { const reach = z.bossFaction === 'madara' ? 1700 : 1300; if (z.type === 'boss' && visible(z.x - reach, z.y - reach, reach * 2, reach * 2)) bossModuleOf(z)?.drawOverlay?.(ctx, z, elapsed); }
     for (const z of zombies) if (z.type === 'beast' && visible(z.x - 1300, z.y - 1300, 2600, 2600)) window.TailedBeasts.drawOverlay?.(ctx, z, elapsed);

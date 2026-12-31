@@ -10,7 +10,7 @@
    outposts (north-east), Mount Myōboku's toad statues and giant mushrooms (south-west), the Great Lake
    with its floating torii fed by the Naka River out of Konoha (south), the ruins of Uzushiogakure on an
    island in the whirlpool sea (south-east), two bamboo groves and a sakura wood.
-   Exposes window.WorldMap = { layout (incl. layout.regions), labels, init, drawStatic, drawRoadStubs, drawAmbient, drawMinimap, regionAt, isWater }. */
+   Exposes window.WorldMap = { layout (incl. layout.regions), labels, init, drawStatic (opts.flora=false leaves the swaying plants to drawFlora), drawFlora, groundAt, drawRoadStubs, drawAmbient, drawMinimap, regionAt, isWater }. */
 (() => {
   'use strict';
 
@@ -1547,6 +1547,11 @@
     A.ruinWalls = [makeRuinWall(131), makeRuinWall(132)];
     A.lotus = [makeLotus(141), makeLotus(142)];
     A.reeds = [makeReeds(151), makeReeds(152)];
+    // plants that sway in the wind when drawn by drawFlora: sway strength, the leaf colour they shed, brush radius
+    const sw = (list, k, leaf, r) => list.forEach((sp, i) => { sp.sway = k; sp.leaf = Array.isArray(leaf) ? leaf[i % leaf.length] : leaf; sp.brush = r; });
+    sw(A.trees, 1, ['#5a9a35', '#5a9a35', '#3f7a2a', '#8a9a3a', '#e07a36', '#3f7a2a'], 30); sw(A.sakura, 1, '#f4a6c0', 34);
+    sw(A.bushes, .7, '#5a9a35', 40); sw(A.pines, .55, '#2f6a32', 26); sw(A.snowPines, .45, '#eef4fa', 26);
+    sw(A.bambooS, 1.5, '#9cc84a', 30); sw(A.ferns, .9, '#4f9a3a', 34); sw(A.reeds, 1.4, '#8aa84a', 30);
     A.signs = layout.signs.map(s => makeSign(s.lines));
     A.tufts = [makeTuftS(401), makeTuftS(402), makeTuftS(403), makeTuftS(404)];
     A.flowerS = [makeFlowerS(['#fffaf0', '#fff0a8'], 411), makeFlowerS(['#ffe14d', '#ffd23a'], 412), makeFlowerS(['#f59ac0', '#b98ae0'], 413)];
@@ -1616,7 +1621,7 @@
     const bf = layout.battlefield;
     holes.push({ x: bf.x - 120, y: bf.y - 60, w: bf.w + 240, h: bf.h + 260 });
     // ---- landmarks
-    landmarks.length = decals.length = 0;
+    landmarks.length = decals.length = 0; cellCache.clear();
     const lm = (s, x, y, clear) => { landmarks.push([s, x, y]); if (clear) holes.push({ x: x - clear[0], y: y - clear[1], w: clear[0] * 2, h: clear[1] + (clear[2] || 120) }); };
     // Land of Iron: the castle at the end of the road, three outposts in the snow
     lm(makeCastle(), 36200, 6880, [440, 760, 160]);
@@ -1945,7 +1950,47 @@
     return far < b.r * .83 - grow ? 'all' : 'edge';
   }
 
-  function drawStatic(ctx, bounds) {
+  // Wilderness decor of one 300px grid cell (trees, rocks, props), worked out once and cached.
+  const cellCache = new Map();
+  function cellItems(gx, gy) {
+    const key = gx * 8192 + gy; let items = cellCache.get(key);
+    if (items) return items;
+    items = []; cellCache.set(key, items);
+    const G = 300, roll = hash2(gx, gy, 9), px = gx * G + hash2(gx, gy, 2) * G, py = gy * G + hash2(gx, gy, 3) * G;
+    if (px < 0 || py < 0 || px > layout.world.w || py > layout.world.h || inHole(px, py) || nearRoad(px, py, 130) || inGorge(px, py)) return items;
+    const biome = biomeAt(px, py), k = hash2(gx, gy, 5), pick = arr => arr[Math.floor(k * arr.length)];
+    let s = null;
+    // tree clumps: some 1200px patches of open land grow dense groves
+    const clump = biome === 'grass' && hash2(gx >> 2, gy >> 2, 77) < .34;
+    if (biome === 'forest' || clump) {
+      // four sub-cells of 150px each, so canopies overlap into a real wood
+      for (let q = 0; q < 4; q++) {
+        const qx = gx * G + (q & 1) * 150 + hash2(gx, gy, 12 + q) * 150, qy = gy * G + (q >> 1) * 150 + hash2(gx, gy, 20 + q) * 150, k2 = hash2(gx, gy, 30 + q);
+        if (hash2(gx, gy, 40 + q) > (clump ? .78 : .9) || inHole(qx, qy) || nearRoad(qx, qy, 120) || inGorge(qx, qy) || (q && biomeAt(qx, qy) !== biome)) continue;
+        items.push([k2 < .12 ? pick(A.bushes) : biome === 'forest' && k2 > .8 ? A.pines[Math.floor(k2 * 7) % 3] : A.trees[Math.floor(k2 * A.trees.length)], qx, qy]);
+      }
+    }
+    else if (biome === 'grass') s = roll < .56 ? pick(A.trees) : roll < .64 ? pick(A.bushes) : null;
+    else if (biome === 'farm') s = roll < .04 ? A.bushes[0] : null;
+    else if (biome === 'hills') s = roll < .24 ? pick(A.hills) : roll < .34 ? pick(A.cliffs) : roll < .5 ? pick(A.trees) : roll < .56 ? pick(A.greyRocks) : null;
+    else if (biome === 'canyon') s = roll < .16 ? pick(A.mesa) : roll < .36 ? pick(A.redCliffs) : roll < .55 ? pick(A.redRocks) : null;
+    else if (biome === 'flowers') s = roll < .08 ? pick(A.trees) : roll < .18 ? pick(A.bushes) : null;
+    else if (biome === 'mount') s = roll < .45 ? pick(A.pines) : roll < .6 ? pick(A.greyRocks) : null;
+    else if (biome === 'snow') s = roll < .42 ? pick(A.snowPines) : roll < .52 ? pick(A.iceRocks) : roll < .64 ? pick(A.drifts) : null;
+    else if (biome === 'rock') s = roll < .1 ? pick(A.mesa) : roll < .38 ? pick(A.redRocks) : null;
+    else if (biome === 'desert') s = roll < .12 ? pick(A.sandRocks) : roll < .5 ? pick(A.dunes) : null;
+    else if (biome === 'myoboku') s = roll < .3 ? pick(A.mush) : roll < .52 ? pick(A.ferns) : roll < .6 ? A.mossRocks[0] : roll < .7 ? pick(A.trees) : null;
+    else if (biome === 'bamboo') s = roll < .86 ? pick(A.bambooS) : null;
+    else if (biome === 'sakura') s = roll < .62 ? pick(A.sakura) : roll < .68 ? A.bushes[0] : null;
+    else if (biome === 'uzu') s = roll < .08 ? pick(A.pillars) : roll < .13 ? pick(A.ruinWalls) : roll < .2 ? pick(A.greyRocks) : null;
+    else if (biome === 'lake') s = roll < .14 ? pick(A.lotus) : null;
+    else if (biome === 'sea') s = roll < .045 ? pick(A.seaRocks) : null;
+    else if (biome === 'river') s = roll < .3 ? pick(A.reeds) : null;
+    if (s) items.push([s, px, py]);
+    return items;
+  }
+
+  function drawStatic(ctx, bounds, opts) {
     if (!ready) init();
     const { x, y, w, h } = bounds;
     if (covered(x, y, w, h)) return;
@@ -2024,40 +2069,8 @@
     }
     // scattered trees, rocks and props on a 300px grid, plus the big landmarks, back to front
     const G = 300, gx0 = Math.floor((x - 160) / G), gx1 = Math.floor((x + w + 160) / G), gy0 = Math.floor((y - 40) / G), gy1 = Math.floor((y + h + 360) / G);
-    const items = [];
-    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
-      const roll = hash2(gx, gy, 9), px = gx * G + hash2(gx, gy, 2) * G, py = gy * G + hash2(gx, gy, 3) * G;
-      if (px < 0 || py < 0 || px > layout.world.w || py > layout.world.h || inHole(px, py) || nearRoad(px, py, 130) || inGorge(px, py)) continue;
-      const biome = biomeAt(px, py), k = hash2(gx, gy, 5), pick = arr => arr[Math.floor(k * arr.length)];
-      let s = null;
-      // tree clumps: some 1200px patches of open land grow dense groves
-      const clump = biome === 'grass' && hash2(gx >> 2, gy >> 2, 77) < .34;
-      if (biome === 'forest' || clump) {
-        // four sub-cells of 150px each, so canopies overlap into a real wood
-        for (let q = 0; q < 4; q++) {
-          const qx = gx * G + (q & 1) * 150 + hash2(gx, gy, 12 + q) * 150, qy = gy * G + (q >> 1) * 150 + hash2(gx, gy, 20 + q) * 150, k2 = hash2(gx, gy, 30 + q);
-          if (hash2(gx, gy, 40 + q) > (clump ? .78 : .9) || inHole(qx, qy) || nearRoad(qx, qy, 120) || inGorge(qx, qy) || (q && biomeAt(qx, qy) !== biome)) continue;
-          items.push([k2 < .12 ? pick(A.bushes) : biome === 'forest' && k2 > .8 ? A.pines[Math.floor(k2 * 7) % 3] : A.trees[Math.floor(k2 * A.trees.length)], qx, qy]);
-        }
-      }
-      else if (biome === 'grass') s = roll < .56 ? pick(A.trees) : roll < .64 ? pick(A.bushes) : null;
-      else if (biome === 'farm') s = roll < .04 ? A.bushes[0] : null;
-      else if (biome === 'hills') s = roll < .24 ? pick(A.hills) : roll < .34 ? pick(A.cliffs) : roll < .5 ? pick(A.trees) : roll < .56 ? pick(A.greyRocks) : null;
-      else if (biome === 'canyon') s = roll < .16 ? pick(A.mesa) : roll < .36 ? pick(A.redCliffs) : roll < .55 ? pick(A.redRocks) : null;
-      else if (biome === 'flowers') s = roll < .08 ? pick(A.trees) : roll < .18 ? pick(A.bushes) : null;
-      else if (biome === 'mount') s = roll < .45 ? pick(A.pines) : roll < .6 ? pick(A.greyRocks) : null;
-      else if (biome === 'snow') s = roll < .42 ? pick(A.snowPines) : roll < .52 ? pick(A.iceRocks) : roll < .64 ? pick(A.drifts) : null;
-      else if (biome === 'rock') s = roll < .1 ? pick(A.mesa) : roll < .38 ? pick(A.redRocks) : null;
-      else if (biome === 'desert') s = roll < .12 ? pick(A.sandRocks) : roll < .5 ? pick(A.dunes) : null;
-      else if (biome === 'myoboku') s = roll < .3 ? pick(A.mush) : roll < .52 ? pick(A.ferns) : roll < .6 ? A.mossRocks[0] : roll < .7 ? pick(A.trees) : null;
-      else if (biome === 'bamboo') s = roll < .86 ? pick(A.bambooS) : null;
-      else if (biome === 'sakura') s = roll < .62 ? pick(A.sakura) : roll < .68 ? A.bushes[0] : null;
-      else if (biome === 'uzu') s = roll < .08 ? pick(A.pillars) : roll < .13 ? pick(A.ruinWalls) : roll < .2 ? pick(A.greyRocks) : null;
-      else if (biome === 'lake') s = roll < .14 ? pick(A.lotus) : null;
-      else if (biome === 'sea') s = roll < .045 ? pick(A.seaRocks) : null;
-      else if (biome === 'river') s = roll < .3 ? pick(A.reeds) : null;
-      if (s) items.push([s, px, py]);
-    }
+    const items = [], flora = !opts || opts.flora !== false;
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) for (const it of cellItems(gx, gy)) if (flora || !it[0].sway) items.push(it);
     for (const it of reedSpots) if (near(it[0], it[1], it[2])) items.push(it);
     for (const it of landmarks) if (near(it[0], it[1], it[2])) items.push(it);
     items.sort((a, b) => a[2] - b[2]);
@@ -2067,6 +2080,52 @@
       const s = A.signs[i]; ctx.drawImage(s.cv, Math.round(sg.x - s.ax), Math.round(sg.y - s.ay));
     });
   }
+
+  // Plants of the wilderness drawn every frame instead of into the static tiles, so they can sway:
+  // a gentle per-plant rhythm, the passing wind gusts and a shake when a unit brushes past (fx = TerrainFX).
+  const floraBuf = [], shakes = new Map();
+  function drawFlora(ctx, view, time, fx) {
+    if (!ready) return 0;
+    const G = 300, gx0 = Math.floor((view.x - 160) / G), gx1 = Math.floor((view.x + view.w + 160) / G), gy0 = Math.floor((view.y - 40) / G), gy1 = Math.floor((view.y + view.h + 360) / G);
+    const items = floraBuf; items.length = 0;
+    for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) for (const it of cellItems(gx, gy)) {
+      const sp = it[0]; if (!sp.sway) continue;
+      if (it[1] - sp.ax > view.x + view.w || it[1] - sp.ax + sp.cv.width < view.x || it[2] - sp.ay > view.y + view.h || it[2] - sp.ay + sp.cv.height < view.y) continue;
+      items.push(it);
+    }
+    items.sort((a, b) => a[2] - b[2]);
+    const m = ctx.getTransform();
+    for (const [sp, px, py] of items) {
+      const ph = px * .013 + py * .007, g = fx ? fx.gust(px, py, time) : 0;
+      let sk = -sp.sway * (.035 * Math.sin(time * 1.7 + ph) + .01 * Math.sin(time * 4.3 + ph * 3) + .11 * g);
+      if (fx) {
+        const key = px * 3 + py * 7919; let t0 = shakes.get(key);
+        if ((t0 === undefined || time - t0 > 1.4) && fx.near(px, py, sp.brush)) { t0 = time; shakes.set(key, t0); fx.leaves(px, py - sp.ay * .55, sp.leaf, sp.sway >= 1 ? 3 : 4, sp.ax * .7); }
+        if (t0 !== undefined) { const e = time - t0; if (e < 1.4) sk += Math.sin(e * 26) * .2 * Math.exp(-e * 3.5) / Math.max(.6, sp.sway); else shakes.delete(key); }
+      }
+      ctx.setTransform(m.a, m.b, m.a * sk + m.c, m.b * sk + m.d, m.a * px + m.c * py + m.e, m.b * px + m.d * py + m.f);
+      ctx.drawImage(sp.cv, -sp.ax, -sp.ay);
+    }
+    ctx.setTransform(m);
+    if (shakes.size > 400) shakes.clear();
+    return items.length;
+  }
+  // What the ground is at a point, for footsteps and wildlife:
+  // water, grass, meadow, sakura, forest, bamboo, sand, snow, dirt, rock, wood (bridge decks) or town.
+  function groundAt(x, y) {
+    if (!ready) return 'grass';
+    if (x >= KONOHA.x - 140 && x < KONOHA.x + KONOHA.size + 140 && y >= KONOHA.y - 560 && y < KONOHA.y + KONOHA.size + 330) return 'town';
+    for (const v of Object.values(layout.villages)) if (x >= v.x - 60 && x < v.x + v.size + 60 && y >= v.y - 60 && y < v.y + v.size + 60) return 'town';
+    const bf = layout.battlefield;
+    if (x > bf.x && x < bf.x + bf.w && y > bf.y && y < bf.y + bf.h) return 'dirt';
+    for (const b of bridges) if (b.h ? x > b.x0 && x < b.x1 && Math.abs(y - b.y) < 90 : y > b.y0 && y < b.y1 && Math.abs(x - b.x) < 90) return 'wood';
+    if (nearRiver(x, y) || inOpenWater(x, y)) return 'water';
+    if (inGorge(x, y)) return 'rock';
+    if (nearRoad(x, y, 72)) return 'dirt';
+    const bm = biomeAt(x, y);
+    return GROUND[bm] || 'grass';
+  }
+  const GROUND = { river: 'sand', lake: 'water', sea: 'water', flowers: 'meadow', myoboku: 'meadow', sakura: 'sakura', forest: 'forest', bamboo: 'bamboo', desert: 'sand', snow: 'snow', rock: 'rock', canyon: 'rock', mount: 'rock', uzu: 'rock' };
 
   // Konoha's border forest is painted over the road ends; repaint the road through the gaps.
   function drawRoadStubs(ctx, bounds) {
@@ -2236,5 +2295,5 @@
     return FIRE_NAME;
   }
 
-  window.WorldMap = { layout, labels, init, drawStatic, drawRoadStubs, drawAmbient, drawMinimap, regionAt, isWater: (x, y) => { if (!ready) init(); return isWater(x, y); } };
+  window.WorldMap = { layout, labels, init, drawStatic, drawFlora, groundAt, drawRoadStubs, drawAmbient, drawMinimap, regionAt, isWater: (x, y) => { if (!ready) init(); return isWater(x, y); } };
 })();

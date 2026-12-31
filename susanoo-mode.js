@@ -1225,7 +1225,16 @@
       if (a > 0) {
         ctx.save();
         const d = Math.hypot(hx - sx, hy - sy), w = 40 + Math.min(16, d / 40);
-        limb(ctx, sx, sy, hx, hy, -f * Math.min(90, d * .25), w, a, true);
+        const hs = t - FIST_SLAM;
+        if (hs >= 0 && hs < .16) {   // manga hit panel: jagged impact stars behind the fist
+          ctx.save(); ctx.globalAlpha = 1 - hs / .16;
+          K().burst(ctx, fx.tx, fx.ty - 40, 120 + hs * 500, fx.id, { spikes: 16, fill: 'rgba(250,244,255,.92)', ink: SUC.ink, lw: 4, rot: fx.id });
+          K().burst(ctx, fx.tx, fx.ty - 40, 70 + hs * 300, fx.id + 7, { spikes: 12, fill: 'rgba(206,170,255,.9)', ink: 'rgba(60,20,120,.8)', lw: 2.5, rot: fx.id * 2 });
+          ctx.restore();
+        }
+        // shared painter: upper arm + plated forearm shot out on a smeared chakra stream, gauntlet fist
+        if (SA() && SA().punch) SA().punch(ctx, sx, sy, hx, hy, 1.12, { color: 'purple', side: f, alpha: a, time, seed: fx.id, smear: t < FIST_SLAM + .08 ? 1 : 1 - ramp(t, FIST_SLAM + .08, .7) });
+        else limb(ctx, sx, sy, hx, hy, -f * Math.min(90, d * .25), w, a, true);
         ctx.globalCompositeOperation = 'lighter';
         if (t < FIST_SLAM) K().glow(ctx, hx, hy, 70, '170,100,255', .6 * a);
         // speed lines on the downstroke
@@ -1253,6 +1262,7 @@
         }
         ctx.restore();
         if (s < .2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; k.glow(ctx, fx.tx, fx.ty - 30, 320, '230,210,255', 1 - s / .2, true); ctx.restore(); }
+        if (s < .35) k.speedLines(ctx, fx.tx, fx.ty - 40, 170 + s * 260, 360, 28, fx.id, { color: SUC.ink, w: .011, alpha: .6 * (1 - s / .35) });
       }
     },
     kaguken(ctx, fx, time) {
@@ -1568,6 +1578,11 @@
     sode(ctx, x, fy, f, bs, -1, .95 * armA); sode(ctx, x, fy, f, bs, 1, .95 * armA);
     const { dx, dy, px, py, gx, gy } = R;
     if (!(a > .01)) { ctx.restore(); return; }
+    const black = A.k === 'ult', SAB = SA() && SA().flameBow;
+    if (SAB) {
+      // shared flame-chakra bow (susanoo-art.js): recurve limbs with a glowing core, burning tips, taut string
+      SA().flameBow(ctx, { gx, gy, dx, dy, nx: R.nx, ny: R.ny, span: 150 * s, back: 58 * s, ctrl: 95 * s, ctrlF: 26 * s, ext: 22 * s }, s, { color: black ? 'black' : 'purple', alpha: a, time });
+    } else {
     const bowPath = () => {
       ctx.beginPath(); ctx.moveTo(R.t1x + dx * 22 * s + px * 7 * s, R.t1y + dy * 22 * s + py * 7 * s);
       ctx.quadraticCurveTo(R.t1x, R.t1y, R.t1x + dx * 4 * s, R.t1y + dy * 4 * s);
@@ -1577,7 +1592,6 @@
     };
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     bowPath();
-    const black = A.k === 'ult';
     // inked cel bow: ink rim, shadow body, lit inner edge, hot core line
     ctx.globalAlpha = a;
     ctx.strokeStyle = black ? '#9a1a78' : SA() ? 'rgba(150,98,246,.35)' : SUC.ink; ctx.lineWidth = 22 * s + 5; ctx.stroke();
@@ -1593,16 +1607,19 @@
     ctx.globalCompositeOperation = 'lighter';
     k.glow(ctx, gx, gy, 150 * s, black ? '150,40,170' : '150,70,255', .32 * a);
     ctx.globalCompositeOperation = 'source-over';
+    }
     // the nocked arrow(s)
     if (dk > 0) {
       const ang = Math.atan2(dy, dx), tx = R.tx, ty = R.ty, L = Math.hypot(tx - R.nx, ty - R.ny);
       if (A.k === 'volley') {
         for (let i = 0; i < VOLLEY_N; i++) {
           const da = (i - 3) * .07, c = Math.cos(ang + da), sn = Math.sin(ang + da);
-          drawArrow(ctx, R.nx + c * L, R.ny + sn * L, ang + da, L - 8, 6 * s, a, 'violet');
+          if (SAB) SA().flameArrow(ctx, R.nx, R.ny, R.nx + c * L, R.ny + sn * L, s, { color: 'purple', alpha: a, time: time + i * .13, w: 4.5 * s });
+          else drawArrow(ctx, R.nx + c * L, R.ny + sn * L, ang + da, L - 8, 6 * s, a, 'violet');
         }
       } else {
-        drawArrow(ctx, tx, ty, ang, L - 8, (A.k === 'ult' ? 11 : A.k === 'chidori' ? 8 : 7) * s, a, A.k === 'ult' ? 'black' : 'violet');
+        if (SAB) SA().flameArrow(ctx, R.nx, R.ny, tx, ty, s, { color: black ? 'black' : 'purple', alpha: a, time, w: (A.k === 'ult' ? 8 : A.k === 'chidori' ? 6 : 5.5) * s });
+        else drawArrow(ctx, tx, ty, ang, L - 8, (A.k === 'ult' ? 11 : A.k === 'chidori' ? 8 : 7) * s, a, A.k === 'ult' ? 'black' : 'violet');
       }
       if (A.k === 'chidori') {
         k.chidoriBall(ctx, tx, ty, 16 + 16 * dk, time, 77, { pal: PAL_HOT, body: '74,16,160', dark: '26,2,52', base: INK, power: dk, bolts: 8, width: 1.1, alpha: a });

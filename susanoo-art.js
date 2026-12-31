@@ -121,8 +121,9 @@
   // ------------------------------------------------------------------ anatomy
   const SH_X = 72, SH_Y = 152, HEAD_Y = -210, HEAD_K = 1.14, EYE_X = 10, EYE_Y = -207;
   // torso silhouette, right half from the neck down (cubic segments), mirrored
-  const TORSO = [[12, -186, 22, -184, 31, -178], [50, -174, 72, -174, 87, -163], [100, -153, 102, -133, 91, -119],
-    [82, -105, 68, -99, 59, -87], [51, -75, 47, -60, 45, -30]];
+  // V-taper: trapezius → deltoid cap → lat flare (half-width ≈ 100) → narrow waist (≈ 58) → hips
+  const TORSO = [[12, -189, 24, -187, 34, -182], [52, -174, 74, -176, 91, -165], [104, -155, 107, -139, 100, -124],
+    [92, -106, 70, -90, 59, -70], [53, -55, 56, -36, 64, -10]];
   function mirrored(g, x0, y0, segs, botY) {
     g.moveTo(x0, y0);
     for (const s of segs) g.bezierCurveTo(s[0], s[1], s[2], s[3], s[4], s[5]);
@@ -323,26 +324,47 @@
     // gorget
     const gor = pathFn(g => { g.moveTo(-34, -183); g.quadraticCurveTo(0, -166, 34, -183); g.lineTo(26, -192); g.quadraticCurveTo(0, -178, -26, -192); g.closePath(); });
     spirit(g, gor, C, { top: -192, bot: -170, halo: false, d: 3, rim: 3, fa: .9 });
-    // pectoral plates
+    // big sweeping pectoral plates (dou), wide at the lats
     for (const sd of [-1, 1]) {
       const pec = pathFn(g => {
-        g.moveTo(sd * 5, -174); g.bezierCurveTo(sd * 30, -180, sd * 58, -176, sd * 74, -160); g.bezierCurveTo(sd * 72, -145, sd * 64, -134, sd * 52, -128);
-        g.bezierCurveTo(sd * 36, -123, sd * 16, -126, sd * 5, -131); g.closePath();
+        g.moveTo(sd * 4, -176); g.bezierCurveTo(sd * 32, -183, sd * 64, -178, sd * 84, -160); g.bezierCurveTo(sd * 86, -144, sd * 76, -130, sd * 60, -124);
+        g.bezierCurveTo(sd * 40, -118, sd * 16, -121, sd * 4, -127); g.closePath();
       });
-      spirit(g, pec, C, { top: -180, bot: -124, halo: false, d: 5, rim: 4, fa: .55, fb: .42, fc: .4, edge: .5 });
-      inkLine(g, C, .55, 1.8, g => { g.moveTo(sd * 8, -132); g.bezierCurveTo(sd * 18, -127, sd * 36, -124, sd * 52, -129); g.quadraticCurveTo(sd * 64, -135, sd * 71, -150); });
-      liteLine(g, C, .75, 1.6, g => { g.moveTo(sd * 10, -171); g.bezierCurveTo(sd * 30, -176, sd * 52, -172, sd * 66, -160); });
+      spirit(g, pec, C, { top: -182, bot: -118, halo: false, d: 6, rim: 4.4, fa: .6, fb: .46, fc: .42, edge: .55, core: [sd * 34, -160, 30] });
+      inkLine(g, C, .62, 2.2, g => { g.moveTo(sd * 6, -128); g.bezierCurveTo(sd * 18, -121, sd * 42, -118, sd * 60, -125); g.quadraticCurveTo(sd * 76, -133, sd * 82, -152); });
+      liteLine(g, C, .8, 1.7, g => { g.moveTo(sd * 9, -173); g.bezierCurveTo(sd * 32, -179, sd * 58, -175, sd * 76, -160); });
+      // serratus / lat plates on the flanks, stepping in toward the waist
+      for (let r = 0; r < 3; r++) {
+        const y = -122 + r * 15, x0 = 66 - r * 5;
+        const lat = pathFn(g => { g.moveTo(sd * (x0 + 14), y - 2); g.quadraticCurveTo(sd * (x0 + 8), y + 9, sd * (x0 - 6), y + 12); g.lineTo(sd * (x0 - 10), y + 4); g.quadraticCurveTo(sd * (x0 + 2), y + 2, sd * (x0 + 14), y - 2); g.closePath(); });
+        spirit(g, lat, C, { top: y - 2, bot: y + 12, halo: false, d: 2, rim: 2, fa: .5, fb: .4, fc: .36, edge: .5, sh: .3 });
+      }
     }
-    // segmented abdomen bands (they fade into the flame skirt)
-    for (let r = 0; r < 4; r++) {
-      const y = -121 + r * 16.5, w = 50 - r * 3.2;
-      const band = pathFn(g => { g.moveTo(-w, y); g.quadraticCurveTo(0, y + 8, w, y); g.lineTo(w - 2, y + 13); g.quadraticCurveTo(0, y + 21, -w + 2, y + 13); g.closePath(); });
-      spirit(g, band, C, { top: y, bot: y + 21, halo: false, d: 3, rim: 2.6, fa: .45, fb: .36, fc: .34, edge: .45, sh: .36 });
-      inkLine(g, C, .5, 1.5, g => { g.moveTo(-w + 2, y + 13.5); g.quadraticCurveTo(0, y + 21.5, w - 2, y + 13.5); });
+    // abdomen: a 2 × 3 plate rhythm narrowing with the waist
+    for (let r = 0; r < 3; r++) for (const sd of [-1, 1]) {
+      const y = -116 + r * 17, hw = 40 - r * 4.5, x1 = hw, x0 = 3.5;
+      const ab = pathFn(g => {
+        g.moveTo(sd * x0, y + 1); g.quadraticCurveTo(sd * (x1 * .55), y - 2, sd * x1, y + 2); g.quadraticCurveTo(sd * (x1 + 1.5), y + 8, sd * (x1 - 2), y + 14);
+        g.quadraticCurveTo(sd * (x1 * .5), y + 17, sd * x0, y + 15); g.closePath();
+      });
+      spirit(g, ab, C, { top: y - 2, bot: y + 17, halo: false, d: 3, rim: 2.6, fa: .52, fb: .4, fc: .36, edge: .55, sh: .36, core: [sd * 14, y + 4, 14] });
+      inkLine(g, C, .55, 1.6, g => { g.moveTo(sd * x0, y + 15.5); g.quadraticCurveTo(sd * (x1 * .5), y + 18, sd * (x1 - 2), y + 14.5); });
+    }
+    // belt (obi) cinching the waist, with a clasp
+    const obi = pathFn(g => { g.moveTo(-60, -66); g.quadraticCurveTo(0, -56, 60, -66); g.lineTo(58, -54); g.quadraticCurveTo(0, -44, -58, -54); g.closePath(); });
+    spirit(g, obi, C, { top: -66, bot: -44, halo: false, d: 3, rim: 2.6, fa: .78, fb: .66, fc: .6, edge: .6, sh: .4 });
+    g.beginPath(); g.moveTo(0, -63); g.lineTo(8, -56); g.lineTo(0, -48); g.lineTo(-8, -56); g.closePath();
+    g.fillStyle = rgba(C.hot, .9); g.fill(); g.strokeStyle = rgba(C.ink, .6); g.lineWidth = 1.1; g.stroke();
+    // tassets (kusazuri) flaring over the hips — they burn away into the flame skirt
+    for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
+      const xa = 6 + i * 19, xb = xa + 20, ya = -52 + i * 1.5, sp = i * 4;
+      const ts = pathFn(g => { g.moveTo(sd * xa, ya); g.lineTo(sd * xb, ya - 1); g.lineTo(sd * (xb + 4 + sp), -12); g.quadraticCurveTo(sd * (xa + xb + sp) / 2, -8, sd * (xa + sp * .5), -12); g.closePath(); });
+      spirit(g, ts, C, { top: -54, bot: -8, halo: false, d: 3, rim: 2.4, fa: .6, fb: .48, fc: .4, edge: .5, sh: .36 });
+      for (let j = 0; j < 2; j++) inkLine(g, C, .45, 1.2, g => { const yy = -40 + j * 12; g.moveTo(sd * (xa + sp * .2 * (j + 1)), yy); g.lineTo(sd * (xb + 1 + sp * .4 * (j + 1)), yy - 1); });
     }
     // sternum ridge
-    liteLine(g, C, .6, 1.8, g => { g.moveTo(-1, -170); g.lineTo(-1, -70); });
-    inkLine(g, C, .4, 1.2, g => { g.moveTo(2.5, -168); g.lineTo(2.5, -72); });
+    liteLine(g, C, .6, 1.8, g => { g.moveTo(-1, -172); g.lineTo(-1, -68); });
+    inkLine(g, C, .4, 1.2, g => { g.moveTo(2.5, -170); g.lineTo(2.5, -68); });
     if (perfect) {   // tomoe emblem on the chest
       g.save(); g.translate(0, -150);
       g.beginPath(); g.arc(0, 0, 11, 0, TAU); g.fillStyle = rgba(C.ink, .6); g.fill(); g.strokeStyle = rgba(C.hot, .85); g.lineWidth = 1.6; g.stroke();
@@ -358,15 +380,20 @@
   function muscles(g, C) {
     const k = K(); if (!k) return;
     for (const sd of [-1, 1]) {
-      k.inkCurve(g, sd * 6, -134, sd * 34, -120, sd * 66, -150, 3.4, { color: rgba(C.ink, .55), taper0: .2, taper1: .1 });
-      k.inkCurve(g, sd * 10, -170, sd * 38, -176, sd * 64, -164, 1.8, { color: rgba(C.hot, .7), taper0: .2, taper1: .2 });
+      // pec underside + lit top
+      k.inkCurve(g, sd * 5, -128, sd * 38, -112, sd * 78, -150, 3.6, { color: rgba(C.ink, .6), taper0: .2, taper1: .1 });
+      k.inkCurve(g, sd * 10, -172, sd * 40, -179, sd * 72, -162, 1.8, { color: rgba(C.hot, .7), taper0: .2, taper1: .2 });
+      // six-pack blocks narrowing toward the waist
       for (let r = 0; r < 3; r++) {
-        const y = -114 + r * 16;
-        k.inkCurve(g, sd * 4, y, sd * 16, y + 3, sd * (30 - r * 2), y - 1, 2.2, { color: rgba(C.ink, .45), taper0: .3, taper1: .3 });
+        const y = -104 + r * 16, w = 32 - r * 4;
+        k.inkCurve(g, sd * 4, y, sd * (w * .5), y + 4, sd * w, y - 1, 2.4, { color: rgba(C.ink, .5), taper0: .3, taper1: .3 });
+        k.inkCurve(g, sd * 6, y - 12, sd * (w * .5), y - 15, sd * (w - 4), y - 12, 1.3, { color: rgba(C.hot, .55), taper0: .3, taper1: .3 });
       }
-      for (let r = 0; r < 3; r++) k.inkCurve(g, sd * (58 - r * 3), -128 + r * 12, sd * (50 - r * 3), -122 + r * 12, sd * (44 - r * 3), -118 + r * 12, 2, { color: rgba(C.ink, .45), taper0: .2, taper1: .4 });
+      // serratus fingers and the oblique sweep into the waist
+      for (let r = 0; r < 3; r++) k.inkCurve(g, sd * (72 - r * 5), -128 + r * 12, sd * (62 - r * 4), -121 + r * 12, sd * (54 - r * 4), -118 + r * 12, 2, { color: rgba(C.ink, .5), taper0: .2, taper1: .4 });
+      k.inkCurve(g, sd * 64, -96, sd * 50, -74, sd * 38, -50, 2.6, { color: rgba(C.ink, .5), taper0: .3, taper1: .2 });
     }
-    k.inkStroke(g, [[0, -176], [0, -124], [0, -72]], 2.6, { color: rgba(C.ink, .45), taper0: .2, taper1: .2 });
+    k.inkStroke(g, [[0, -178], [0, -124], [0, -56]], 2.6, { color: rgba(C.ink, .45), taper0: .2, taper1: .2 });
   }
 
   // ------------------------------------------------------------------ the body sprite per stage/colour
@@ -375,7 +402,7 @@
   function bodySprite(stage, C) {
     return spr(`sa-body-${stage}-${C.key}`, BW, BH, g => {
       g.translate(BOX, BOY);
-      const tonePath = () => { g.beginPath(); g.ellipse(70, -122, 26, 44, -.2, 0, TAU); };
+      const tonePath = () => { g.beginPath(); g.ellipse(70, -118, 24, 46, -.35, 0, TAU); };
       if (stage === 'ribs' || stage === 'skeletal') {
         // a faint spirit mass round the bones
         const big = stage === 'ribs';
@@ -394,16 +421,23 @@
         g.restore();
       }
       // the lower body dissolves upward into flame: fade + flame-shaped bites from below
+      // The hem is an organic curve (low at the centre, rising over the hips) cut by flame-tongue bites;
+      // it is erased in feathered passes so the body burns away softly instead of ending on a line.
       g.globalCompositeOperation = 'destination-out';
-      const fade = g.createLinearGradient(0, -96, 0, -24);
-      fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(.55, 'rgba(0,0,0,.55)'); fade.addColorStop(1, 'rgba(0,0,0,1)');
-      g.fillStyle = fade; g.fillRect(-BOX, -96, BW, 120);
-      g.fillStyle = 'rgba(0,0,0,.7)';
-      for (let i = 0; i < 7; i++) {
-        const bx = -54 + i * 18 + (hash(i * 3.7) - .5) * 8, bh = 36 + hash(i * 1.9) * 34, bw = 12 + hash(i * 5.3) * 6, ln = (hash(i * 2.3) - .5) * 10;
-        g.beginPath(); g.moveTo(bx - bw, -20); g.bezierCurveTo(bx - bw * .9, -20 - bh * .5, bx + ln - 2, -20 - bh * .8, bx + ln, -20 - bh);
-        g.bezierCurveTo(bx + ln + 2, -20 - bh * .8, bx + bw * .9, -20 - bh * .5, bx + bw, -20); g.closePath(); g.fill();
-      }
+      const hem = (dy, grow) => {
+        const base = x => -14 - 40 * Math.pow(Math.min(1, Math.abs(x) / 80), 1.6) + dy;
+        g.beginPath(); g.moveTo(-BOX, 40); g.lineTo(-BOX, base(-BOX));
+        const N = 11;
+        for (let i = 0; i < N; i++) {
+          const u = (i + .5) / N, cx = -100 + u * 200 + (hash(i * 3.7) - .5) * 8, bw = 8 + hash(i * 5.3) * 5;
+          const bh = (22 + hash(i * 1.9) * 30) * (1 - Math.abs(u - .5) * .6) * grow, ln = (hash(i * 2.3) - .5) * 12, b = base(cx);
+          g.lineTo(cx - bw * 1.4, base(cx - bw * 1.4));
+          g.bezierCurveTo(cx - bw * .8, b - bh * .45, cx + ln - 3, b - bh * .75, cx + ln, b - bh);
+          g.bezierCurveTo(cx + ln + 2, b - bh * .6, cx + bw * .9, b - bh * .35, cx + bw * 1.4, base(cx + bw * 1.4));
+        }
+        g.lineTo(BOX, base(BOX)); g.lineTo(BOX, 40); g.closePath();
+      };
+      for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(0,0,0,${i === 5 ? 1 : .2})`; hem(i * 4 - 10, 1 - i * .12); g.fill(); }
       g.globalCompositeOperation = 'source-over';
     });
   }
@@ -456,16 +490,16 @@
   const BOT = [];
   for (let i = 0; i < 13; i++) {
     const u = i / 12 - .5, x = u * 160 + (hash(i * 9.1) - .5) * 10;
-    BOT.push([x, -2 - Math.abs(u) * 14, 70 + (1 - Math.abs(u) * 1.2) * 46 + hash(i * 4.1) * 44, 34 + hash(i * 2.2) * 22, i * 1.7]);
+    BOT.push([x, -2 - Math.abs(u) * 14, 52 + (1 - Math.abs(u) * 1.2) * 34 + hash(i * 4.1) * 32, 34 + hash(i * 2.2) * 22, i * 1.7]);
   }
   // edge wisps licking outward off the silhouette: [x, y, angle(0 = up), size]
   const EDGE_ARM = [[-84, -166, -.5, 40], [84, -166, .5, 40], [-60, -176, -.3, 34], [60, -176, .3, 34], [-30, -184, -.15, 30], [30, -184, .15, 30],
-    [-96, -132, -.9, 32], [96, -132, .9, 32], [-62, -96, -.7, 34], [62, -96, .7, 34], [-26, -248, -.25, 26], [26, -248, .25, 26], [0, -250, 0, 30]];
+    [-96, -132, -.9, 32], [96, -132, .9, 32], [-26, -248, -.25, 26], [26, -248, .25, 26], [0, -250, 0, 30]];
   const EDGE_RIB = [[-80, -150, -.6, 36], [80, -150, .6, 36], [-50, -176, -.3, 30], [50, -176, .3, 30], [-90, -100, -.9, 36], [90, -100, .9, 36],
     [-70, -60, -.7, 40], [70, -60, .7, 40], [0, -196, 0, 34]];
   // tall flames behind the figure (crown of fire round shoulders and head)
   const BACKF = [[-110, -120, 120, -.35], [110, -120, 120, .35], [-92, -160, 110, -.25], [92, -160, 110, .25], [-56, -186, 96, -.15], [56, -186, 96, .15],
-    [-30, -220, 80, -.1], [30, -220, 80, .1], [-76, -80, 100, -.3], [76, -80, 100, .3]];
+    [-30, -220, 80, -.1], [30, -220, 80, .1]];
   function flameAt(ctx, img, x, y, w, h, ang) {
     if (ang) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
@@ -489,8 +523,12 @@
         for (const x of [0, 100]) { g.beginPath(); g.ellipse(x, 0, 8, fore ? 9 : 8, 0, 0, TAU); g.fillStyle = rgba(C.lite, .9); g.fill(); g.strokeStyle = rgba(C.ink, .45); g.lineWidth = 1.1; g.stroke(); }
         return;
       }
-      const w0 = fore ? 15 : 19, wm = fore ? 17 : 20, w1 = fore ? 10.5 : 14;
-      const P = pathFn(g => {
+      // upper arm: deltoid/bicep swell; forearm: heavy muscle bulge just below the elbow, tapering to the wrist
+      const w0 = fore ? 18 : 21, wm = fore ? 22 : 22, w1 = fore ? 13 : 16;
+      const P = fore ? pathFn(g => {
+        g.moveTo(-4, -w0); g.bezierCurveTo(14, -wm - 5, 44, -wm + 1, 102, -w1); g.quadraticCurveTo(110, 0, 102, w1);
+        g.bezierCurveTo(48, wm - 2, 16, wm + 3, -4, w0); g.quadraticCurveTo(-14, 0, -4, -w0); g.closePath();
+      }) : pathFn(g => {
         g.moveTo(-4, -w0); g.bezierCurveTo(24, -wm - 3, 60, -wm, 102, -w1); g.quadraticCurveTo(110, 0, 102, w1);
         g.bezierCurveTo(60, wm - 1, 24, wm + 1, -4, w0); g.quadraticCurveTo(-14, 0, -4, -w0); g.closePath();
       });
@@ -517,16 +555,29 @@
       }
     });
   }
+  // elbow joint; local -y points out of the bend (drawn rotated by arm())
+  const EBS = 64;
   function elbowSprite(gr, C) {
-    return spr(`sa-elb-${gr}-${C.key}`, 44, 44, g => {
-      g.translate(22, 22);
-      const r = gr === 'bone' ? 8 : gr === 'flesh' ? 10 : 13;
-      const P = pathFn(g => { g.arc(0, 0, r, 0, TAU); });
-      spirit(g, P, C, { top: -r, bot: r, halo: false, d: 3, rim: 3, fa: .9, fb: .8, core: [-3, -3, r] });
-      if (gr === 'armor') {   // elbow cop with a spike
-        g.beginPath(); g.moveTo(-4, -r + 2); g.lineTo(0, -r - 8); g.lineTo(5, -r + 2); g.closePath(); g.fillStyle = rgba(C.lite, .9); g.fill(); g.strokeStyle = rgba(C.ink, .5); g.lineWidth = 1; g.stroke();
-        g.beginPath(); g.arc(0, 0, r * .5, 0, TAU); g.strokeStyle = rgba(C.ink, .45); g.lineWidth = 1.2; g.stroke();
+    return spr(`sa-elb-${gr}-${C.key}`, EBS, EBS, g => {
+      g.translate(EBS / 2, EBS / 2);
+      if (gr !== 'armor') {
+        const r = gr === 'bone' ? 8 : 12;
+        const P = pathFn(g => { g.ellipse(0, -1, r * 1.1, r, 0, 0, TAU); });
+        spirit(g, P, C, { top: -r, bot: r, halo: false, d: 3, rim: 3, fa: .9, fb: .8, core: [-3, -4, r] });
+        if (gr === 'flesh') inkLine(g, C, .5, 1.6, g => { g.moveTo(-r * .8, 2); g.quadraticCurveTo(0, r * .7, r * .8, 2); });
+        return;
       }
+      // armoured elbow cop: a shell plate with ridges, flared wings and a spike out of the bend
+      const cop = pathFn(g => {
+        g.moveTo(-20, 7); g.bezierCurveTo(-21, -8, -11, -19, 0, -20); g.bezierCurveTo(11, -19, 21, -8, 20, 7);
+        g.quadraticCurveTo(10, 3, 0, 11); g.quadraticCurveTo(-10, 3, -20, 7); g.closePath();
+      });
+      spirit(g, cop, C, { top: -20, bot: 11, haloW: 8, d: 4, rim: 3.4, fa: .9, fb: .78, fc: .66, edge: .6, core: [-4, -8, 14] });
+      for (const k of [.45, .75]) inkLine(g, C, .55, 1.4, g => { g.moveTo(-20 * k, 7 * k - 2); g.quadraticCurveTo(0, -20 * k - 1, 20 * k, 7 * k - 2); });
+      liteLine(g, C, .8, 1.4, g => { g.moveTo(-15, -6); g.quadraticCurveTo(-6, -17, 4, -18); });
+      const sp = pathFn(g => { g.moveTo(-5, -17); g.quadraticCurveTo(-2, -26, 2, -30); g.quadraticCurveTo(4, -23, 6, -17); g.closePath(); });
+      spirit(g, sp, C, { top: -30, bot: -17, halo: false, d: 2, rim: 2, fa: .95, fb: .85 });
+      g.beginPath(); g.arc(0, -3, 3, 0, TAU); g.fillStyle = rgba(C.hot, .9); g.fill();
     });
   }
   const HS = 44;   // hand sprite size (VFXKit.hand scale)
@@ -542,6 +593,20 @@
         pose, fill: rgba(gr === 'bone' ? C.lite : C.body, gr === 'bone' ? .9 : .86), ink: rgba(C.ink, .72), lite: rgba(C.hot, .75), shade: rgba(C.deep, .42),
         claw: gr !== 'armor', clawColor: rgba(C.hot, .95), bony: gr === 'bone', lw: 2.2, nail: rgba(C.hot, .7),
       });
+      if (gr === 'armor' && pose === 'fist') {
+        // gauntlet (tekko): a plate over the back of the hand and a studded knuckle guard
+        const u = HS;
+        const back = pathFn(g => { g.moveTo(.02 * u, -.34 * u); g.quadraticCurveTo(.24 * u, -.44 * u, .46 * u, -.42 * u); g.lineTo(.5 * u, .2 * u); g.quadraticCurveTo(.26 * u, .28 * u, .04 * u, .24 * u); g.closePath(); });
+        spirit(g, back, C, { top: -.44 * u, bot: .28 * u, halo: false, d: 3, rim: 2.4, fa: .88, fb: .76, fc: .66, edge: .65, sh: .4, core: [.2 * u, -.2 * u, .3 * u] });
+        inkLine(g, C, .55, 1.3, g => { g.moveTo(.16 * u, -.38 * u); g.quadraticCurveTo(.2 * u, -.06 * u, .18 * u, .25 * u); });
+        inkLine(g, C, .55, 1.3, g => { g.moveTo(.32 * u, -.41 * u); g.quadraticCurveTo(.36 * u, -.08 * u, .34 * u, .24 * u); });
+        const kn = pathFn(g => { g.moveTo(.46 * u, -.48 * u); g.quadraticCurveTo(.6 * u, -.5 * u, .66 * u, -.42 * u); g.lineTo(.68 * u, .24 * u); g.quadraticCurveTo(.58 * u, .3 * u, .5 * u, .26 * u); g.closePath(); });
+        spirit(g, kn, C, { top: -.5 * u, bot: .3 * u, halo: false, d: 2.5, rim: 2.4, fa: .95, fb: .84, fc: .72, edge: .7, sh: .38 });
+        for (let i = 0; i < 4; i++) {
+          const yy = (-.36 + i * .18) * u;
+          g.beginPath(); g.arc(.6 * u, yy, .05 * u, 0, TAU); g.fillStyle = rgba(C.hot, .95); g.fill(); g.strokeStyle = rgba(C.ink, .55); g.lineWidth = .9; g.stroke();
+        }
+      }
     });
   }
   const HOX = HS * .22, HOY = HS * 1.05;
@@ -562,7 +627,7 @@
     o = o || {};
     const C = pal(o.color || o.colors), gr = group(o.stage || 'armored'), A = o.alpha == null ? 1 : o.alpha;
     if (A <= .01 || !(s > 0)) return;
-    const L = (o.len || 74) * s;
+    const L = (o.len || 68) * s;
     const dd = Math.hypot(hx - sx, hy - sy), L1 = dd > 2 * L ? dd / 2 : L, L2 = L1;
     // wrist sits a little short of the hand target so the hand covers the point
     solveElbow(sx, sy, hx, hy, L1, L2, o.bend || 0, o.side || 0);
@@ -576,10 +641,93 @@
     };
     seg(limbSprite(gr, C, false), sx, sy, ex, ey, o.thick || 1);
     seg(limbSprite(gr, C, true), ex, ey, hx, hy, o.thick || 1);
-    const eb = elbowSprite(gr, C); ctx.drawImage(eb, ex - 22 * s, ey - 22 * s, 44 * s, 44 * s);
+    // the elbow cop points out of the bend (or along the arm's outer side when straight)
+    let ox = ex - (sx + hx) / 2, oy = ey - (sy + hy) / 2;
+    if (Math.hypot(ox, oy) < 4 * s) { const ua = Math.atan2(hy - sy, hx - sx); ox = Math.sin(ua) * (o.side || 1); oy = -Math.cos(ua) * (o.side || 1); }
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(oy, ox) + Math.PI / 2); ctx.scale(s * (o.thick || 1), s * (o.thick || 1));
+    ctx.drawImage(elbowSprite(gr, C), -EBS / 2, -EBS / 2, EBS, EBS); ctx.restore();
     IK.ha = o.handAng == null ? Math.atan2(hy - ey, hx - ex) : o.handAng;
     if (o.hand !== false) hand(ctx, hx, hy, IK.ha, s, o, C, gr, true);
     ctx.restore();
+    return IK;
+  }
+  // Susanoo Fist: a punch that shoots the forearm out on a chakra extension. The upper arm keeps its
+  // length (slightly bent off the shoulder), the plated forearm + big gauntlet fist sit at the target, and
+  // the gap between is a tapered, motion-smeared chakra stream with afterimages and speed streaks.
+  // punch(ctx, sx, sy, hx, hy, s, {color, stage, alpha, side, time, seed, handScale, smear 0..1})
+  function punch(ctx, sx, sy, hx, hy, s, o) {
+    o = o || {};
+    const C = pal(o.color || o.colors), gr = group(o.stage || 'armored'), A = o.alpha == null ? 1 : o.alpha, k = K();
+    if (A <= .01 || !(s > 0) || !k) return;
+    const L = (o.len || 68) * s, dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || 1;
+    if (d <= 2.1 * L * 1.02) return arm(ctx, sx, sy, hx, hy, s, Object.assign({}, o, { pose: 'fist', handScale: o.handScale || 1.35 }));
+    const ux = dx / d, uy = dy / d, sd = o.side || 1, bend = -.22 * sd;
+    const ca = Math.cos(bend), sa = Math.sin(bend);
+    const ex = sx + (ux * ca - uy * sa) * L, ey = sy + (ux * sa + uy * ca) * L;   // elbow
+    const fx = hx - ux * L * 1.1, fy = hy - uy * L * 1.1;                          // forearm root
+    const nx = -uy, ny = ux, an = Math.atan2(uy, ux), sm = o.smear == null ? 1 : clamp01(o.smear), seed = o.seed || 1, t = o.time || 0;
+    const ga = ctx.globalAlpha;
+    ctx.save(); ctx.globalAlpha = ga * A; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // the chakra extension: tapered from the elbow (thin) to the forearm root (thick)
+    const w0 = 12 * s, w1 = 24 * s;
+    const strip = (k0, k1) => {
+      ctx.beginPath();
+      ctx.moveTo(ex + nx * w0 * k0, ey + ny * w0 * k0);
+      ctx.quadraticCurveTo((ex + fx) / 2 + nx * (w0 + w1) * .5 * k1, (ey + fy) / 2 + ny * (w0 + w1) * .5 * k1, fx + nx * w1 * k1, fy + ny * w1 * k1);
+      ctx.lineTo(fx - nx * w1 * k1, fy - ny * w1 * k1);
+      ctx.quadraticCurveTo((ex + fx) / 2 - nx * (w0 + w1) * .5 * k1, (ey + fy) / 2 - ny * (w0 + w1) * .5 * k1, ex - nx * w0 * k0, ey - ny * w0 * k0);
+      ctx.closePath();
+    };
+    const lg = ctx.createLinearGradient(ex, ey, fx, fy);
+    lg.addColorStop(0, rgba(C.body, .3)); lg.addColorStop(.6, rgba(C.body, .55)); lg.addColorStop(1, rgba(C.lite, .75));
+    strip(1.5, 1.35); ctx.fillStyle = rgba(C.body, .14); ctx.fill();
+    strip(1, 1); ctx.fillStyle = lg; ctx.fill();
+    const lc = ctx.createLinearGradient(ex, ey, fx, fy);
+    lc.addColorStop(0, rgba(C.lite, .2)); lc.addColorStop(1, rgba(C.hot, .9));
+    strip(.35, .42); ctx.fillStyle = lc; ctx.fill();
+    // manga ink edges on the stream, broken by the motion
+    for (const side of [-1, 1]) {
+      const p0 = [ex + nx * w0 * side, ey + ny * w0 * side], p2 = [fx + nx * w1 * side, fy + ny * w1 * side];
+      const p1 = [(p0[0] + p2[0]) / 2 + nx * side * 3 * s, (p0[1] + p2[1]) / 2 + ny * side * 3 * s];
+      k.inkStroke(ctx, [p0, p1, p2], 2.6 * s, { color: rgba(C.ink, .7), taper0: 0, taper1: .4, swell: .2 });
+    }
+    // afterimages of the forearm trailing back along the stream
+    const fore = limbSprite(gr, C, true), up = limbSprite(gr, C, false);
+    const seg = (img, x0, y0, x1, y1, wk) => {
+      const l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) return;
+      ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.scale(l / 100, s * wk);
+      ctx.drawImage(img, -AOX, -AOY, AW, AH); ctx.restore();
+    };
+    for (let i = 2; i >= 1; i--) {
+      const b = i * .26, gx = fx + (ex - fx) * b, gy = fy + (ey - fy) * b;
+      ctx.globalAlpha = ga * A * (.34 - i * .1) * sm;
+      seg(fore, gx, gy, gx + ux * L * 1.1, gy + uy * L * 1.1, 1.15);
+    }
+    ctx.globalAlpha = ga * A;
+    // speed streaks flowing back from the fist
+    const ls = d - 2 * L;
+    ctx.strokeStyle = rgba(C.ink, .75);
+    for (let i = 0; i < 9; i++) {
+      const off = (hash(seed + i * 1.7) - .5) * 2 * (w1 + 22 * s), st = hash(seed * 3 + i) * ls * .4, l = Math.min(ls - st, ls * (.35 + hash(seed * 5 + i) * .5)) * sm;
+      const bx = fx - ux * st + nx * off, by = fy - uy * st + ny * off;
+      if (l > ls - st) continue;
+      k.inkStroke(ctx, [[bx, by], [bx - ux * l * .5, by - uy * l * .5], [bx - ux * l, by - uy * l]], (1.4 + hash(i * 9) * 2.4) * s, { color: i % 3 ? rgba(C.ink, .7) : rgba(C.hot, .85), taper0: .3, taper1: 0, swell: .15 });
+    }
+    // the real limbs: upper arm + elbow cop, then the forearm and the gauntlet fist
+    seg(up, sx, sy, ex, ey, 1.05);
+    const eox = ex - (sx + ux * L), eoy = ey - (sy + uy * L);
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(eoy, eox) + Math.PI / 2); ctx.scale(s, s);
+    ctx.drawImage(elbowSprite(gr, C), -EBS / 2, -EBS / 2, EBS, EBS); ctx.restore();
+    // a glowing ring where the forearm leaves the stream
+    ctx.globalCompositeOperation = 'lighter';
+    k.glow(ctx, fx, fy, 34 * s, C.glow, .55);
+    ctx.globalCompositeOperation = 'source-over';
+    seg(fore, fx, fy, hx, hy, 1.25);
+    hand(ctx, hx, hy, an, s, { handScale: o.handScale || 1.45, pose: 'fist' }, C, gr, true);
+    ctx.globalCompositeOperation = 'lighter';
+    k.glow(ctx, hx + ux * 30 * s, hy + uy * 30 * s, 60 * s, C.glowHot, .35 + .15 * Math.sin(t * 30));
+    ctx.restore();
+    IK.ex = ex; IK.ey = ey; IK.ha = an;
     return IK;
   }
   // a big chakra hand alone (wrist at x, y pointing along ang) — e.g. drawn over a sword hilt
@@ -587,7 +735,7 @@
     o = o || {};
     C = C || pal(o.color || o.colors); gr = gr || group(o.stage || 'armored');
     const pose = o.pose === 'open' || o.pose === 'grab' ? o.pose : 'fist';
-    const hk = (o.handScale || 1) * s * (pose === 'fist' ? 1 : 1.04);
+    const hk = (o.handScale || 1) * s * (pose === 'fist' ? 1.34 : 1.38);
     ctx.save(); if (!inArm && o.alpha != null) ctx.globalAlpha *= o.alpha;
     ctx.translate(hx, hy); ctx.rotate(ang); if (Math.cos(ang) < 0) ctx.scale(1, -1); ctx.scale(hk, hk);
     ctx.drawImage(handSprite(gr, C, pose), -HOX - HS * .12, -HOY, HS * 2.3, HS * 2.1);
@@ -670,29 +818,158 @@
     ctx.drawImage(bladeSprite(C, !!o.black), -22, -17, 140, 34);
     ctx.restore();
   }
+  // Flame-chakra bow. Geometry (world): grip g, aim d (unit), limbs reach ±span along p = (-dy, dx) and
+  // sweep back by `back`; `ctrl`/`ctrlF` shape the limb curve; tips recurve forward by `ext`; the
+  // string runs tip → nock (nx, ny) → tip. Limbs are filled tapered shapes: ink-dark hue edge, shaded
+  // body, glowing core line, flame tongues licking off the back and burning recurved tips.
+  // flameBow(ctx, {gx, gy, dx, dy, nx, ny, span, back, ctrl, ctrlF, ext}, s, {color, alpha, time})
+  const BOWP = [];
+  function flameBow(ctx, G, s, o) {
+    o = o || {};
+    const C = pal(o.color || o.colors), A = o.alpha == null ? 1 : o.alpha, k = K();
+    if (A <= .01 || !k) return;
+    const t = o.time || 0, tick = Math.floor(t * 12);
+    const gx = G.gx, gy = G.gy, dx = G.dx, dy = G.dy, px = -dy, py = dx, span = G.span || 150 * s;
+    const kk = span / 150, back = G.back == null ? span * .39 : G.back, ctrl = G.ctrl == null ? span * .63 : G.ctrl, ctrlF = G.ctrlF == null ? span * .17 : G.ctrlF;
+    const ext = G.ext == null ? span * .15 : G.ext;
+    const ga = ctx.globalAlpha;
+    ctx.save(); ctx.globalAlpha = ga * A; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const tips = [];
+    for (const sd of [1, -1]) {
+      // centreline samples: grip → tip (quadratic), then the forward recurve
+      const tx = gx + px * span * sd - dx * back, ty = gy + py * span * sd - dy * back;
+      const cx = gx + px * ctrl * sd + dx * ctrlF, cy = gy + py * ctrl * sd + dy * ctrlF;
+      const ex = tx + dx * ext + px * ext * .3 * sd, ey = ty + dy * ext + py * ext * .3 * sd;
+      BOWP.length = 0;
+      const N = 12;
+      for (let i = 0; i <= N; i++) { const u = i / N, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; BOWP.push([a * gx + b * cx + c * tx, a * gy + b * cy + c * ty]); }
+      const rx = tx - dx * ext * .1, ry = ty - dy * ext * .1;
+      for (let i = 1; i <= 4; i++) { const u = i / 4, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; BOWP.push([a * tx + b * rx + c * ex, a * ty + b * ry + c * ey]); }
+      const M = BOWP.length, L = [];
+      for (let i = 0; i < M; i++) {
+        const p0 = BOWP[Math.max(0, i - 1)], p1 = BOWP[Math.min(M - 1, i + 1)];
+        let tnx = p1[0] - p0[0], tny = p1[1] - p0[1]; const tl = Math.hypot(tnx, tny) || 1; tnx /= tl; tny /= tl;
+        const w = Math.max(1.2, (i / (M - 1) < .75 ? 10 - (i / (M - 1)) * 8.5 : 3.6 - (i / (M - 1) - .75) * 9)) * kk;
+        L.push([0, 0, -tny, tnx, w]);
+      }
+      const poly = grow => {
+        ctx.beginPath();
+        for (let i = 0; i < M; i++) { const q = L[i]; ctx.lineTo(BOWP[i][0] + q[2] * (q[4] + grow), BOWP[i][1] + q[3] * (q[4] + grow)); }
+        for (let i = M - 1; i >= 0; i--) { const q = L[i]; ctx.lineTo(BOWP[i][0] - q[2] * (q[4] + grow), BOWP[i][1] - q[3] * (q[4] + grow)); }
+        ctx.closePath();
+      };
+      const line = () => { ctx.beginPath(); ctx.moveTo(BOWP[0][0], BOWP[0][1]); for (let i = 1; i < M; i++) ctx.lineTo(BOWP[i][0], BOWP[i][1]); };
+      // chakra halo, ink-dark hue edge, shaded limb, lit inner band, glowing core
+      line(); ctx.strokeStyle = rgba(C.body, .16); ctx.lineWidth = 30 * kk; ctx.stroke();
+      ctx.save(); ctx.translate(dx * 6 * kk, dy * 6 * kk); line(); ctx.strokeStyle = rgba(C.body, .3); ctx.lineWidth = 16 * kk; ctx.stroke(); ctx.restore();
+      poly(3 * kk); ctx.fillStyle = rgba(C.ink, .9); ctx.fill();
+      poly(0); ctx.fillStyle = rgba(C.shade, .95); ctx.fill();
+      ctx.save(); ctx.translate(-dx * 1.6 * kk, -dy * 1.6 * kk); poly(-2.6 * kk); ctx.fillStyle = rgba(C.body, .95); ctx.fill(); ctx.restore();
+      line(); ctx.strokeStyle = rgba(C.lite, .95); ctx.lineWidth = 3.4 * kk; ctx.stroke();
+      ctx.strokeStyle = rgba(C.hot, 1); ctx.lineWidth = 1.3 * kk; ctx.stroke();
+      // ridge notches (manga hatching) across the limb
+      ctx.strokeStyle = rgba(C.ink, .55); ctx.lineWidth = 1.2 * kk;
+      for (const i of [3, 6, 9]) { const q = L[i]; ctx.beginPath(); ctx.moveTo(BOWP[i][0] + q[2] * q[4] * .9, BOWP[i][1] + q[3] * q[4] * .9); ctx.lineTo(BOWP[i][0] + q[2] * q[4] * .2, BOWP[i][1] + q[3] * q[4] * .2); ctx.stroke(); }
+      // flame tongues licking off the back of the limb (the side facing the target)
+      for (let j = 0; j < 6; j++) {
+        const i = 2 + j * 2, q = L[i], fs = q[2] * dx + q[3] * dy >= 0 ? 1 : -1, nxo = q[2] * fs, nyo = q[3] * fs;
+        const tdx = BOWP[Math.min(M - 1, i + 1)][0] - BOWP[i][0], tdy = BOWP[Math.min(M - 1, i + 1)][1] - BOWP[i][1], tl = Math.hypot(tdx, tdy) || 1;
+        const vx = nxo + tdx / tl * .7, vy = nyo + tdy / tl * .7;   // swept toward the tip
+        const h = (30 + 12 * Math.sin(t * 9 + j * 1.9 + sd)) * kk * (1 - j * .06);
+        ctx.globalAlpha = ga * A * .9;
+        flameAt(ctx, tongue(C, j + tick + (sd > 0 ? 0 : 3), true), BOWP[i][0] + nxo * q[4] * .4, BOWP[i][1] + nyo * q[4] * .4, h * .55, h, Math.atan2(vy, vx) + Math.PI / 2 + Math.sin(t * 5 + j) * .12);
+      }
+      ctx.globalAlpha = ga * A;
+      tips.push([tx, ty, ex, ey]);
+    }
+    // burning recurved tips
+    for (const [tx, ty, ex, ey] of tips) {
+      const a = Math.atan2(ey - ty, ex - tx), h = (64 + 14 * Math.sin(t * 11 + tx)) * kk;
+      ctx.globalAlpha = ga * A;
+      flameAt(ctx, tongue(C, tick + (tx | 0), true), ex, ey, h * .55, h, a + Math.PI / 2);
+      flameAt(ctx, tongue(C, tick + 2 + (tx | 0)), ex, ey, h * .35, h * .7, a + Math.PI / 2 + .5);
+      ctx.globalCompositeOperation = 'lighter';
+      k.glow(ctx, ex, ey, 30 * kk, C.glowHot, .7);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    // wrapped grip
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(Math.atan2(py, px));
+    ctx.fillStyle = rgba(C.ink, .95); ctx.beginPath(); ctx.ellipse(0, 0, 22 * kk, 12 * kk, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = rgba(C.lite, .9); ctx.lineWidth = 1.6 * kk;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 7 * kk - 3 * kk, -10 * kk); ctx.lineTo(i * 7 * kk + 3 * kk, 10 * kk); ctx.stroke(); }
+    ctx.restore();
+    // taut glowing string
+    const s1 = tips[0], s2 = tips[1], nx = G.nx == null ? gx - dx * back : G.nx, ny = G.ny == null ? gy - dy * back : G.ny;
+    const str = () => { ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(nx, ny); ctx.lineTo(s2[0], s2[1]); };
+    str(); ctx.strokeStyle = rgba(C.body, .35); ctx.lineWidth = 7 * kk; ctx.stroke();
+    ctx.strokeStyle = rgba(C.lite, .95); ctx.lineWidth = 2.4 * kk; ctx.stroke();
+    ctx.strokeStyle = rgba(C.hot, 1); ctx.lineWidth = 1; ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    k.glow(ctx, gx, gy, 150 * kk, C.glow, .28);
+    k.glow(ctx, nx, ny, 26 * kk, C.glowHot, .6);
+    ctx.restore();
+    return { t1x: s1[0], t1y: s1[1], t2x: s2[0], t2y: s2[1], nx, ny };
+  }
+  // Chakra arrow from the nock (nx, ny) to the tip (tx, ty): ink-edged shaft with a glowing core, a broad
+  // barbed head and a flaming fletch. w = shaft half-width (world px).
+  function flameArrow(ctx, nx, ny, tx, ty, s, o) {
+    o = o || {};
+    const C = pal(o.color || o.colors), A = o.alpha == null ? 1 : o.alpha, k = K();
+    if (A <= .01 || !k) return;
+    const t = o.time || 0, tick = Math.floor(t * 12), w = o.w || 6 * s;
+    const dx = tx - nx, dy = ty - ny, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = -uy, py = ux;
+    const ga = ctx.globalAlpha;
+    ctx.save(); ctx.globalAlpha = ga * A; ctx.globalCompositeOperation = 'source-over'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    fletchAt(ctx, nx, ny, ux, uy, w, C, t);
+    // shaft
+    const hb = L - w * 4.4;
+    ctx.beginPath(); ctx.moveTo(nx, ny); ctx.lineTo(nx + ux * hb, ny + uy * hb);
+    ctx.strokeStyle = rgba(C.ink, .92); ctx.lineWidth = w * 1.2 + 2.4; ctx.stroke();
+    ctx.strokeStyle = rgba(C.body, 1); ctx.lineWidth = w * 1.2; ctx.stroke();
+    ctx.strokeStyle = rgba(C.lite, 1); ctx.lineWidth = w * .55; ctx.stroke();
+    ctx.strokeStyle = rgba(C.hot, 1); ctx.lineWidth = Math.max(1, w * .22); ctx.stroke();
+    // broad barbed head
+    const bx = nx + ux * hb, by = ny + uy * hb;
+    const head = () => {
+      ctx.beginPath(); ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(bx + ux * w * 2 + px * w * 2.2, by + uy * w * 2 + py * w * 2.2, bx - ux * w * .8 + px * w * 2.4, by - uy * w * .8 + py * w * 2.4);
+      ctx.lineTo(bx + ux * w * .6 + px * w * .7, by + uy * w * .6 + py * w * .7); ctx.lineTo(bx + ux * w * .6 - px * w * .7, by + uy * w * .6 - py * w * .7);
+      ctx.lineTo(bx - ux * w * .8 - px * w * 2.4, by - uy * w * .8 - py * w * 2.4);
+      ctx.quadraticCurveTo(bx + ux * w * 2 - px * w * 2.2, by + uy * w * 2 - py * w * 2.2, tx, ty); ctx.closePath();
+    };
+    head(); ctx.fillStyle = rgba(C.ink, .95); ctx.lineWidth = 3; ctx.strokeStyle = rgba(C.ink, .95); ctx.stroke();
+    const hg = ctx.createLinearGradient(bx - px * w * 2, by - py * w * 2, bx + px * w * 2, by + py * w * 2);
+    hg.addColorStop(0, rgba(C.shade, 1)); hg.addColorStop(.5, rgba(C.hot, 1)); hg.addColorStop(1, rgba(C.lite, 1));
+    head(); ctx.fillStyle = hg; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx - ux * w, ty - uy * w); ctx.strokeStyle = rgba(C.ink, .6); ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter';
+    k.glow(ctx, tx - ux * w * 2, ty - uy * w * 2, w * 6, C.glowHot, .55);
+    k.glow(ctx, nx + ux * L * .5, ny + uy * L * .5, L * .4, C.glow, .18, false, .3);
+    ctx.restore();
+  }
+  // flaming fletch at a nock (nx, ny) for a shaft pointing along (ux, uy): flame tongues streaming back + vanes
+  function fletchAt(ctx, nx, ny, ux, uy, w, C, t) {
+    const px = -uy, py = ux, tick = Math.floor(t * 12), fa = Math.atan2(-uy, -ux) + Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const o2 = (i - 1) * w * 1.1, h = w * (10 + 2.5 * Math.sin(t * 13 + i * 2)) * (i === 1 ? 1.25 : 1);
+      flameAt(ctx, tongue(C, tick + i * 2, true), nx + ux * w * 2.4 + px * o2, ny + uy * w * 2.4 + py * o2, h * .5, h, fa + (i - 1) * .35);
+    }
+    for (const sd of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(nx + ux * w * .6, ny + uy * w * .6); ctx.lineTo(nx + ux * w * 5 + px * sd * w * .5, ny + uy * w * 5 + py * sd * w * .5);
+      ctx.lineTo(nx + ux * w * 2.4 + px * sd * w * 2.2, ny + uy * w * 2.4 + py * sd * w * 2.2); ctx.lineTo(nx - ux * w * .6 + px * sd * w * 2, ny - uy * w * .6 + py * sd * w * 2); ctx.closePath();
+      ctx.fillStyle = rgba(C.shade, .95); ctx.fill(); ctx.strokeStyle = rgba(C.ink, .85); ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  }
+  function fletch(ctx, nx, ny, ang, w, o) {
+    o = o || {}; const A = o.alpha == null ? 1 : o.alpha; if (A <= .01) return;
+    const ga = ctx.globalAlpha; ctx.save(); ctx.globalAlpha = ga * A; ctx.globalCompositeOperation = 'source-over'; ctx.lineJoin = 'round';
+    fletchAt(ctx, nx, ny, Math.cos(ang), Math.sin(ang), w, pal(o.color || o.colors), o.time || 0); ctx.restore();
+  }
   // bow: grip at (gx, gy), aimed along ang, limbs of half-span R; draw 0..1 pulls the string back
   function bow(ctx, gx, gy, ang, R, s, o) {
     o = o || {};
-    const C = pal(o.color || o.colors), A = o.alpha == null ? 1 : o.alpha, dk = o.draw || 0;
-    if (A <= .01) return;
-    const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
-    const t1x = gx + px * R - dx * R * .38, t1y = gy + py * R - dy * R * .38, t2x = gx - px * R - dx * R * .38, t2y = gy - py * R - dy * R * .38;
-    const nx = gx - dx * R * (.38 + .5 * dk), ny = gy - dy * R * (.38 + .5 * dk);
-    const path = () => {
-      ctx.beginPath(); ctx.moveTo(t1x + dx * 10 * s, t1y + dy * 10 * s);
-      ctx.quadraticCurveTo(gx + px * R * .62 + dx * R * .2, gy + py * R * .62 + dy * R * .2, gx, gy);
-      ctx.quadraticCurveTo(gx - px * R * .62 + dx * R * .2, gy - py * R * .62 + dy * R * .2, t2x + dx * 10 * s, t2y + dy * 10 * s);
-    };
-    const ga = ctx.globalAlpha;
-    ctx.save(); ctx.globalAlpha = ga * A; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    path(); ctx.strokeStyle = rgba(C.body, .3); ctx.lineWidth = 22 * s; ctx.stroke();
-    path(); ctx.strokeStyle = rgba(C.shade, .9); ctx.lineWidth = 12 * s; ctx.stroke();
-    path(); ctx.strokeStyle = rgba(C.lite, .95); ctx.lineWidth = 7 * s; ctx.stroke();
-    path(); ctx.strokeStyle = rgba(C.hot, 1); ctx.lineWidth = 2.2 * s; ctx.stroke();
-    ctx.strokeStyle = rgba(C.hot, .9); ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(t1x, t1y); ctx.lineTo(nx, ny); ctx.lineTo(t2x, t2y); ctx.stroke();
-    ctx.restore();
-    return { nx, ny, t1x, t1y, t2x, t2y };
+    const dk = o.draw || 0, dx = Math.cos(ang), dy = Math.sin(ang);
+    return flameBow(ctx, { gx, gy, dx, dy, span: R, back: R * .38, nx: gx - dx * R * (.38 + .5 * dk), ny: gy - dy * R * (.38 + .5 * dk) }, s, o);
   }
   // Yata mirror: round shield ringed with magatama
   function shieldSprite(C) {
@@ -785,7 +1062,7 @@
         const a = ang == null ? 0 : ang;
         return [x + Math.cos(a) * 112 * s, y - 120 * s + Math.sin(a) * 66 * s, a];
       }
-      default: return [x + w * 122 * s, y - 30 * s, Math.PI / 2 - w * .45];
+      default: return [x + w * 118 * s, y - 46 * s, Math.PI / 2 - w * .16];
     }
   }
   function anchors(x, y, s, o) {
@@ -939,7 +1216,7 @@
   function warm(stage, color) { const C = pal(color); bodySprite(STAGES[stage] ? stage : 'armored', C); for (let i = 0; i < 6; i++) tongue(C, i); }
 
   window.SusanooArt = {
-    draw, anchors, arm, hand: (ctx, x, y, ang, s, o) => hand(ctx, x, y, ang, s, o), pauldron, sword, bow, shield, gourd, fan, pal, warm,
+    draw, anchors, arm, punch, hand: (ctx, x, y, ang, s, o) => hand(ctx, x, y, ang, s, o), pauldron, sword, bow, flameBow, flameArrow, fletch, shield, gourd, fan, pal, warm,
     rgba, tongue: (c, v) => tongue(pal(c), v), flameAt,
     SHOULDER: { x: SH_X, y: -SH_Y }, HEAD: { x: 0, y: HEAD_Y }, EYE: { x: EYE_X, y: EYE_Y }, CHEST: { x: 0, y: -140 },
     PALETTES: Object.keys(PALS),

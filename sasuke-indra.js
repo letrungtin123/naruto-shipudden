@@ -848,7 +848,7 @@
   // Susanoo's two arms and great chakra bow, aimed along `ang` on the ground. `s` is the Susanoo's scale,
   // `drawK` how far the string is drawn (0..1). Returns the grip, nock and arrow-tip points.
   const RIG = { gx: 0, gy: 0, nx: 0, ny: 0, tipX: 0, tipY: 0, dx: 1, dy: 0 };
-  function bowRig(ctx, x, fy, ang, s, lvl, drawK) {
+  function bowRig(ctx, x, fy, ang, s, lvl, drawK, tm) {
     let dx = Math.cos(ang), dy = Math.sin(ang) * .55; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
     const px = -dy, py = dx, side = dx >= 0 ? 1 : -1;
     const gx = x + dx * 170 * s, gy = fy - 245 * s + dy * 80 * s;
@@ -893,6 +893,13 @@
     arm(x - side * 108 * s, fy - 300 * s, nx, ny, -side * 26 * s);
     }
     // Recurved bow: limbs sweep back from the grip and curl forward at the tips.
+    if (SA && SA.flameBow) {
+      // shared flame-chakra bow (susanoo-art.js)
+      SA.flameBow(ctx, { gx, gy, dx, dy, nx, ny, span: 230 * s, back: 80 * s, ctrl: 140 * s, ctrlF: 30 * s, ext: 30 * s }, s, { color: 'purple', alpha: lvl, time: tm || 0 });
+      RIG.gx = gx; RIG.gy = gy; RIG.nx = nx; RIG.ny = ny; RIG.dx = dx; RIG.dy = dy;
+      RIG.tipX = gx + dx * 200 * s; RIG.tipY = gy + dy * 200 * s;
+      return RIG;
+    }
     const t1x = gx + px * 230 * s - dx * 80 * s, t1y = gy + py * 230 * s - dy * 80 * s;
     const t2x = gx - px * 230 * s - dx * 80 * s, t2y = gy - py * 230 * s - dy * 80 * s;
     const bow = () => {
@@ -1130,12 +1137,13 @@
       const appear = easeOut(age / .3), lvl = !st.ally ? 0 : age < 1 ? appear : 1 - ramp(age, 1, 1.4), s = PS_SCALE * HALF_SCALE;
       const drawK = age < ARROW_REL ? easeOut(age / .5) * .55 : Math.max(0, 1 - (age - ARROW_REL) / .06) * .55;
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const R = lvl > .01 ? bowRig(ctx, fx.x, fx.y + 3, fx.a, s, lvl, drawK) : null;
+      const R = lvl > .01 ? bowRig(ctx, fx.x, fx.y + 3, fx.a, s, lvl, drawK, time) : null;
       if (R && age < ARROW_REL) {
         // Seven arrows nocked in a fan.
         for (let i = 0; i < 7; i++) {
           const a = fx.a + (i - 3) * .12, ux = Math.cos(a), uy = Math.sin(a) * .55, ul = Math.hypot(ux, uy);
           lightningSpear(ctx, R.nx, R.ny, R.nx + ux / ul * 170, R.ny + uy / ul * 170, 7, appear, fx.id + i, time, false);
+          if (window.SusanooArt && window.SusanooArt.fletch) window.SusanooArt.fletch(ctx, R.nx, R.ny, Math.atan2(uy, ux), 3.2, { color: 'purple', alpha: appear, time: time + i * .17 });
         }
         ctx.globalCompositeOperation = 'lighter';
         k.glow(ctx, R.nx, R.ny, 46, '210,150,255', appear, true);
@@ -1249,11 +1257,12 @@
           drawIndraBeam(ctx, fx, age, time, fx.x + dx * 370 * S0, fx.y + 3 - 245 * S0 + dy * 280 * S0); }
         return;
       }
-      const R = bowRig(ctx, fx.x, fy, fx.a, s, lvl, drawK);
+      const R = bowRig(ctx, fx.x, fy, fx.a, s, lvl, drawK, time);
       const nx = R.nx, ny = R.ny, dx = R.dx, dy = R.dy, tipX = R.tipX, tipY = R.tipY;
       // The arrow of lightning and chakra, swelling as it is drawn.
       if (age < IN_FIRE && age > IN_RISE * .6) {
         const c = ramp(age, IN_RISE * .6, IN_FIRE);
+        if (window.SusanooArt && window.SusanooArt.fletch) window.SusanooArt.fletch(ctx, nx - dx * 20, ny - dy * 20, Math.atan2(dy, dx), (4 + 7 * c) * s * 1.4, { color: 'purple', alpha: c, time });
         lightningSpear(ctx, nx - dx * 20, ny - dy * 20, tipX, tipY, (10 + 26 * c) * s * 1.2, c, fx.id, time, true);
         ctx.globalCompositeOperation = 'lighter';
         k.glow(ctx, tipX, tipY, (60 + 120 * c) * s, '210,150,255', c, true);

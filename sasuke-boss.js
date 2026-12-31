@@ -1107,7 +1107,7 @@
     RIG.tipX = gx + dx * 200 * s; RIG.tipY = gy + dy * 200 * s;
     return RIG;
   }
-  function bowRig(ctx, x, fy, ang, s, lvl, drawK) {
+  function bowRig(ctx, x, fy, ang, s, lvl, drawK, tm) {
     const R = rigPts(x, fy, ang, s, drawK), dx = R.dx, dy = R.dy, gx = R.gx, gy = R.gy, nx = R.nx, ny = R.ny;
     const px = -dy, py = dx, side = dx >= 0 ? 1 : -1;
     // armoured bony arm: tapered inked segments, lamellar bands, spiked elbow, bracer and a clawed fist
@@ -1166,6 +1166,11 @@
     } else {
     arm(x + side * 108 * s, fy - 300 * s, gx, gy, side * 50 * s);
     arm(x - side * 108 * s, fy - 300 * s, nx, ny, -side * 26 * s);
+    }
+    if (SA && SA.flameBow) {
+      // shared flame-chakra bow (susanoo-art.js)
+      SA.flameBow(ctx, { gx, gy, dx, dy, nx, ny, span: 230 * s, back: 80 * s, ctrl: 140 * s, ctrlF: 30 * s, ext: 30 * s }, s, { color: 'purple', alpha: lvl, time: tm || 0 });
+      return R;
     }
     const t1x = gx + px * 230 * s - dx * 80 * s, t1y = gy + py * 230 * s - dy * 80 * s;
     const t2x = gx - px * 230 * s - dx * 80 * s, t2y = gy - py * 230 * s - dy * 80 * s;
@@ -1246,7 +1251,7 @@
     const K = Kit(), L = LIFT(), t = fx.age;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const lvl = 1 - win(t, .25, .6);
-    if (lvl > 0 && z) bowRig(ctx, z.x, z.y + 3, fx.a, PS_SCALE * HALF_S, lvl, Math.max(0, 1 - t / .06) * .55);
+    if (lvl > 0 && z) bowRig(ctx, z.x, z.y + 3, fx.a, PS_SCALE * HALF_S, lvl, Math.max(0, 1 - t / .06) * .55, time);
     for (let i = 0; i < 7; i++) {
       const p = (t - arrowRel(i)) / .3;
       if (p < 0) continue;
@@ -1488,7 +1493,7 @@
     const fy = y + 3 + (1 - lvl) * 60;
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     let R;
-    if (lvl > .01) R = bowRig(ctx, x, fy, fx.a, s, lvl, Math.max(0, 1 - fx.age / .08));
+    if (lvl > .01) R = bowRig(ctx, x, fy, fx.a, s, lvl, Math.max(0, 1 - fx.age / .08), time);
     else R = rigPts(fx.x, fx.y + 3, fx.a, PS_SCALE, 0);
     const tipX = fx.tipX != null ? fx.tipX : (fx.tipX = R.tipX), tipY = fx.tipY != null ? fx.tipY : (fx.tipY = R.tipY);
     ctx.restore();
@@ -1617,11 +1622,12 @@
       case 'arrows': {
         // Half-formed Susanoo raises its bow; seven arrows nocked in a fan.
         ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        const R = bowRig(ctx, z.x, z.y + 3, st.aim, PS_SCALE * HALF_S, easeOut(k * 2.5), easeOut(k / .8) * .55);
+        const R = bowRig(ctx, z.x, z.y + 3, st.aim, PS_SCALE * HALF_S, easeOut(k * 2.5), easeOut(k / .8) * .55, time);
         const ap = easeOut(k * 2);
         for (let i = 0; i < 7; i++) {
           const a = st.aim + (i - 3) * ARR_SPREAD, ux = Math.cos(a), uy = Math.sin(a) * .55, ul = Math.hypot(ux, uy);
           lightningSpear(ctx, R.nx, R.ny, R.nx + ux / ul * 150, R.ny + uy / ul * 150, 7, ap, 30 + i, time, false, true);
+          if (window.SusanooArt && window.SusanooArt.fletch) window.SusanooArt.fletch(ctx, R.nx, R.ny, Math.atan2(uy, ux), 3.2, { color: 'purple', alpha: ap, time: time + i * .17 });
         }
         ctx.globalCompositeOperation = 'lighter';
         Kit().glow(ctx, R.nx, R.ny, 50, '210,150,255', ap, true);
@@ -1650,9 +1656,10 @@
         const lvl = susLevel(st, null), s = PS_SCALE * (.85 + .15 * lvl), fy = z.y + 3 + (1 - lvl) * 60, el = st.windMax - st.windup;
         const drawK = easeOut(win(el, INDRA_RISE * .8, st.windMax - .15));
         ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        const R = bowRig(ctx, z.x, fy, st.aim, s, lvl, drawK);
+        const R = bowRig(ctx, z.x, fy, st.aim, s, lvl, drawK, time);
         const c = win(el, INDRA_RISE * .6, st.windMax);
         if (c > 0) {
+          if (window.SusanooArt && window.SusanooArt.fletch) window.SusanooArt.fletch(ctx, R.nx - R.dx * 20, R.ny - R.dy * 20, Math.atan2(R.dy, R.dx), (4 + 7 * c) * s * 1.4, { color: 'purple', alpha: c, time });
           lightningSpear(ctx, R.nx - R.dx * 20, R.ny - R.dy * 20, R.tipX, R.tipY, (10 + 28 * c) * s * 1.2, c, 91, time, true, true);
           ctx.globalCompositeOperation = 'lighter';
           K.glow(ctx, R.tipX, R.tipY, (60 + 130 * c) * s, '210,150,255', c, true);
